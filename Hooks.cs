@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using Chud.Core;
 using Chud.Menu;
 using Chud.Mods;
@@ -7,6 +11,7 @@ using HarmonyLib;
 using Photon.Pun;
 using Photon.Realtime;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Chud.Patches;
 
@@ -24,7 +29,7 @@ internal static class SlingshotHook
 {
     private static void Postfix(Slingshot __instance, ref Vector3 __result)
     {
-        if (SlingshotAim.Active && __instance.center != null) __result = SlingshotAim.Aim(__instance.center.position, __result);
+        if (SlingshotAim.Active && __instance.center != null) __result = SlingshotAim.Aim(__instance.center.position) ?? __result;
     }
 }
 
@@ -99,17 +104,27 @@ internal static class NameHook
         // Long names and size tags could cover the whole screen.
         if (name.Length > 32) name = name.Substring(0, 32);
         __instance.playerText1.text = name.Replace("<size", "<SIZE").Replace("size=", "SIZE=");
+        Paint(__instance);
     }
+
+    public static void Paint(VRRig rig)
+    {
+        if (rig.playerText1 != null)
+            rig.playerText1.color = rig.playerColor.maxColorComponent < 0.02f ? Color.white : rig.playerColor;
+    }
+}
+
+/// <summary>The game turns your own name white or gold here.</summary>
+[HarmonyPatch(typeof(VRRig), "OnSubscriptionData")]
+internal static class OwnNameColorHook
+{
+    private static void Postfix(VRRig __instance) => NameHook.Paint(__instance);
 }
 
 [HarmonyPatch(typeof(VRRig), "SerializeReadShared")]
 internal static class NameColorHook
 {
-    private static void Postfix(VRRig __instance)
-    {
-        if (__instance.playerText1 != null)
-            __instance.playerText1.color = __instance.playerColor.maxColorComponent < 0.02f ? Color.white : __instance.playerColor;
-    }
+    private static void Postfix(VRRig __instance) => NameHook.Paint(__instance);
 }
 
 /// <summary>Updates a player's tag as soon as they change their name.</summary>
@@ -122,4 +137,26 @@ internal static class RenameHook
         foreach (VRRig rig in Game.Others())
             if (rig.Creator.ActorNumber == targetPlayer.ActorNumber) rig.UpdateName();
     }
+}
+
+/// <summary>A scoreboard row that is still half empty makes the game report that player for a bad name.</summary>
+[HarmonyPatch(typeof(GorillaPlayerScoreboardLine), "UpdatePlayerText")]
+internal static class ScoreboardHook
+{
+    private static bool Prefix(GorillaPlayerScoreboardLine __instance, Object ___playerName) => __instance.linePlayer != null && ___playerName != null;
+}
+
+/// <summary>A broken voice packet from another player is skipped instead of cutting off everyone's voice.</summary>
+[HarmonyPatch]
+internal static class VoicePacketHook
+{
+    private static IEnumerable<MethodBase> TargetMethods() => new[]
+    {
+        "Photon.Voice.PhotonTransportProtocol:onVoiceEvent",
+        "Photon.Voice.LoadBalancingTransport:onEventActionVoiceClient",
+        "Photon.Voice.Unity.VoiceConnection:Dispatch"
+    }.Select(name => (MethodBase)AccessTools.Method(name)).Where(method => method != null);
+
+    private static Exception Finalizer(Exception __exception) =>
+        __exception is InvalidCastException or NullReferenceException or KeyNotFoundException or IndexOutOfRangeException ? null : __exception;
 }

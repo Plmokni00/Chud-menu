@@ -16,7 +16,6 @@ internal static class BodyMods
         yield return new Invisible();
         yield return new CarryBody();
         yield return new CopyGun();
-        yield return new OrbitGun();
         yield return new StareGun();
         yield return new Pose("Look At Closest", "Your head follows whoever is nearest", StareAtClosest);
         yield return new Flip();
@@ -39,10 +38,8 @@ internal static class BodyMods
             rig.head.rigTarget.rotation = Game.Head.rotation * Quaternion.Euler(0f, Time.time * 540f % 360f, 0f));
         yield return new Pose("Backwards Head", "Look the wrong way", rig =>
             rig.head.rigTarget.rotation = Game.Head.rotation * Quaternion.Euler(0f, 180f, 0f));
-        yield return new Pose("T-pose", "Assert dominance", TPose);
+        yield return new Pose("T-pose", "Assert dominance", rig => TPose(rig, 0.9f));
         yield return new Pose("Swap Hands", "Left is right and right is left", SwapHands);
-        yield return new HandLead();
-        yield return Movement.Numbers("Controller Predictions Settings", "How far ahead your hands go", 1, v => HandLead.Amount = v, 0.02f, 0.04f, 0.07f, 0.1f);
     }
 
     /// <summary>Turns the body, then puts the head and hands back where they really are.</summary>
@@ -74,15 +71,24 @@ internal static class BodyMods
         if (best != null) Stare(rig, best);
     }
 
-    public static void TPose(VRRig rig)
+    public static void TPose(VRRig rig, float reach)
     {
         Transform body = rig.transform;
         Arm(rig.leftHand.rigTarget, -1f);
         Arm(rig.rightHand.rigTarget, 1f);
 
         void Arm(Transform hand, float side) => hand.SetPositionAndRotation(
-            body.position + (body.right * side * 0.9f + body.up * 0.12f) * rig.scaleFactor,
+            body.position + (body.right * side * reach + body.up * 0.12f) * rig.scaleFactor,
             body.rotation * Quaternion.Euler(0f, 0f, -90f * side));
+    }
+
+    public static void OpenHands(VRRig rig)
+    {
+        foreach (VRMap finger in new VRMap[] { rig.leftThumb, rig.leftIndex, rig.leftMiddle, rig.rightThumb, rig.rightIndex, rig.rightMiddle })
+        {
+            finger.calcT = 0f;
+            finger.LerpFinger(1f, false);
+        }
     }
 
     private static void SwapHands(VRRig rig)
@@ -186,7 +192,8 @@ internal sealed class OrbitGun : Gun
             Vector3 at = center + new Vector3(Mathf.Cos(angle) * 1.5f, 0.9f, Mathf.Sin(angle) * 1.5f);
             me.transform.SetPositionAndRotation(at, Quaternion.LookRotation(center - at, Vector3.up));
             BodyMods.Stare(me, target);
-            BodyMods.TPose(me);
+            BodyMods.TPose(me, 1.1f);
+            BodyMods.OpenHands(me);
         });
     }
 
@@ -225,7 +232,7 @@ internal sealed class Flip : Mod
 
 internal sealed class HandLead : Mod
 {
-    public static float Amount = 0.04f;
+    public static float Amount = 0.00625f;
     private Vector3 left, right, leftSpeed, rightSpeed;
 
     public HandLead() { Name = "Controller Predictions"; Tip = "Exaggerates your hand movement for everyone"; }
@@ -233,8 +240,8 @@ internal sealed class HandLead : Mod
     public override void RigTick(VRRig rig)
     {
         if (Time.deltaTime < 0.0001f) return;
-        // Measured from the body, so running does not count as moving your hands.
-        Vector3 center = rig.transform.position;
+        // Measured from the head, so running does not count as moving your hands.
+        Vector3 center = rig.head.rigTarget.position;
         Lead(rig.leftHand.rigTarget, center, ref left, ref leftSpeed);
         Lead(rig.rightHand.rigTarget, center, ref right, ref rightSpeed);
     }

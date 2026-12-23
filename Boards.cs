@@ -10,10 +10,10 @@ internal static class Boards
 
     private static readonly (string Path, string Text)[] Signs =
     {
-        ("motdHeadingText", "CHUD MENU"),
-        ("motdBodyText", "VERSION " + Plugin.Version + "\n\nPIN A MOD WITH THE DOT ON ITS LEFT AND IT SHOWS UP UNDER PINNED MODS.\n\nCHANGE THE COLORS IN SETTINGS."),
-        ("CodeOfConductHeadingText", "HEADS UP"),
-        ("COCBodyText_TitleData", "MODDING CAN GET YOUR ACCOUNT BANNED. THAT IS ON YOU.\n\nBE DECENT TO PEOPLE.")
+        ("motdHeadingText", "CHUD MENU USERS, LOOK HERE"),
+        ("motdBodyText", "if u get banned with this, its on u, not me"),
+        ("CodeOfConductHeadingText", "CHUD MENU"),
+        ("COCBodyText_TitleData", "Monkeys can climb. Crickets can leap. Horses can race. Owls can seek. Cheetahs can run. Eagles can fly. People can try. But that's about it.")
     };
 
     private static readonly TMP_Text[] Found = new TMP_Text[Signs.Length];

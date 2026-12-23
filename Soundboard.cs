@@ -73,10 +73,24 @@ internal static class Soundboard
             _ => AudioType.MPEG
         };
 
-        using UnityWebRequest request = UnityWebRequestMultimedia.GetAudioClip(url, type);
+        // Downloads are kept, so they are there at once next time and without internet.
+        string kept = url.StartsWith("http") ? Path.Combine(Config.Folder, "Cache", Uri.UnescapeDataString(Path.GetFileName(url))) : null;
+        bool cached = kept != null && File.Exists(kept);
+        using UnityWebRequest request = UnityWebRequestMultimedia.GetAudioClip(cached ? new Uri(kept).AbsoluteUri : url, type);
         yield return request.SendWebRequest();
         AudioClip clip = null;
         if (request.result == UnityWebRequest.Result.Success) Log.Try("Decoding " + url, () => clip = DownloadHandlerAudioClip.GetContent(request));
+        if (clip == null && cached)
+        {
+            File.Delete(kept);
+            yield return Fetch(url, done);
+            yield break;
+        }
+        if (clip != null && kept != null && !cached) Log.Try("Keeping " + url, () =>
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(kept));
+            File.WriteAllBytes(kept, request.downloadHandler.data);
+        });
         if (clip != null) done(clip);
         else Toasts.Show("Couldn't load that sound", Uri.UnescapeDataString(Path.GetFileName(url)), Tone.Alert);
     }
@@ -91,7 +105,7 @@ internal static class Soundboard
         done(request.result == UnityWebRequest.Result.Success ? request.downloadHandler.text : null);
     }
 
-    public static void PlayLocal(AudioClip clip)
+    private static void PlayLocal(AudioClip clip, bool loud)
     {
         if (clip == null) return;
         if (speaker == null)
@@ -99,18 +113,18 @@ internal static class Soundboard
             speaker = Runner.Instance.gameObject.AddComponent<AudioSource>();
             speaker.spatialBlend = 0f;
         }
-        speaker.PlayOneShot(clip);
+        speaker.PlayOneShot(clip, loud ? 2f : 1f);
     }
 
     /// <summary>Plays for you and, through your microphone, for the room.</summary>
-    /// <param name="keep">True when the caller plays this clip again later.</param>
+    /// <param name="keep">True when the caller plays this clip again later. Those are the menu's own, and play louder for you.</param>
     public static void Play(AudioClip clip, bool keep = false)
     {
         if (clip == null) return;
         SendSilenceWithoutMic();
         if (!Mic.Attach())
         {
-            if (keep) { PlayLocal(clip); return; }
+            if (keep) { PlayLocal(clip, true); return; }
             Toasts.Show("No microphone yet", "Join a room first", Tone.Warn);
             UnityEngine.Object.Destroy(clip);
             return;
@@ -120,7 +134,7 @@ internal static class Soundboard
         playing = clip;
         keepClip = keep;
         Mic.Play(clip);
-        PlayLocal(clip);
+        PlayLocal(clip, keep);
         ending = Runner.Instance.StartCoroutine(StopAfter(clip.length + 0.3f));
     }
 

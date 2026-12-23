@@ -22,7 +22,7 @@ internal static class Options
         };
         yield return new Choice
         {
-            Name = "Menu Layout", Tip = "New has tabs. Modern and Normal are the older menus.", Options = Enum.GetNames(typeof(Style)),
+            Name = "Menu Layout", Tip = "New has tabs. Modern and Normal are the older menus.", Options = new[] { "New layout", "Modern layout", "Normal layout" },
             Changed = i => Layout.Style = (Style)i
         };
         yield return Safety.Switch("Toggle Menu", "Press once to open and again to close, instead of holding", false, on => MenuHost.HoldToOpen = !on);
@@ -35,11 +35,12 @@ internal static class Options
         yield return new Choice { Name = "Button Click Sound", Tip = "What pressing sounds like", Options = Clicks.Names, Changed = Clicks.Select };
         yield return Movement.Numbers("Click Volume", "1 is loudest", 2, v => Clicks.Volume = v, 0.1f, 0.25f, 0.5f, 1f);
         yield return Switch("Toggle Notifications", "The messages at the lower left", on => { Toasts.Enabled = on; if (!on) Toasts.Clear(); });
-        yield return Movement.Numbers("Notification Time", "Seconds each one stays", 4, v => Toasts.Seconds = v, 1f, 1.5f, 2f, 2.5f, 3f, 4f, 5f, 6f, 8f, 10f);
+        yield return Movement.Numbers("Notification Time", "How long each one stays", 4, v => Toasts.Seconds = v, 1f, 1.5f, 2f, 2.5f, 3f, 4f, 5f, 6f, 8f, 10f).In("s");
         yield return new Command { Name = "Clear Notifications", Tip = "Removes the ones on screen", Run = Toasts.Clear };
         yield return Switch("Show FPS", "At the top of the menu", on => Catalog.ShowFps = on);
         yield return Switch("Show Session Time", "How long you have been playing, at the top of the menu", on => Catalog.ShowTime = on);
         yield return Switch("Custom Boards", "Chud Menu text on the stump boards", Boards.Set);
+        yield return Safety.Switch("see anti cheat reports", "Shows what the anti cheat reports and for who", false, ReportLog.Set);
         yield return new Command { Name = "Turn Everything Off", Tip = "Switches off every mod, keeps your settings", Run = Catalog.AllOff };
         yield return new Choice { Name = "Preset", Tip = "Pick a slot, then save or load it", Options = new[] { "1", "2", "3" }, Changed = i => preset = i };
         yield return new Command { Name = "Save Preset", Tip = "Keeps your mods, settings and pins in this slot", Run = SavePreset };

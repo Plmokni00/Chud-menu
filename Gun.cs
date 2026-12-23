@@ -8,7 +8,7 @@ namespace Chud.Mods;
 /// <summary>Hold grip to aim, trigger to fire. With <see cref="Locks"/>, it holds on to whoever you hit until grip is let go.</summary>
 internal abstract class Gun : Mod
 {
-    private const float Range = 300f;
+    private const float Range = 300f, Width = 0.025f;
 
     protected bool Locks;
     protected VRRig Locked;
@@ -120,15 +120,16 @@ internal abstract class Gun : Mod
     {
         if (beam == null)
         {
-            beam = UI.Draw.Line("Chud beam", 0.012f, false);
-            dot = UI.Draw.Ball("Chud target", 0.12f);
+            beam = UI.Draw.Line("Chud beam", Width, false);
+            dot = UI.Draw.Ball("Chud target", 0.15f);
         }
 
         Show(true);
         Color color = (hot ? Theme.Current.Accent : Theme.Current.Muted).ToColor();
         UI.Draw.Tint(beam, color);
         UI.Draw.Tint(dot, color);
-        beam.startWidth = beam.endWidth = 0.012f * Game.Scale;
+        float pulse = Controls.Aim.Trigger ? 1f + Mathf.Sin(Time.time * 12f) * 0.4f : 1f;
+        beam.startWidth = beam.endWidth = Width * pulse * Game.Scale;
         beam.SetPosition(0, Controls.Aim.Palm.position);
         beam.SetPosition(1, Point);
         dot.transform.position = Point;

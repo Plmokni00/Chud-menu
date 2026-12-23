@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Chud.Core;
 using Chud.Menu;
-using Chud.Patches;
 using Chud.UI;
 using GorillaGameModes;
 using GorillaNetworking;
@@ -21,7 +20,7 @@ internal static class RoomMods
     private static int code;
     private static string lastRoom;
     private static bool joining;
-    private static bool tellMoves, tellRares;
+    private static bool tellMoves;
 
     public static IEnumerable<Item> Items()
     {
@@ -32,13 +31,9 @@ internal static class RoomMods
         yield return new Command { Name = "Join Last Room", Tip = "Back to the room you were in before", Run = () => Join(Game.InRoom ? lastRoom : current) };
         yield return new Command { Name = "Join Random Public", Tip = "A public room for the map you are on", Run = JoinRandom };
         yield return new Command { Name = "Copy Room Code", Tip = "Puts this room's code on the clipboard", Run = () => Fun.Copy("Room code", PhotonNetwork.CurrentRoom?.Name) };
-        yield return new Command { Name = "Group kick all (Stump)", Tip = "Private rooms only. Kicks everyone in stump, then you rejoin.", Run = GroupKick };
-        yield return new MuteGun();
         yield return new Command { Name = "Mute Everyone", Tip = "Only for you", Run = () => MuteAll(true) };
         yield return new Command { Name = "Unmute Everyone", Tip = "Only for you", Run = () => MuteAll(false) };
         yield return Safety.Switch("Join and Leave Alerts", "Says who comes and goes", true, on => tellMoves = on);
-        yield return Safety.Switch("Cosmetic Notifier", "Says when someone has a rare cosmetic", false, on => tellRares = on);
-        yield return Safety.Switch("Disable Network Triggers", "Walking to another map does not switch rooms", false, on => JoinTriggerHook.Off = on);
     }
 
     private static string Status() => !Game.InRoom
@@ -101,7 +96,7 @@ internal static class RoomMods
         Log.Try("Joining", join);
     }
 
-    private static void GroupKick()
+    public static void GroupKick()
     {
         if (!Game.InRoom || !NetworkSystem.Instance.SessionIsPrivate) { Toasts.Show("Only works in private rooms", null, Tone.Warn); return; }
         string room = PhotonNetwork.CurrentRoom.Name;
@@ -143,7 +138,6 @@ internal static class RoomMods
         lastMove = move;
         lastMoveFrame = Time.frameCount;
         if (tellMoves) Toasts.Show(player.NickName + " " + what, PhotonNetwork.CurrentRoom?.PlayerCount + " players", what == "joined" ? Tone.Join : Tone.Leave);
-        if (tellRares && what == "joined") Runner.Instance.StartCoroutine(TellRares(player.UserId));
     }
 
     public static void JoinedRoom()
@@ -153,21 +147,9 @@ internal static class RoomMods
         if (current != null && current != PhotonNetwork.CurrentRoom.Name) lastRoom = current;
         current = PhotonNetwork.CurrentRoom.Name;
         if (tellMoves) Toasts.Show("Joined " + current, PhotonNetwork.CurrentRoom.PlayerCount + " players", Tone.Join);
-        if (tellRares) Runner.Instance.StartCoroutine(TellRares(null));
     }
 
     private static string current;
-
-    private static IEnumerator TellRares(string userId)
-    {
-        // The game asks its server who owns what; give it time to answer.
-        yield return new WaitForSeconds(6f);
-        foreach (VRRig rig in Game.Others().Where(r => userId == null || r.Creator.UserId == userId))
-        {
-            string rares = string.Join(", ", RareCosmetics.Owned(rig));
-            if (rares.Length > 0) Toasts.Show(rig.Creator.NickName, rares);
-        }
-    }
 
     private static void MuteAll(bool mute)
     {

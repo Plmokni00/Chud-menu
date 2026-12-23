@@ -24,10 +24,15 @@ internal static class Movement
         yield return Numbers("WASD Sense", "Mouse speed for WASD Fly", 4, v => KeyboardFly.Sense = v, 0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.25f, 2.5f, 2.75f, 3f);
         yield return Safety.Switch("No Mouse Lock", "WASD Fly leaves your mouse free while you look around", false, on => KeyboardFly.FreeMouse = on);
         yield return new SpeedBoost();
-        yield return Numbers("Speed Boost Settings", "Normal is 6.5. High ones get you reported in public rooms.", 1, SpeedBoost.Select, SpeedBoost.Speeds);
         yield return new Choice
         {
-            Name = "Gravity", Tip = "How hard you get pulled down",
+            Name = "Speed Boost Settings", Tip = "The high ones get you reported in public rooms", Default = 1,
+            Options = new[] { "Normal", "Slightly Fast", "Fast", "Faster", "Much Faster", "Very Fast", "Extremely Fast", "Incredibly Fast", "Unbelievably Fast", "Maximum" },
+            Changed = i => SpeedBoost.Level = i
+        };
+        yield return new Choice
+        {
+            Name = "Gravity", Tip = "How hard you get pulled down. None holds you still in the air.",
             Options = new[] { "Normal", "Moon", "None", "Heavy", "Up" }, Changed = SetGravity
         };
         yield return new LongArms();
@@ -40,7 +45,12 @@ internal static class Movement
         };
         yield return new Noclip();
         yield return new Pull();
-        yield return Numbers("Pull Power", "How far each Pull Mod step goes", 3, v => Pull.Amount = v, 0.1f, 0.15f, 0.25f, 0.4f, 0.5f, 0.75f, 1f, 1.5f, 2f, 2.5f);
+        yield return Named("Pull Power", "How far each Pull Mod step goes", 2, v => Pull.Amount = v,
+            ("Slightly Weak", 0.15f), ("Normal", 0.25f), ("Slightly Strong", 0.4f), ("Strong", 0.5f), ("Stronger", 0.75f),
+            ("Much Stronger", 1f), ("Very Strong", 1.5f), ("Extremely Strong", 2f), ("Maximum", 2.5f));
+        yield return new HandLead();
+        yield return Named("Controller Predictions Settings", "How far ahead your hands go", 0, v => HandLead.Amount = v,
+            ("Low", 0.00625f), ("Normal", 0.0125f), ("High", 0.025f), ("Extreme", 0.05f));
         yield return new WallWalk();
         yield return new Thrusters();
         yield return new Grapple();
@@ -59,13 +69,30 @@ internal static class Movement
         Changed = i => changed(values[i])
     };
 
+    /// <summary>A setting whose options are numbers with a name.</summary>
+    public static Choice Named(string name, string tip, int start, System.Action<float> changed, params (string Name, float Value)[] options) => new()
+    {
+        Name = name, Tip = tip, Default = start, Options = System.Array.ConvertAll(options, o => o.Name), Changed = i => changed(options[i].Value)
+    };
+
+    /// <summary>Puts a unit behind every option.</summary>
+    public static Choice In(this Choice choice, string unit)
+    {
+        choice.Options = System.Array.ConvertAll(choice.Options, o => o + unit);
+        return choice;
+    }
+
     private static readonly object GravityOwner = new();
 
     private static void SetGravity(int index)
     {
         if (index == 0) { Gravity.Clear(GravityOwner); return; }
         float factor = index switch { 1 => 0.3f, 2 => 0f, 3 => 2f, _ => -0.5f };
-        Gravity.Set(GravityOwner, () => Physics.gravity * factor);
+        Gravity.Set(GravityOwner, () =>
+        {
+            if (factor == 0f) Game.Body.linearVelocity = Vector3.zero;
+            return Physics.gravity * factor;
+        });
     }
 
     private static void SaveCheckpoint()
@@ -113,7 +140,7 @@ internal sealed class StickFly : Mod
         Vector3 forward = Vector3.ProjectOnPlane(Game.Head.forward, Vector3.up).normalized;
         Vector3 right = Vector3.ProjectOnPlane(Game.Head.right, Vector3.up).normalized;
         // Always called, so letting go of the sticks hovers in place.
-        Game.MoveBy(Vector3.ClampMagnitude(forward * move.y + right * move.x + Vector3.up * rise, 1f) * Movement.FlySpeed * Time.deltaTime);
+        Game.MoveBy((forward * move.y + right * move.x + Vector3.up * rise).normalized * Movement.FlySpeed * Time.deltaTime);
     }
 
     public override void Disable() => Gravity.Clear(this);
@@ -176,18 +203,13 @@ internal sealed class KeyboardFly : Mod
 
 internal sealed class SpeedBoost : Mod
 {
-    public static readonly float[] Speeds = { 7.5f, 8f, 9f, 12f, 15f, 20f, 30f, 50f, 100f, 200f };
+    private static readonly float[] Speeds = { 7.5f, 8f, 9f, 12f, 15f, 20f, 30f, 50f, 100f, 200f };
     private static readonly float[] Pushes = { 1.1f, 1.5f, 2f, 2.5f, 3f, 4f, 5f, 6f, 8f, 10f };
 
-    // What the game uses when you are not tagged.
-    private const float NormalSpeed = 6.5f, NormalPush = 1.1f;
-
-    private static int level = 1;
+    public static int Level = 1;
     private static bool active;
 
     public SpeedBoost() { Name = "Speed Boost"; Tip = "Every push throws you further"; }
-
-    public static void Select(float speed) => level = System.Array.IndexOf(Speeds, speed);
 
     public override void Enable() => active = true;
 
@@ -197,8 +219,11 @@ internal sealed class SpeedBoost : Mod
     public static void Apply()
     {
         if (!active) return;
-        Game.Player.maxJumpSpeed *= Speeds[level] / NormalSpeed;
-        Game.Player.jumpMultiplier *= Pushes[level] / NormalPush;
+        Game.Player.maxJumpSpeed = Speeds[Level];
+        Game.Player.jumpMultiplier = Pushes[Level];
+        // Keeps you from bouncing off the ground at high speeds.
+        Vector3 speed = Game.Body.linearVelocity;
+        if (Game.Player.BodyOnGround && speed.y > 0f) Game.Body.linearVelocity = new Vector3(speed.x, 0f, speed.z);
     }
 }
 
@@ -283,9 +308,9 @@ internal sealed class Noclip : Mod
     private LayerMask solid, excluded;
     private bool through;
 
-    public Noclip() { Name = "Noclip"; Tip = "Hold A to pass through walls. Best together with Fly."; }
+    public Noclip() { Name = "Noclip"; Tip = "Hold B to pass through walls. With Fly on you fly through them."; }
 
-    public override void Tick() => Set(Controls.Aim.Primary);
+    public override void Tick() => Set(Controls.Aim.Secondary);
 
     public override void Disable() => Set(false);
 

@@ -65,17 +65,6 @@ public class GorillaGameManager : global::Photon.Pun.MonoBehaviourPunCallbacks
     public virtual void HitPlayer(global::NetPlayer player) => throw null;
     public static global::GorillaGameManager instance { get => throw null; }
 }
-public class GorillaIK : global::UnityEngine.MonoBehaviour
-{
-    public global::UnityEngine.Transform bodyBone;
-    public global::UnityEngine.Transform headBone;
-    public global::UnityEngine.Transform leftHand;
-    public global::UnityEngine.Transform leftLowerArm;
-    public global::UnityEngine.Transform leftUpperArm;
-    public global::UnityEngine.Transform rightHand;
-    public global::UnityEngine.Transform rightLowerArm;
-    public global::UnityEngine.Transform rightUpperArm;
-}
 public class GorillaPaintbrawlManager : global::GorillaGameManager
 {
     public override void HitPlayer(global::NetPlayer player) => throw null;
@@ -193,7 +182,9 @@ public class TransferrableObject : global::HoldableObject
 public class VRMap
 {
     public void MapMine(float ratio, global::UnityEngine.Transform playerOffsetTransform) => throw null;
+    public virtual void LerpFinger(float lerpValue, bool isOther) => throw null;
     public virtual void MapMyFinger(float lerpValue) => throw null;
+    public float calcT;
     public global::UnityEngine.Transform rigTarget;
     public global::UnityEngine.Vector3 trackingPositionOffset;
 }
@@ -277,6 +268,7 @@ namespace GorillaLocomotion
         public void TeleportTo(global::UnityEngine.Vector3 position, global::UnityEngine.Quaternion rotation, bool keepVelocity = false, bool center = false) => throw null;
         public void UnsetGravityOverride(global::UnityEngine.Object caller) => throw null;
         public global::UnityEngine.CapsuleCollider bodyCollider;
+        public bool BodyOnGround { get => throw null; }
         public bool disableMovement;
         public global::UnityEngine.SphereCollider headCollider;
         public float jumpMultiplier { get => throw null; set { } }

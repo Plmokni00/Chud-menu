@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Chud.Core;
 using Chud.Menu;
 using Chud.UI;
@@ -18,14 +19,15 @@ internal static class Visuals
         yield return new Tracers();
         yield return new Boxes();
         yield return new Skeletons();
+        yield return new RareAlert();
         yield return new Chams();
-        yield return new TagLine("Name Tags", "Names above heads", 6, (rig, _) => rig.Creator.NickName);
-        yield return new TagLine("Distance Name Tags", "How far away everyone is", 5, (_, distance) => Mathf.RoundToInt(distance) + " m");
-        yield return new TagLine("FPS Name Tags", "Everyone's FPS above their heads", 4, (rig, _) => TagLine.Fps(rig) + " fps");
-        yield return new TagLine("Platform Name Tags", "What everyone plays on", 3, (rig, _) => TagLine.Platform(rig));
-        yield return new TagLine("Cosmetic Name Tags", "Rare cosmetics above heads", 2, (rig, _) => string.Join(", ", RareCosmetics.Owned(rig)));
-        yield return new TagLine("ID Name Tags", "Player IDs above heads", 1, (rig, _) => rig.Creator.UserId);
-        yield return new TagLine("ARS Nametags", "Marks people who are on the ARS list", 0, (rig, _) => AutoReport.Has(rig.Creator.UserId) ? "ON ARS" : null, AutoReport.Load);
+        yield return new TagLine("Name Tags", "Names above heads", 2, (rig, _) => rig.Creator.NickName);
+        yield return new TagLine("Distance Name Tags", "How far away everyone is", 3, (_, distance) => Mathf.RoundToInt(distance) + " m");
+        yield return new TagLine("FPS Name Tags", "Everyone's FPS above their heads", 1, (rig, _) => TagLine.Fps(rig) + " FPS");
+        yield return new TagLine("Platform Name Tags", "What everyone plays on", 4, (rig, _) => TagLine.Platform(rig));
+        yield return new TagLine("Cosmetic Name Tags", "Rare cosmetics above heads", 6, (rig, _) => string.Join(", ", RareCosmetics.Owned(rig)), red: true);
+        yield return new TagLine("ID Name Tags", "Player IDs above heads", 5, (rig, _) => rig.Creator.UserId);
+        yield return new TagLine("ARS Nametags", "Marks people who are on the ARS list", 0, (rig, _) => AutoReport.Has(rig.Creator.UserId) ? "ARS" : null, AutoReport.Load, true);
         yield return new ThirdPerson();
         yield return new Choice
         {
@@ -98,7 +100,9 @@ internal sealed class Tracers : PerPlayer<LineRenderer>
 
     protected override void Update(VRRig rig, LineRenderer line)
     {
-        Draw.Tint(line, Game.ColorOf(rig));
+        Color color = Game.ColorOf(rig);
+        color.a = 0.3f;
+        Draw.Tint(line, color);
         line.SetPosition(0, Controls.Aim.Palm.position);
         line.SetPosition(1, rig.transform.position);
     }
@@ -106,55 +110,108 @@ internal sealed class Tracers : PerPlayer<LineRenderer>
     protected override void Remove(VRRig rig, LineRenderer line) => Draw.Remove(line);
 }
 
-internal sealed class Boxes : PerPlayer<LineRenderer>
+/// <summary>Straight lines in one color that belong together.</summary>
+internal sealed class Wires
+{
+    private readonly LineRenderer[] lines;
+    private readonly float width;
+
+    public Wires(string name, int count, float width)
+    {
+        this.width = width;
+        lines = new LineRenderer[count];
+        for (int i = 0; i < count; i++)
+        {
+            lines[i] = Draw.Line(name, width, true);
+            // One material for all of them, so a full room stays cheap to draw.
+            if (i == 0) continue;
+            Object.Destroy(lines[i].sharedMaterial);
+            lines[i].sharedMaterial = lines[0].sharedMaterial;
+        }
+    }
+
+    public void Tint(Color color) => Draw.Tint(lines[0], color);
+
+    public void Set(int index, Vector3 from, Vector3 to, float scale)
+    {
+        LineRenderer line = lines[index];
+        line.startWidth = line.endWidth = width * scale;
+        line.SetPosition(0, from);
+        line.SetPosition(1, to);
+    }
+
+    public void Remove()
+    {
+        foreach (LineRenderer line in lines) Draw.Remove(line);
+    }
+}
+
+internal sealed class Boxes : PerPlayer<Wires>
 {
     public Boxes() { Name = "2D Box ESP"; Tip = "A box around everyone, through walls"; }
 
-    protected override LineRenderer Make(VRRig rig)
-    {
-        LineRenderer line = Draw.Line("Chud box", 0.015f, true, 4);
-        line.loop = true;
-        return line;
-    }
+    protected override Wires Make(VRRig rig) => new("Chud box", 4, 0.064f);
 
-    protected override void Update(VRRig rig, LineRenderer line)
+    protected override void Update(VRRig rig, Wires box)
     {
-        Draw.Tint(line, Game.ColorOf(rig));
-        Vector3 center = rig.transform.position;
+        box.Tint(Game.ColorOf(rig));
+        float scale = rig.scaleFactor;
+        Vector3 center = (rig.transform.position + Game.HeadOf(rig)) / 2f;
         Quaternion facing = Quaternion.LookRotation(center - Game.Head.position, Vector3.up);
-        Vector3 right = facing * Vector3.right * 0.38f * rig.scaleFactor, up = facing * Vector3.up * 0.5f * rig.scaleFactor;
-        line.SetPosition(0, center - right - up);
-        line.SetPosition(1, center + right - up);
-        line.SetPosition(2, center + right + up);
-        line.SetPosition(3, center - right + up);
+        Vector3 right = facing * Vector3.right * 0.32f * scale, up = facing * Vector3.up * 0.36f * scale;
+        box.Set(0, center - right - up, center + right - up, scale);
+        box.Set(1, center + right - up, center + right + up, scale);
+        box.Set(2, center + right + up, center - right + up, scale);
+        box.Set(3, center - right + up, center - right - up, scale);
     }
 
-    protected override void Remove(VRRig rig, LineRenderer line) => Draw.Remove(line);
+    protected override void Remove(VRRig rig, Wires box) => box.Remove();
 }
 
-internal sealed class Skeletons : PerPlayer<LineRenderer>
+internal sealed class Skeletons : PerPlayer<Skeletons.Body>
 {
-    public Skeletons() { Name = "Skeleton ESP"; Tip = "Everyone's bones, through walls"; }
-
-    // One line drawn hand to hand by way of the head.
-    protected override LineRenderer Make(VRRig rig) => Draw.Line("Chud skeleton", 0.02f, true, 10);
-
-    protected override void Update(VRRig rig, LineRenderer line)
+    public sealed class Body
     {
-        GorillaIK ik = rig.GetComponent<GorillaIK>();
-        line.enabled = ik != null;
-        if (ik == null) return;
-        Draw.Tint(line, Game.ColorOf(rig));
-        int i = 0;
-        foreach (Transform bone in new[]
-                 {
-                     ik.leftHand, ik.leftLowerArm, ik.leftUpperArm, ik.headBone, ik.bodyBone, ik.bodyBone, ik.headBone,
-                     ik.rightUpperArm, ik.rightLowerArm, ik.rightHand
-                 })
-            line.SetPosition(i++, bone.position);
+        public List<(Transform From, Transform To)> Bones;
+        public Wires Lines;
     }
 
-    protected override void Remove(VRRig rig, LineRenderer line) => Draw.Remove(line);
+    // Places in the game's own list of bones.
+    private static readonly (int From, int To)[] Links =
+    {
+        (4, 3), (5, 4), (19, 18), (20, 19), (3, 18), (21, 20), (22, 21), (25, 21), (29, 21), (31, 29),
+        (27, 25), (24, 22), (6, 5), (7, 6), (10, 6), (14, 6), (16, 14), (12, 10), (9, 7)
+    };
+
+    private static readonly string[] Fingers = { "thumb.03.", "f_index.02.", "f_middle.02." };
+
+    public Skeletons() { Name = "Skeleton ESP"; Tip = "Everyone's bones, fingers included, through walls"; }
+
+    protected override Body Make(VRRig rig)
+    {
+        Transform[] all = rig.mainSkin.bones;
+        var bones = Links.Where(l => Mathf.Max(l.From, l.To) < all.Length).Select(l => (all[l.From], all[l.To])).ToList();
+        foreach (string finger in Fingers)
+        {
+            bones.Add((rig.leftHand.rigTarget, Find(finger + "L")));
+            bones.Add((rig.rightHand.rigTarget, Find(finger + "R")));
+        }
+        bones.RemoveAll(b => b.Item1 == null || b.Item2 == null);
+        return new Body { Bones = bones, Lines = new Wires("Chud skeleton", bones.Count + 1, 0.025f) };
+
+        Transform Find(string name) => Array.Find(all, b => b != null && b.name.StartsWith(name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    protected override void Update(VRRig rig, Body body)
+    {
+        body.Lines.Tint(Game.ColorOf(rig));
+        float scale = rig.scaleFactor;
+        Vector3 head = Game.HeadOf(rig);
+        body.Lines.Set(0, head + Vector3.up * 0.16f * scale, head + Vector3.down * 0.4f * scale, scale);
+        for (int i = 0; i < body.Bones.Count; i++) body.Lines.Set(i + 1, body.Bones[i].From.position, body.Bones[i].To.position, scale);
+    }
+
+    protected override void Remove(VRRig rig, Body body) => body.Lines.Remove();
 }
 
 internal sealed class Chams : PerPlayer<Chams.Look>
@@ -214,6 +271,7 @@ internal sealed class NameTags : PerPlayer<TextMeshPro>
         TextMeshPro label = Draw.Label(null, Vector3.zero, 900f, 260f, "", 46f, Color.white, TextAlignmentOptions.Bottom, true);
         label.rectTransform.pivot = new Vector2(0.5f, 0f);
         label.enableAutoSizing = false;
+        label.richText = true;
         label.fontSize = 460f;
         return label;
     }
@@ -234,7 +292,7 @@ internal sealed class NameTags : PerPlayer<TextMeshPro>
     protected override void Remove(VRRig rig, TextMeshPro label) => Draw.Remove(label);
 
     private static string Text(VRRig rig, float distance) =>
-        string.Join("\n", TagLine.Shown.Select(line => line.Text(rig, distance)).Where(text => !string.IsNullOrEmpty(text)));
+        string.Join("\n", TagLine.Shown.Select(line => line.Show(rig, distance)).Where(text => text != null));
 }
 
 /// <summary>One line above everyone's head. Every line works by itself, and they stack on one label.</summary>
@@ -246,17 +304,28 @@ internal sealed class TagLine : Mod
     public static readonly AccessTools.FieldRef<VRRig, int> Fps = AccessTools.FieldRefAccess<VRRig, int>("fps");
     private static readonly NameTags Labels = new();
 
-    public readonly Func<VRRig, float, string> Text;
+    private readonly Func<VRRig, float, string> text;
+    private readonly bool red;
     private readonly int place;
     private readonly Action begin;
 
-    public TagLine(string name, string tip, int place, Func<VRRig, float, string> text, Action begin = null)
+    public TagLine(string name, string tip, int place, Func<VRRig, float, string> text, Action begin = null, bool red = false)
     {
         Name = name;
         Tip = tip;
-        Text = text;
+        this.text = text;
+        this.red = red;
         this.place = place;
         this.begin = begin;
+    }
+
+    /// <summary>Null when there is nothing to show. Colors in names work; other tags could hide or cover things.</summary>
+    public string Show(VRRig rig, float distance)
+    {
+        string line = text(rig, distance);
+        if (string.IsNullOrEmpty(line)) return null;
+        if (red) return "<color=red>" + line + "</color>";
+        return Regex.Replace(line, "<(?!/?color)", "<\u200B", RegexOptions.IgnoreCase) + "</color>";
     }
 
     public override void Enable()
@@ -280,7 +349,7 @@ internal sealed class TagLine : Mod
     public static string Platform(VRRig rig)
     {
         var properties = rig.Creator.GetPlayerRef()?.CustomProperties;
-        return properties != null && properties.TryGetValue("platform", out object value) ? value?.ToString() : null;
+        return properties != null && properties.TryGetValue("platform", out object value) && value != null ? "Platform: " + value : null;
     }
 }
 
@@ -291,10 +360,10 @@ internal static class RareCosmetics
 
     private static readonly Dictionary<string, string> Known = new()
     {
-        ["LBAAK."] = "Stick", ["LBANI."] = "AA creator badge", ["LMAPY."] = "Forest guide", ["LBADE."] = "Finger painter",
-        ["LBAGS."] = "Illustrator", ["LMAYQ."] = "Golden ticket", ["LBARJ."] = "Community ribbon",
-        ["LBASS."] = "Party illustrator", ["LMAJA."] = "GT Monke plush", ["LMAYT."] = "Lava Monke doughboi",
-        ["LMBAO."] = "Golden phone"
+        ["LBAAK."] = "Dev stick", ["LBANI."] = "AA BADGE", ["LMAPY."] = "Forest guide", ["LBADE."] = "Finger painter",
+        ["LBAGS."] = "illustrator", ["LMAYQ."] = "Golden gorilla ticket", ["LBARJ."] = "COMMUNITY RIBBON",
+        ["LBASS."] = "PARTY ILLUSTRATOR BADGE", ["LMAJA."] = "GT MONKE PLUSH", ["LMAYT."] = "LAVA MONKE DOUGHBOI",
+        ["LMBAO."] = "Gorillacon golden phone"
     };
 
     public static IEnumerable<string> Owned(VRRig rig)
@@ -331,4 +400,27 @@ internal sealed class ThirdPerson : Mod
         if (camera != null) Object.Destroy(camera.gameObject);
         camera = null;
     }
+}
+
+/// <summary>Names everyone who has something rare, once each.</summary>
+internal sealed class RareAlert : Mod
+{
+    private readonly HashSet<string> told = new();
+    private float next;
+
+    public RareAlert() { Name = "Cosmetic Notifier"; Tip = "Says when someone has a rare cosmetic"; }
+
+    public override void Tick()
+    {
+        // The game asks its server who owns what, so an answer can come long after someone joined.
+        if (Time.time < next) return;
+        next = Time.time + 1f;
+        foreach (VRRig rig in Game.Others())
+        {
+            string rares = string.Join(", ", RareCosmetics.Owned(rig));
+            if (rares.Length > 0 && told.Add(rig.Creator.UserId)) Toasts.Show(rig.Creator.NickName, rares);
+        }
+    }
+
+    public override void Disable() => told.Clear();
 }

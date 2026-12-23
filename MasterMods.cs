@@ -15,9 +15,9 @@ internal static class MasterMods
     {
         yield return new Info { Name = "Master Status", Text = () => !Game.InRoom ? "Not in a room" : Game.IsMaster ? "You are master" : "Master: " + RoomMods.MasterName() };
         yield return new Command { Name = "Tag Self", Tip = "Infection rooms", Run = () => Mark(Game.Me, true) };
-        yield return new Command { Name = "Untag Self", Tip = "Infection rooms", Run = () => Mark(Game.Me, false) };
+        yield return new Command { Name = "Untag Self", Tip = "Infection rooms", Run = () => Untag(Game.Me) };
         yield return new MasterGun("Master Tag Gun", "Tags whoever you shoot, from anywhere", InfectionMaster, rig => Mark(rig, true));
-        yield return new MasterGun("Untag Gun", "Untags whoever you shoot", InfectionMaster, rig => Mark(rig, false));
+        yield return new MasterGun("Untag Gun", "Untags whoever you shoot", InfectionMaster, Untag);
         yield return new FlickerTag("Spaz Self", "Tags and untags you over and over", () => new[] { Game.Me });
         yield return new FlickerTag("Spaz All", "Tags and untags everyone over and over", () => Game.Others().Append(Game.Me));
         yield return new MasterGun("Paint Brawl Kill Gun", "Knocks out whoever you shoot in paintbrawl",
@@ -39,6 +39,12 @@ internal static class MasterMods
     }
 
     public static string InfectionMaster() => NotMaster() ?? TagMods.WhyNot();
+
+    private static void Untag(VRRig rig)
+    {
+        if (InfectionMaster() == null && Game.IsTagged(rig)) Toasts.Show("Untagged " + (rig.isLocal ? "self" : rig.Creator.NickName), null, Tone.Done);
+        Mark(rig, false);
+    }
 
     public static void Mark(VRRig rig, bool tagged)
     {
@@ -96,8 +102,10 @@ internal sealed class FlickerTag : Mod
     public override void Tick()
     {
         if (Time.time < next) return;
-        next = Time.time + 0.3f;
-        foreach (VRRig rig in who())
+        List<VRRig> rigs = who().ToList();
+        // Every tag is sent to the whole room, and over 50 a second gets you reported.
+        next = Time.time + Mathf.Max(0.07f, rigs.Count / 60f);
+        foreach (VRRig rig in rigs)
         {
             NetPlayer player = rig.isLocal ? NetworkSystem.Instance.LocalPlayer : rig.Creator;
             MasterMods.Mark(rig, !Game.Infection.IsInfected(player));

@@ -24,7 +24,7 @@ MenuView Move() => new()
     Rows =
     {
         Switch("Fly", true, true), Switch("Joystick Fly", false), Switch("SS tryon all cosmetics (Mirror)", false), Choice("Fly Speed", "12"),
-        Switch("Speed Boost", true), Choice("Controller Predictions Settings", "0.04"), new RowView { Id = "stump", Label = "Teleport to Stump", Kind = RowKind.Command, CanPin = true }
+        Switch("Speed Boost", true), Choice("Controller Predictions Settings", "Extreme"), new RowView { Id = "stump", Label = "Teleport to Stump", Kind = RowKind.Command, CanPin = true }
     }
 };
 

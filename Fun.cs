@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Chud.Core;
 using Chud.Menu;
 using Chud.UI;
@@ -18,7 +19,7 @@ internal static class Fun
         foreach (Item item in Cosmetics.Items()) yield return item;
         yield return new Boop();
         yield return new Splash();
-        yield return Movement.Numbers("Water Splash Speed", "Seconds between splashes", 4, v => SplashDelay = v, 0.05f, 0.1f, 0.15f, 0.2f, 0.25f, 0.3f, 0.4f, 0.5f, 0.75f, 1f);
+        yield return Movement.Numbers("Water Splash Speed", "Time between splashes", 4, v => SplashDelay = v, 0.05f, 0.1f, 0.15f, 0.2f, 0.25f, 0.3f, 0.4f, 0.5f, 0.75f, 1f).In("s");
         yield return new Bugs("Grab All Bugs", "Hold grip and they come to your hand. Grab them once first.", null);
         yield return new Bugs("Grab Green Bug", "Hold grip to bring green Doug. Grab him once first.", "PlumpBeetle2");
         yield return new Bugs("Grab Doug the Bug", "Hold grip to bring Doug. Grab him once first.", "PlumpBeetle");
@@ -26,6 +27,9 @@ internal static class Fun
         yield return new AirDrawing();
         yield return new Command { Name = "Clear Drawing", Tip = "Wipes what you drew in the air", Run = AirDrawing.Clear };
         yield return new HandTrails();
+        yield return new OrbitGun();
+        yield return new SlingshotAim();
+        yield return new Command { Name = "Group kick all (Stump)", Tip = "Private rooms only. Kicks everyone in stump, then you rejoin.", Run = RoomMods.GroupKick };
         yield return new RainbowMonke("Rainbow Monke", "Fades through every color. Others see it while you are at the stump.", () => Color.HSVToRGB(Time.time * 0.25f % 1f, 1f, 1f));
         yield return new RainbowMonke("Random Color Spaz", "Changes color fast. Others see it while you are at the stump.", () => UnityEngine.Random.ColorHSV(0f, 1f, 1f, 1f, 1f, 1f));
         yield return new FpsSpoof();
@@ -52,7 +56,8 @@ internal static class Fun
     private static void Rename(System.Func<string, string> change)
     {
         if (string.IsNullOrEmpty(PhotonNetwork.LocalPlayer?.NickName)) return;
-        PhotonNetwork.LocalPlayer.NickName = change(PhotonNetwork.LocalPlayer.NickName);
+        // Without its color tags, which would stop working in another case.
+        PhotonNetwork.LocalPlayer.NickName = change(Regex.Replace(PhotonNetwork.LocalPlayer.NickName, "</?color[^>]*>", ""));
         Game.Me.UpdateName();
         Toasts.Show("You are now", PhotonNetwork.LocalPlayer.NickName, Tone.Done);
     }
@@ -97,7 +102,7 @@ internal sealed class Splash : Mod
         Hand hand = Controls.Aim.Grip ? Controls.Aim : Controls.Off.Grip ? Controls.Off : null;
         if (hand == null || Time.time < next) return;
         next = Time.time + Fun.SplashDelay;
-        const float size = 0.6f;
+        const float size = 1f;
         Vector3 at = hand.Palm.position;
         Quaternion turn = hand.Palm.rotation;
         GameObject splash = ObjectPools.instance.Instantiate(Game.Player.waterParams.splashEffect, at, turn, size);

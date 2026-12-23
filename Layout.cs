@@ -222,12 +222,12 @@ internal sealed class Layout : Sheet
         switch (row.Kind)
         {
             case RowKind.Choice:
-                control = right - 92;
+                control = right - 106;
                 Label("<", control, y, 20, RowHeight, 14, Role.Accent, Align.Center, true);
-                Label(row.Value, control + 20, y, 50, RowHeight, 9.5f, Role.Text, Align.Center, true);
-                Label(">", control + 70, y, 20, RowHeight, 14, Role.Accent, Align.Center, true);
-                Targets.Add(new Target("prev:" + row.Id, control - 1, y, 46, RowHeight));
-                Targets.Add(new Target("next:" + row.Id, control + 45, y, 47, RowHeight));
+                Label(row.Value, control + 20, y, 64, RowHeight, 9.5f, Role.Text, Align.Center, true);
+                Label(">", control + 84, y, 20, RowHeight, 14, Role.Accent, Align.Center, true);
+                Targets.Add(new Target("prev:" + row.Id, control - 1, y, 53, RowHeight));
+                Targets.Add(new Target("next:" + row.Id, control + 52, y, 54, RowHeight));
                 break;
             case RowKind.Command:
                 control = right - 24;

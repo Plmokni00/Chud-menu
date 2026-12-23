@@ -132,11 +132,7 @@ internal static class Draw
         return line;
     }
 
-    public static void Tint(LineRenderer line, Color color)
-    {
-        line.startColor = line.endColor = color;
-        line.sharedMaterial.color = color;
-    }
+    public static void Tint(LineRenderer line, Color color) => line.sharedMaterial.color = color;
 
     /// <summary>Removes an object together with the material that was made just for it.</summary>
     public static void Remove(Component part)

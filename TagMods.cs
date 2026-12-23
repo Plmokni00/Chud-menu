@@ -10,18 +10,18 @@ namespace Chud.Mods;
 
 internal static class TagMods
 {
-    public static float AuraRange = 2.5f;
+    public static float AuraRange = 2f;
 
     public static IEnumerable<Item> Items()
     {
         yield return new TagGun();
         yield return new TagEveryone();
         yield return new TagAura();
-        yield return Movement.Numbers("Tag Aura Range", "In metres. 5 and up can get you reported.", 4, v => AuraRange = v, 0.5f, 1f, 1.5f, 2f, 2.5f, 3f, 4f, 5f, 6f);
+        yield return Movement.Named("Tag Aura Range", "5m and up can get you reported", 4, v => AuraRange = v,
+            ("Off", 0f), ("0.5m", 0.5f), ("1m", 1f), ("1.5m", 1.5f), ("2m", 2f), ("2.5m", 2.5f), ("3m", 3f), ("4m", 4f), ("5m", 5f), ("6m", 6f));
         yield return new AuraRing();
         yield return new TagAlarm();
         yield return new NoFreeze();
-        yield return new SlingshotAim();
     }
 
     /// <summary>People you could tag right now.</summary>
@@ -196,26 +196,31 @@ internal sealed class SlingshotAim : Mod
 
     public override void Disable() => Active = false;
 
-    public static Vector3 Aim(Vector3 from, Vector3 original)
+    /// <summary>Always at full strength, however far you pull. Null when there is nobody to hit.</summary>
+    public static Vector3? Aim(Vector3 from)
     {
         VRRig target = null;
-        float best = 60f;
+        float best = float.MaxValue;
         foreach (VRRig rig in Game.Others())
         {
-            float angle = Vector3.Angle(Game.Head.forward, Game.HeadOf(rig) - Game.Head.position);
-            if (angle >= best) continue;
-            best = angle;
+            Vector3 away = rig.transform.position - Game.Head.position;
+            float score = Vector3.Angle(Game.Head.forward, away) + away.magnitude * 0.1f;
+            if (score >= best) continue;
+            best = score;
             target = rig;
         }
-        if (target == null) return original;
+        if (target == null) return null;
 
-        float speed = Mathf.Max(original.magnitude, 5f);
-        Vector3 at = Game.HeadOf(target);
-        float time = Vector3.Distance(from, at) / speed;
-        // Twice is enough: the flight time barely changes after the first correction.
-        for (int i = 0; i < 2; i++) time = Vector3.Distance(from, at + target.LatestVelocity() * time) / speed;
-        at += target.LatestVelocity() * time;
-        return Ballistics.Throw(at - from, speed, -Physics.gravity.y, out Vector3 velocity) ? velocity : (at - from).normalized * speed;
+        Vector3 to = Game.HeadOf(target) - from;
+        Vector3 moving = target.LatestVelocity();
+        // Jumps mostly cancel out before the shot lands.
+        moving.y /= 3f;
+        const float roughSpeed = 20f;
+        to += moving * (new Vector2(to.x, to.z).magnitude / roughSpeed);
+
+        float gravity = -Physics.gravity.y;
+        float speed = Mathf.Max(Mathf.Sqrt(gravity * (to.y + to.magnitude)) * 2.5f, 5f);
+        return Ballistics.Throw(to, speed, gravity, out Vector3 velocity) ? velocity : to.normalized * speed;
     }
 }
 

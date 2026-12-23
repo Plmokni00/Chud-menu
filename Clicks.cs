@@ -5,7 +5,7 @@ namespace Chud.UI;
 /// <summary>Button sounds: the recorded ones from the Chud-menu-files repository, then a few generated here.</summary>
 internal static class Clicks
 {
-    public static readonly string[] Names = { "Default", "Clicker", "DDLC", "Lever", "Skype", "Wood", "Tick", "Bubble", "Off" };
+    public static readonly string[] Names = { "Default button click", "Clicker trainer", "DDLC", "Minecraft Lever", "Skype", "Wood", "Tick", "Bubble", "Off" };
     private static int Kind;
     public static float Volume = 0.5f;
 

@@ -21,15 +21,16 @@ internal static class Safety
     public static IEnumerable<Item> Items()
     {
         yield return new AntiReport();
-        yield return Movement.Numbers("Anti Report Range", "How close a hand has to get, in metres", 3, v => ReportRange = v, 0.25f, 0.35f, 0.5f, 0.7f, 1f, 1.25f, 1.5f, 2f);
+        yield return Movement.Numbers("Anti Report Range", "How close a hand has to get", 3, v => ReportRange = v, 0.25f, 0.35f, 0.5f, 0.7f, 1f, 1.25f, 1.5f, 2f).In("m");
         yield return Switch("Anti Name Ban", "Skips the name check. Other players' games still report bad names.", false, on => NameBan.Off = on);
-        yield return Switch("see anti cheat reports", "Shows what the anti cheat reports and for who", false, ReportLog.Set);
         yield return new AutoReport();
         yield return Switch("Anti AFK", "Stay in the room while you are away", false, on => PhotonNetworkController.Instance.disableAFKKick = on);
         yield return Switch("Anti Guardian Grab", "Guardians cannot grab or throw you", false, on => Patches.Shove.Off = on);
         yield return Switch("Disable Quit Box", "Falling out of the map does not close the game", false, on => Patches.QuitBoxHook.Off = on);
         yield return Switch("Block jman sounds", "Silences them for you", false, on => Patches.HandTapHook.Off = on);
         yield return new HideBlocks();
+        yield return new MuteGun();
+        yield return Switch("Disable Network Triggers", "Walking to another map does not switch rooms", false, on => Patches.JoinTriggerHook.Off = on);
     }
 
     public static Toggle Switch(string name, string tip, bool on, Action<bool> changed) =>
