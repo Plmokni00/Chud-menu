@@ -16,10 +16,13 @@ internal static class Cosmetics
     public static IEnumerable<Item> Items()
     {
         yield return new UnlockCosmetics();
-        yield return Safety.Switch("Unlock VIM/Subscription", "Unlocks the VIM features", false, on => Subscribed = on);
+        yield return Safety.Switch("Unlock VIM/Subscription", "Unlocks the VIM features. Stay out of VIM-only rooms with it on.", false, on => Subscribed = on);
         yield return new MirrorCycle("SS tryon all cosmetics", "At the mirror: goes through every cosmetic one by one", true);
         yield return new MirrorCycle("Remove all cosmetics", "At the mirror: takes off everything you wear", false);
     }
+
+    /// <summary>Puts a cosmetic on the list your own game keeps of what you own.</summary>
+    public static readonly System.Reflection.MethodInfo Own = AccessTools.Method(typeof(VRRig), "AddCosmetic");
 
     /// <summary>The game's cosmetics, or null until it has loaded them.</summary>
     public static CosmeticsController Loaded
@@ -46,6 +49,8 @@ internal static class Cosmetics
 
 internal sealed class UnlockCosmetics : Mod
 {
+    private readonly HashSet<string> unlocked = new();
+    private CosmeticsController.CosmeticItem[] worn;
     private bool done;
 
     public UnlockCosmetics() { Name = "Unlock all cosmetics"; Tip = "Also shows you other people's Cosmetx cosmetics"; }
@@ -60,20 +65,43 @@ internal sealed class UnlockCosmetics : Mod
     {
         if (done || Cosmetics.Loaded is not { } shop) return;
         done = true;
-        foreach (CosmeticsController.CosmeticItem item in shop.allCosmetics.ToList())
-            if (!string.IsNullOrEmpty(item.itemName) && !shop.IsOwnedByPlayFabID(item.itemName))
-                Log.Try("Unlocking " + item.itemName, () => shop.ProcessExternalUnlock(item.itemName, false, false));
+        // Listed first, because unlocking a bundle also unlocks what is in it.
+        foreach (CosmeticsController.CosmeticItem item in shop.allCosmetics
+                     .Where(i => !string.IsNullOrEmpty(i.itemName) && !shop.IsOwnedByPlayFabID(i.itemName)).ToList())
+        {
+            if (!unlocked.Add(item.itemName)) continue;
+            // Not ProcessExternalUnlock: that one asks the game's server to go over your inventory, once per cosmetic.
+            Log.Try("Unlocking " + item.itemName, () =>
+            {
+                shop.UnlockItem(item.itemName);
+                Cosmetics.Own?.Invoke(Game.Me, new object[] { item.itemName, 0 });
+            });
+        }
+        shop.RefreshWardrobesAfterUnlockChange();
+        if (worn == null) return;
+
+        for (int i = 0; i < worn.Length; i++)
+            if (unlocked.Contains(worn[i].itemName) && shop.currentWornSet.items[i].isNullItem) shop.currentWornSet.items[i] = worn[i];
+        worn = null;
+        shop.UpdateWornCosmetics(true);
     }
 
-    public override void Disable() => Cosmetics.Allowed = false;
+    /// <summary>Also takes off what you do not own, and remembers it for next time.</summary>
+    public override void Disable()
+    {
+        Cosmetics.Allowed = false;
+        if (Cosmetics.Loaded is not { } shop) return;
+        worn = (CosmeticsController.CosmeticItem[])shop.currentWornSet.items.Clone();
+        for (int i = 0; i < worn.Length; i++)
+            if (unlocked.Contains(worn[i].itemName)) shop.currentWornSet.items[i] = shop.nullItem;
+        shop.UpdateWornCosmetics(true);
+    }
 }
 
 /// <summary>Puts every cosmetic on the mirror's try-on set in turn, then switches itself off.</summary>
 internal sealed class MirrorCycle : Mod
 {
     private const string TreePin = "LBAAA.";
-
-    private static readonly System.Reflection.MethodInfo Own = AccessTools.Method(typeof(VRRig), "AddCosmetic");
 
     private readonly bool wear;
     private List<CosmeticsController.CosmeticItem> queue;
@@ -118,7 +146,7 @@ internal sealed class MirrorCycle : Mod
         queue.RemoveAt(0);
         shop.tryOnSet.ClearSet(shop.nullItem);
         shop.ApplyCosmeticItemToSet(shop.tryOnSet, item, false, false);
-        if (wear) Own?.Invoke(Game.Me, new object[] { item.itemName, 0 });
+        if (wear) Cosmetics.Own?.Invoke(Game.Me, new object[] { item.itemName, 0 });
         shop.UpdateWornCosmetics(true);
     }
 

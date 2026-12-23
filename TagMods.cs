@@ -17,7 +17,7 @@ internal static class TagMods
         yield return new TagGun();
         yield return new TagEveryone();
         yield return new TagAura();
-        yield return Movement.Numbers("Aura range", "How close people have to be, in metres", 4, v => AuraRange = v, 0.5f, 1f, 1.5f, 2f, 2.5f, 3f, 4f, 5f, 6f);
+        yield return Movement.Numbers("Aura range", "In metres. 5 and up can get you reported.", 4, v => AuraRange = v, 0.5f, 1f, 1.5f, 2f, 2.5f, 3f, 4f, 5f, 6f);
         yield return new AuraRing();
         yield return new TagAlarm();
         yield return new NoFreeze();

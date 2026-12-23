@@ -20,9 +20,10 @@ internal static class Safety
 
     public static IEnumerable<Item> Items()
     {
+        yield return Switch("Allow mods in public", "Risky. When off, mods others can notice pause in public rooms.", false, on => Catalog.AllowInPublic = on);
         yield return new AntiReport();
         yield return Movement.Numbers("Anti report range", "How close a hand has to get, in metres", 3, v => ReportRange = v, 0.25f, 0.35f, 0.5f, 0.7f, 1f, 1.25f, 1.5f, 2f);
-        yield return Switch("Anti name ban", "Prevents name bans", false, on => NameBan.Off = on);
+        yield return Switch("Anti name ban", "Skips the name check. Other players' games still report bad names.", false, on => NameBan.Off = on);
         yield return Switch("See anti cheat reports", "Shows what the anti cheat reports and for who", false, ReportLog.Set);
         yield return new AutoReport();
         yield return Switch("Anti AFK", "Stay in the room while you are away", false, on => PhotonNetworkController.Instance.disableAFKKick = on);

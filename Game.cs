@@ -15,6 +15,11 @@ internal static class Game
     public static Rigidbody Body => Player.playerRigidBody;
     public static Transform Head => Player.headCollider.transform;
     public static bool InRoom => PhotonNetwork.InRoom;
+
+    /// <summary>A room strangers can walk into. Lobbies made for mods do not count.</summary>
+    public static bool InPublicRoom => PhotonNetwork.InRoom && PhotonNetwork.CurrentRoom.IsVisible
+        && NetworkSystem.Instance.GameModeString.IndexOf("MODDED", StringComparison.OrdinalIgnoreCase) < 0;
+
     public static bool IsMaster => PhotonNetwork.InRoom && PhotonNetwork.IsMasterClient;
     public static float Scale => Player.scale > 0f ? Player.scale : 1f;
 

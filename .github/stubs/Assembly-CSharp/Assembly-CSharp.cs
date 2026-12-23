@@ -52,6 +52,12 @@ public enum GTZone : int
 }
 public class GorillaFriendCollider : global::UnityEngine.MonoBehaviour
 {
+    public global::System.Collections.Generic.List<global::GorillaFriendCollider.TouchingPlayerInfo> playerIDsCurrentlyTouching;
+    public struct TouchingPlayerInfo
+    {
+        public string UserID { get => throw null; }
+        public float EnteredTime { get => throw null; }
+    }
 }
 public class GorillaGameManager : global::Photon.Pun.MonoBehaviourPunCallbacks
 {
@@ -147,6 +153,7 @@ public enum NetSystemState : int
 }
 public class NetworkSystem : global::UnityEngine.MonoBehaviour
 {
+    public virtual string GameModeString { get => throw null; }
     public virtual string GetMyNickName() => throw null;
     public static global::NetworkSystem Instance;
     public global::NetPlayer LocalPlayer { get => throw null; }
@@ -307,7 +314,8 @@ namespace GorillaNetworking
         public void ApplyCosmeticItemToSet(global::GorillaNetworking.CosmeticsController.CosmeticSet set, global::GorillaNetworking.CosmeticsController.CosmeticItem newItem, bool isLeftHand, bool applyToPlayerPrefs) => throw null;
         public global::GorillaNetworking.CosmeticsController.CosmeticItem GetItemFromDict(string itemID) => throw null;
         public bool IsOwnedByPlayFabID(string playFabID) => throw null;
-        public void ProcessExternalUnlock(string itemID, bool autoEquip, bool isLeftHand) => throw null;
+        public void RefreshWardrobesAfterUnlockChange() => throw null;
+        public void UnlockItem(string itemIdToUnlock, bool relock = false) => throw null;
         public void UpdateWornCosmetics(bool sync) => throw null;
         public global::System.Collections.Generic.List<global::GorillaNetworking.CosmeticsController.CosmeticItem> allCosmetics { get => throw null; set { } }
         public global::GorillaNetworking.CosmeticsController.CosmeticSet currentWornSet;

@@ -21,6 +21,21 @@ internal static class Catalog
 
     public static readonly HashSet<string> Pins = new();
 
+    /// <summary>Rows on the noticeable tabs that are only about you.</summary>
+    private static readonly HashSet<string> Unnoticed = new()
+    {
+        "No mouse lock", "Set checkpoint", "Draw in the air", "Clear drawing", "Hand trails", "Random FPS", "Bitcrunch mic",
+        "Copy my ID", "ID gun", "Show aura range", "Tagger alarm"
+    };
+
+    /// <summary>Switched off for a public room, and back on after it.</summary>
+    private static readonly List<Mod> Paused = new();
+
+    public static bool AllowInPublic;
+
+    /// <summary>True in a public room, where noticeable mods stay off unless allowed.</summary>
+    public static bool Guarding { get; private set; }
+
     private static int tab = 2, page;
     private static bool home = true;
 
@@ -32,23 +47,24 @@ internal static class Catalog
 
     public static void Build()
     {
-        Add("Move", Movement.Items());
+        Add("Move", Movement.Items(), true);
         Add("Visual", Visuals.Items());
-        Add("Fun", Fun.Items());
-        Add("Body", BodyMods.Items());
-        Add("Tag", TagMods.Items());
-        Add("Master", MasterMods.Items());
+        Add("Fun", Fun.Items(), true);
+        Add("Body", BodyMods.Items(), true);
+        Add("Tag", TagMods.Items(), true);
+        Add("Master", MasterMods.Items(), true);
         Add("Room", RoomMods.Items());
         Add("Safety", Safety.Items());
         Add("Settings", Options.Items());
         RefreshSounds();
     }
 
-    private static void Add(string name, IEnumerable<Item> items)
+    private static void Add(string name, IEnumerable<Item> items, bool noticeable = false)
     {
         foreach (Item item in items)
         {
             if (Items.Any(i => i.Name == item.Name)) throw new InvalidOperationException("Two rows are called " + item.Name);
+            item.Noticeable = noticeable && !Unnoticed.Contains(item.Name);
             Tabs[Array.IndexOf(Names, name)].Add(item);
             Items.Add(item);
         }
@@ -64,9 +80,17 @@ internal static class Catalog
 
     public static void Set(Mod mod, bool on, bool tell = true)
     {
+        if (!on) Paused.Remove(mod);
         if (mod.On == on) return;
         if (on)
         {
+            if (Guarding && mod.Noticeable)
+            {
+                if (tell) TellGuarded(mod);
+                else Pause(mod);
+                return;
+            }
+
             string reason = mod.Blocked?.Invoke();
             if (reason != null)
             {
@@ -87,8 +111,42 @@ internal static class Catalog
         MenuHost.Redraw();
     }
 
+    private static void TellGuarded(Item item) => Toasts.Show(item.Name, "Off in public rooms. Safety tab to change it.", Tone.Warn);
+
+    private static void Pause(Mod mod)
+    {
+        if (mod.Remembered && !Paused.Contains(mod)) Paused.Add(mod);
+    }
+
+    /// <summary>On, or only off until you leave this public room.</summary>
+    public static bool IsWanted(Mod mod) => mod.On || Paused.Contains(mod);
+
+    private static void Guard()
+    {
+        bool guard = !AllowInPublic && Game.InPublicRoom;
+        if (guard == Guarding) return;
+        Guarding = guard;
+        if (guard)
+        {
+            List<Mod> noticeable = Items.OfType<Mod>().Where(m => m.On && m.Noticeable).ToList();
+            foreach (Mod mod in noticeable)
+            {
+                Set(mod, false, false);
+                Pause(mod);
+            }
+            if (noticeable.Count > 0) Toasts.Show("Public room", "Your mods are paused until you leave", Tone.Warn);
+            return;
+        }
+
+        List<Mod> back = Paused.ToList();
+        Paused.Clear();
+        foreach (Mod mod in back) Set(mod, true, false);
+        if (back.Count > 0) Toasts.Show("Your mods are back on", null, Tone.Done);
+    }
+
     public static void AllOff()
     {
+        Paused.Clear();
         foreach (Mod mod in Items.OfType<Mod>().Where(m => m.On && !m.DefaultOn).ToList()) Set(mod, false, false);
         Toasts.Show("Everything is off", null, Tone.Off);
     }
@@ -113,7 +171,11 @@ internal static class Catalog
         }
     }
 
-    public static void Tick() => Each(m => m.Tick(), true);
+    public static void Tick()
+    {
+        Log.Try("Public room check", Guard);
+        Each(m => m.Tick(), true);
+    }
 
     public static void LateTick() => Each(m => m.LateTick());
 
@@ -236,7 +298,8 @@ internal static class Catalog
                 Config.Changed();
                 break;
             case Command command:
-                command.Run();
+                if (Guarding && command.Noticeable) TellGuarded(command);
+                else command.Run();
                 break;
         }
     }

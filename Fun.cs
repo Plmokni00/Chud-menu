@@ -5,8 +5,6 @@ using Chud.Menu;
 using Chud.UI;
 using HarmonyLib;
 using Photon.Pun;
-using Photon.Voice.Unity;
-using POpusCodec.Enums;
 using UnityEngine;
 
 namespace Chud.Mods;
@@ -114,7 +112,7 @@ internal sealed class Bugs : Mod
     private readonly bool juggle;
     private readonly string skin;
     private readonly List<ThrowableBug> found = new();
-    private float nextScan;
+    private float nextScan, nextAsk;
 
     /// <param name="skin">Which bug, by the name of its material; null for all of them.</param>
     public Bugs(string name, string tip, string skin, bool juggle = false)
@@ -137,11 +135,13 @@ internal sealed class Bugs : Mod
             found.AddRange(Object.FindObjectsByType<ThrowableBug>(FindObjectsSortMode.None).Where(Wanted));
         }
 
+        bool ask = Time.time > nextAsk;
+        if (ask) nextAsk = Time.time + 0.5f;
         for (int i = 0; i < found.Count; i++)
         {
             ThrowableBug bug = found[i];
             if (bug == null) continue;
-            if (!bug.IsMyItem()) bug.WorldShareableRequestOwnership();
+            if (ask && !bug.IsMyItem()) bug.WorldShareableRequestOwnership();
             // Otherwise it goes home as soon as it is far from where it lives.
             bug.maxDistanceFromOriginBeforeRespawn = bug.maxDistanceFromTargetPlayerBeforeRespawn = float.MaxValue;
             bug.transform.position = juggle
@@ -328,35 +328,13 @@ internal sealed class FpsSpoof : Mod
 
 internal sealed class CrunchyMic : Mod
 {
-    private SamplingRate rate;
-    private int bitrate;
-    private Recorder changed;
-
     public CrunchyMic() { Name = "Bitcrunch mic"; Tip = "Makes you sound like a drive-through"; }
 
-    public override void Tick()
-    {
-        // The recorder is replaced when you change rooms, so keep an eye on it.
-        Recorder mic = Game.Tagger.myRecorder;
-        if (mic == null || mic == changed) return;
-        rate = mic.SamplingRate;
-        bitrate = mic.Bitrate;
-        changed = mic;
-        Set(SamplingRate.Sampling08000, 8000);
-    }
+    public override void Enable() => Mic.Crunch = true;
 
-    public override void Disable()
-    {
-        if (changed != null) Set(rate, bitrate);
-        changed = null;
-    }
+    public override void Tick() => Mic.Attach();
 
-    private void Set(SamplingRate newRate, int newBitrate)
-    {
-        changed.SamplingRate = newRate;
-        changed.Bitrate = newBitrate;
-        changed.RestartRecording(true);
-    }
+    public override void Disable() => Mic.Crunch = false;
 }
 
 internal sealed class IdGun : Gun

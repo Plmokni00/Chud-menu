@@ -104,8 +104,8 @@ internal static class Soundboard
     public static void Play(AudioClip clip, bool keep = false)
     {
         if (clip == null) return;
-        Recorder mic = Game.Tagger.myRecorder;
-        if (mic == null)
+        SendSilenceWithoutMic();
+        if (!Mic.Attach())
         {
             if (keep) { PlayLocal(clip); return; }
             Toasts.Show("No microphone yet", "Join a room first", Tone.Warn);
@@ -116,12 +116,20 @@ internal static class Soundboard
         Stop();
         playing = clip;
         keepClip = keep;
-        mic.SourceType = Recorder.InputSourceType.AudioClip;
-        mic.AudioClip = clip;
-        mic.LoopAudioClip = false;
-        mic.RestartRecording(true);
+        Mic.Play(clip);
         PlayLocal(clip);
         ending = Runner.Instance.StartCoroutine(StopAfter(clip.length + 0.3f));
+    }
+
+    /// <summary>A computer with no microphone sends nothing, which leaves nothing to put a sound into.</summary>
+    private static void SendSilenceWithoutMic()
+    {
+        Recorder recorder = Game.Tagger.myRecorder;
+        if (recorder == null || recorder.SourceType != Recorder.InputSourceType.Microphone || Microphone.devices.Length > 0) return;
+        recorder.SourceType = Recorder.InputSourceType.AudioClip;
+        recorder.AudioClip = AudioClip.Create("Silence", 24000, 1, 24000, false);
+        recorder.LoopAudioClip = true;
+        recorder.RestartRecording(true);
     }
 
     private static IEnumerator StopAfter(float seconds)
@@ -138,13 +146,7 @@ internal static class Soundboard
         if (playing == null) return;
 
         if (speaker != null) speaker.Stop();
-        Recorder mic = Game.Tagger.myRecorder;
-        if (mic != null)
-        {
-            mic.SourceType = Recorder.InputSourceType.Microphone;
-            mic.AudioClip = null;
-            mic.RestartRecording(true);
-        }
+        Mic.Stop();
         if (!keepClip) UnityEngine.Object.Destroy(playing);
         playing = null;
     }

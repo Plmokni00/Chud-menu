@@ -24,7 +24,7 @@ internal static class Movement
         yield return Numbers("WASD sense", "Mouse speed for Keyboard fly", 4, v => KeyboardFly.Sense = v, 0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.25f, 2.5f, 2.75f, 3f);
         yield return Safety.Switch("No mouse lock", "Keyboard fly leaves your mouse free while you look around", false, on => KeyboardFly.FreeMouse = on);
         yield return new SpeedBoost();
-        yield return Numbers("Boost amount", "Top speed with Speed boost. Normal is 6.5.", 1, SpeedBoost.Select, SpeedBoost.Speeds);
+        yield return Numbers("Boost amount", "Normal is 6.5. High ones get you reported in public rooms.", 1, SpeedBoost.Select, SpeedBoost.Speeds);
         yield return new Choice
         {
             Name = "Gravity", Tip = "How hard you get pulled down",
@@ -65,7 +65,7 @@ internal static class Movement
     {
         if (index == 0) { Gravity.Clear(GravityOwner); return; }
         float factor = index switch { 1 => 0.3f, 2 => 0f, 3 => 2f, _ => -0.5f };
-        Gravity.Set(GravityOwner, () => Physics.gravity * factor);
+        Gravity.Set(GravityOwner, () => Physics.gravity * (Catalog.Guarding ? 1f : factor));
     }
 
     private static void SaveCheckpoint()

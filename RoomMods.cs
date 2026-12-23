@@ -106,6 +106,13 @@ internal static class RoomMods
         if (!Game.InRoom || !NetworkSystem.Instance.SessionIsPrivate) { Toasts.Show("Only works in private rooms", null, Tone.Warn); return; }
         string room = PhotonNetwork.CurrentRoom.Name;
         GorillaComputer computer = GorillaComputer.instance;
+        // Players' games report it as a kick unless you have both been in stump for over 4 seconds.
+        var stump = computer.friendJoinCollider.playerIDsCurrentlyTouching;
+        if (!stump.Any(p => p.UserID == PhotonNetwork.LocalPlayer.UserId) || stump.Any(p => Time.time - p.EnteredTime < 5f))
+        {
+            Toasts.Show("Not yet", "You and everyone in stump have to be there 5 seconds", Tone.Warn);
+            return;
+        }
         computer.OnGroupJoinButtonPress(computer.groupMapJoinIndex, computer.friendJoinCollider);
         Runner.Instance.StartCoroutine(ComeBack(room));
     }

@@ -95,7 +95,7 @@ internal static class Config
     {
         var data = new Data
         {
-            On = Catalog.Items.OfType<Mod>().Where(m => m.On && m.Remembered).Select(m => m.Name).ToList(),
+            On = Catalog.Items.OfType<Mod>().Where(m => Catalog.IsWanted(m) && m.Remembered).Select(m => m.Name).ToList(),
             Settings = Catalog.Items.OfType<Choice>().ToDictionary(c => c.Name, c => c.Value),
             Pins = Catalog.Pins.ToList()
         };

@@ -25,6 +25,7 @@ Without the game it builds against `.github/stubs`, which declares only the part
 - **VR:** hold Y to open the menu and press with your other hand. Guns: grip aims, trigger fires.
 - **Flat screen:** Q opens it and the mouse clicks. Right mouse aims, left mouse fires, F is B and G is A.
 - **Settings > Menu layout** switches between New, Modern and Normal.
+- In public rooms, mods that other players can notice pause until you leave. **Safety > Allow mods in public** turns that off, and makes a ban more likely.
 - The dot left of a mod pins it to the Pinned tab.
 - Put mp3, wav or ogg files in `Gorilla Tag/Chud Menu/Sounds` for the soundboard.
 
@@ -37,6 +38,7 @@ Without the game it builds against `.github/stubs`, which declares only the part
 | `Movement.cs`, `Visuals.cs`, `Fun.cs`, `BodyMods.cs`, `TagMods.cs`, `MasterMods.cs`, `RoomMods.cs`, `Safety.cs`, `Soundboard.cs`, `Options.cs` | The mods, one file per tab |
 | `Theme.cs`, `Layout.cs` | Colors and how the menu looks |
 | `ToastCard.cs`, `Toasts.cs` | How notifications look, and how they move |
+| `Mic.cs` | Puts sounds and effects into your voice |
 | `Hooks.cs` | Changes to the game itself |
 
 `dotnet run --project .github/tests` checks the layout. Add a file name to draw the panel in every theme: `dotnet run --project .github/tests preview.html`.
