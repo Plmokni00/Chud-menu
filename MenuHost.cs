@@ -142,27 +142,16 @@ internal static class MenuHost
 
         MenuView view = Catalog.View();
         layout = new Layout(view);
-        Theme theme = Theme.Current;
 
         foreach (Element e in layout.Elements)
         {
-            var center = new Vector3(e.X + e.W / 2f - layout.Width / 2f, layout.Height / 2f - e.Y - e.H / 2f, -0.8f * e.Layer);
-            if (e.Text != null)
-            {
-                TextAlignmentOptions align = e.Align == Align.Left ? TextAlignmentOptions.MidlineLeft
-                    : e.Align == Align.Right ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.Midline;
-                TextMeshPro label = Draw.Label(face, center, e.W, e.H, e.Text, e.Size, theme[e.Color].ToColor(), align, e.Bold);
-                if (e.Text == view.Status) status = label;
-                continue;
-            }
-
-            GameObject box = Draw.Box(face, center, e.W, e.H, e.Radius, theme[e.Color]);
-            // The same box turned round, so the menu is not invisible from behind.
-            if (e.Layer == 0) Draw.Box(face, center + Vector3.forward, e.W, e.H, e.Radius, theme.Rail).transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            GameObject part = Draw.Part(face, layout, e);
+            if (e.Text != null && e.Text == view.Status) status = part.GetComponent<TextMeshPro>();
             if (e.Motion == null) continue;
+            Vector3 center = part.transform.localPosition;
             if (Animate && Rest.TryGetValue(e.Motion, out Vector3 from) && from != center)
             {
-                Sliding.Add((box.transform, from, center));
+                Sliding.Add((part.transform, from, center));
                 slide = 0f;
             }
             Rest[e.Motion] = center;

@@ -60,7 +60,7 @@ internal static class RoomMods
 
     private static void Join(string room)
     {
-        if (string.IsNullOrEmpty(room)) { Toasts.Show("No code to join"); return; }
+        if (string.IsNullOrEmpty(room)) { Toasts.Show("No code to join", null, Tone.Warn); return; }
         if (Game.InRoom && string.Equals(PhotonNetwork.CurrentRoom.Name, room, StringComparison.OrdinalIgnoreCase))
         {
             Toasts.Show("You are already in " + room);
@@ -75,7 +75,7 @@ internal static class RoomMods
         if (trigger == null && ZoneManagement.instance != null && ZoneManagement.instance.activeZones.Count > 0)
             trigger = GorillaComputer.instance.GetJoinTriggerForZone(ZoneManagement.instance.activeZones[0].GetName());
         if (trigger == null) trigger = GorillaComputer.instance.primaryTriggersByZone.Values.FirstOrDefault(t => t != null);
-        if (trigger == null) { Toasts.Show("No public rooms here", "Walk into a map first"); return; }
+        if (trigger == null) { Toasts.Show("No public rooms here", "Walk into a map first", Tone.Warn); return; }
         Go("Finding a public room", () => PhotonNetworkController.Instance.AttemptToJoinPublicRoom(trigger));
     }
 
@@ -103,7 +103,7 @@ internal static class RoomMods
 
     private static void GroupKick()
     {
-        if (!Game.InRoom || !NetworkSystem.Instance.SessionIsPrivate) { Toasts.Show("Only works in private rooms"); return; }
+        if (!Game.InRoom || !NetworkSystem.Instance.SessionIsPrivate) { Toasts.Show("Only works in private rooms", null, Tone.Warn); return; }
         string room = PhotonNetwork.CurrentRoom.Name;
         GorillaComputer computer = GorillaComputer.instance;
         computer.OnGroupJoinButtonPress(computer.groupMapJoinIndex, computer.friendJoinCollider);
@@ -135,7 +135,7 @@ internal static class RoomMods
         if (move == lastMove && Time.frameCount == lastMoveFrame) return;
         lastMove = move;
         lastMoveFrame = Time.frameCount;
-        if (tellMoves) Toasts.Show(player.NickName + " " + what, PhotonNetwork.CurrentRoom?.PlayerCount + " players");
+        if (tellMoves) Toasts.Show(player.NickName + " " + what, PhotonNetwork.CurrentRoom?.PlayerCount + " players", what == "joined" ? Tone.Join : Tone.Leave);
         if (tellRares && what == "joined") Runner.Instance.StartCoroutine(TellRares(player.UserId));
     }
 
@@ -145,7 +145,7 @@ internal static class RoomMods
         lastJoinFrame = Time.frameCount;
         if (current != null && current != PhotonNetwork.CurrentRoom.Name) lastRoom = current;
         current = PhotonNetwork.CurrentRoom.Name;
-        if (tellMoves) Toasts.Show("Joined " + current, PhotonNetwork.CurrentRoom.PlayerCount + " players");
+        if (tellMoves) Toasts.Show("Joined " + current, PhotonNetwork.CurrentRoom.PlayerCount + " players", Tone.Join);
         if (tellRares) Runner.Instance.StartCoroutine(TellRares(null));
     }
 
@@ -169,7 +169,7 @@ internal static class RoomMods
             GorillaPlayerScoreboardLine line = Game.LinesFor(rig).FirstOrDefault();
             if (line != null && line.muteButton.isOn != mute) Game.ToggleMute(rig);
         }
-        Toasts.Show(mute ? "Everyone is muted" : "Everyone is unmuted");
+        Toasts.Show(mute ? "Everyone is muted" : "Everyone is unmuted", null, mute ? Tone.Off : Tone.Done);
     }
 }
 
@@ -181,6 +181,7 @@ internal sealed class MuteGun : Gun
     {
         if (rig == null) return;
         bool? muted = Game.ToggleMute(rig);
-        Toasts.Show(rig.Creator.NickName, muted == null ? "Not on the scoreboard yet" : muted.Value ? "Muted" : "Unmuted");
+        if (muted == null) Toasts.Show(rig.Creator.NickName, "Not on the scoreboard yet", Tone.Warn);
+        else Toasts.Show(rig.Creator.NickName, muted.Value ? "Muted" : "Unmuted", muted.Value ? Tone.Off : Tone.Done);
     }
 }

@@ -35,10 +35,8 @@ internal sealed class Runner : MonoBehaviour
         Catalog.LateTick();
         Log.Try("Ghost body", () => GhostBody.Show(RigPose.Driven));
         Log.Try("Menu", MenuHost.LateTick);
-        Log.Try("Toasts", Toasts.LateTick);
+        Log.Try("Notifications", Toasts.LateTick);
     }
-
-    private void OnGUI() => Toasts.DrawFlat();
 
     private void OnApplicationQuit() => Config.Flush();
 

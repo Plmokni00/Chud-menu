@@ -41,6 +41,29 @@ foreach (Style style in Enum.GetValues<Style>())
     if (style != Style.New) Verify(new Layout(Home()), style, new[] { "tab:0", "tab:6" });
 }
 
+(string Title, string Detail, Tone Tone, string Tag)[] notes =
+{
+    ("Chud Menu 1.0.0", "Press Y to open", Tone.Info, null), ("Fly", "Hold A to fly where you look", Tone.Done, "ON"),
+    ("Speed boost", "Every push throws you further", Tone.Off, "OFF"), ("MONKEBANANA joined", "7 players", Tone.Join, null),
+    ("Tag gun", "You are not master of this room", Tone.Warn, null), ("GORILLA123", "Tried to report you, so you left", Tone.Alert, null),
+    ("Checkpoint set", null, Tone.Done, null), ("COCOBEAN left", "6 players", Tone.Leave, null)
+};
+foreach (Style style in Enum.GetValues<Style>())
+{
+    Layout.Style = style;
+    foreach (var note in notes)
+    {
+        var card = new ToastCard(note.Title, note.Detail, note.Tone, note.Tag);
+        string about = style + " notification " + note.Title;
+        Check(card.Elements.All(e => e.X >= 0 && e.Y >= 0 && e.W > 0 && e.H > 0 && e.X + e.W <= card.Width + 0.01f && e.Y + e.H <= card.Height + 0.01f), about + ": stays inside");
+        Check(card.Elements.Count(e => e.Motion == ToastCard.Timer) == 1, about + ": has a timer");
+        Element title = card.Elements.Single(e => e.Text == note.Title);
+        // Text shrinks to 0.6 of its size before it is cut off.
+        Check(note.Title.Length * title.Size * 0.62f * 0.6f <= title.W, about + ": the title fits");
+        Check(note.Tag == null || card.Elements.Single(e => e.Text == note.Tag).X >= title.X + title.W, about + ": the badge is clear of the title");
+    }
+}
+
 void Verify(Layout made, Style style, System.Collections.Generic.IEnumerable<string> needed)
 {
     foreach (Element e in made.Elements)
@@ -87,6 +110,7 @@ foreach (Theme t in Theme.All)
     Check(Contrast(t.Muted, t.Panel) >= 4.5 && Contrast(t.Muted, t.Rail) >= 4.5, t.Name + ": quiet text");
     Check(Contrast(t.OnAccent, t.Accent) >= 4.5, t.Name + ": text on the accent");
     Check(Contrast(t.OnDanger, t.Danger) >= 4.5, t.Name + ": text on red");
+    Check(Contrast(t.OnWarn, t.Warn) >= 4.5 && Contrast(t.Text, t.Track) >= 4.5, t.Name + ": notification icons");
     Check(Contrast(t.Accent, t.Row) >= 4, t.Name + ": a lit button stands out");
     Check(Light(t.Panel) < 0.05, t.Name + ": no light themes");
 }
@@ -102,15 +126,23 @@ if (args.Length > 0)
         foreach (Theme t in Theme.All) Picture(new Layout(Move()), t);
         if (style != Style.New) Picture(new Layout(Home()), Theme.All[0]);
     }
+    foreach (Style style in Enum.GetValues<Style>())
+    {
+        Layout.Style = style;
+        foreach (Theme t in Theme.All)
+            foreach (var note in notes) Picture(new ToastCard(note.Title, note.Detail, note.Tone, note.Tag), t, "toast " + style + t.Name);
+    }
     File.WriteAllText(args[0], html.ToString());
 
-    void Picture(Layout made, Theme t)
+    void Picture(Sheet made, Theme t, string kind = null)
     {
-        html.Append($"<svg class='{Layout.Style}' width='{N(made.Width)}' height='{N(made.Height)}' font-family='Bahnschrift,\"Segoe UI\",Arial'>");
+        html.Append($"<svg class='{kind ?? Layout.Style.ToString()}' width='{N(made.Width)}' height='{N(made.Height)}' font-family='Bahnschrift,\"Segoe UI\",Arial'>");
         foreach (Element e in made.Elements.OrderBy(e => e.Layer))
         {
             string color = "#" + t[e.Color].Hex.ToString("X6");
-            if (e.Text == null) html.Append($"<rect x='{N(e.X)}' y='{N(e.Y)}' width='{N(e.W)}' height='{N(e.H)}' rx='{N(e.Radius)}' fill='{color}'/>");
+            string turn = e.Turn == 0 ? "" : $" transform='rotate({N(e.Turn)} {N(e.X + e.W / 2)} {N(e.Y + e.H / 2)})'";
+            float width = e.Motion == ToastCard.Timer ? e.W * 0.65f : e.W;
+            if (e.Text == null) html.Append($"<rect{turn} x='{N(e.X)}' y='{N(e.Y)}' width='{N(width)}' height='{N(e.H)}' rx='{N(e.Radius)}' fill='{color}'/>");
             else
             {
                 float at = e.Align == Align.Left ? e.X : e.Align == Align.Right ? e.X + e.W : e.X + e.W / 2;

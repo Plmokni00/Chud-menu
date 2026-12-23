@@ -34,7 +34,7 @@ internal static class MasterMods
     private static void KillAll()
     {
         string reason = PaintbrawlMaster();
-        if (reason != null) { Toasts.Show("Can't do that", reason); return; }
+        if (reason != null) { Toasts.Show("Can't do that", reason, Tone.Warn); return; }
         foreach (VRRig rig in Game.Others()) Game.Paintbrawl.HitPlayer(rig.Creator);
     }
 
@@ -43,7 +43,7 @@ internal static class MasterMods
     public static void Mark(VRRig rig, bool tagged)
     {
         string reason = InfectionMaster();
-        if (reason != null) { Toasts.Show("Can't do that", reason); return; }
+        if (reason != null) { Toasts.Show("Can't do that", reason, Tone.Warn); return; }
 
         GorillaTagManager game = Game.Infection;
         NetPlayer player = rig.isLocal ? NetworkSystem.Instance.LocalPlayer : rig.Creator;

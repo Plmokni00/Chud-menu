@@ -70,7 +70,7 @@ internal sealed class AntiReport : Mod
                 Vector3.Distance(r.leftHandTransform.position, button) < Safety.ReportRange);
             if (near == null) continue;
             next = Time.time + 1f;
-            Toasts.Show(near.Creator.NickName + " tried to report you", "You left the room");
+            Toasts.Show(near.Creator.NickName, "Tried to report you, so you left", Tone.Alert);
             RoomMods.Leave();
             return;
         }
@@ -131,7 +131,7 @@ internal static class ReportLog
             string key = susNick + ": " + susReason;
             Counts.TryGetValue(key, out int count);
             Counts[key] = ++count;
-            Toasts.Show(key, count > 1 ? count + " times" : null);
+            Toasts.Show(key, "Anti cheat report", Tone.Alert, count > 1 ? "x" + count : null);
         }
     }
 }
@@ -157,7 +157,7 @@ internal sealed class AutoReport : Mod
         Soundboard.LoadText(Url, text =>
         {
             loading = false;
-            if (text == null) { Toasts.Show("ARS", "Couldn't load the player list"); return; }
+            if (text == null) { Toasts.Show("ARS", "Couldn't load the player list", Tone.Alert); return; }
             listed = new HashSet<string>(text.Split(',').Select(id => id.Trim()).Where(id => id.Length > 0));
         });
     }
@@ -178,7 +178,7 @@ internal sealed class AutoReport : Mod
             if (!due.TryGetValue(id, out float when)) { due[id] = Time.time + UnityEngine.Random.Range(2.5f, 10f); continue; }
             if (Time.time < when) continue;
             due[id] = float.MaxValue;
-            Toasts.Show(rig.Creator.NickName + " is on ARS");
+            Toasts.Show(rig.Creator.NickName + " is on ARS", "On the auto-report list", Tone.Alert);
             Game.LinesFor(rig).FirstOrDefault()?.PressButton(true, GorillaPlayerLineButton.ButtonType.Toxicity);
         }
     }

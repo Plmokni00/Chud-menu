@@ -32,6 +32,8 @@ internal enum Align { Left, Center, Right }
 internal sealed class Element
 {
     public float X, Y, W, H, Radius, Size;
+    /// <summary>Degrees clockwise.</summary>
+    public float Turn;
     public float Layer;
     public Role Color;
     public string Text, Motion;
@@ -49,11 +51,29 @@ internal readonly struct Target
     public bool Contains(float x, float y) => x >= X && x < X + W && y >= Y && y < Y + H;
 }
 
+/// <summary>Boxes and text on a flat surface, for the menu and the notifications.</summary>
+internal abstract class Sheet
+{
+    /// <summary>The space it takes, buttons beside the panel included.</summary>
+    public float Width { get; protected set; }
+    public float Height { get; protected set; }
+    public readonly List<Element> Elements = new();
+
+    protected void Box(float x, float y, float w, float h, float radius, float layer, Role color, string motion = null) =>
+        Elements.Add(new Element { X = x, Y = y, W = w, H = h, Radius = radius, Layer = layer, Color = color, Motion = motion });
+
+    protected void Label(string text, float x, float y, float w, float h, float size, Role color, Align align = Align.Left, bool bold = false)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        Elements.Add(new Element { Text = text, X = x, Y = y, W = w, H = h, Size = size, Layer = 4, Color = color, Align = align, Bold = bold });
+    }
+}
+
 /// <summary>
 /// Places the menu. Units are millimetres from the top-left corner of the panel; no Unity types, so the tests
 /// and the preview use exactly what the game draws.
 /// </summary>
-internal sealed class Layout
+internal sealed class Layout : Sheet
 {
     public const int RowsPerPage = 7;
     public static Style Style;
@@ -63,10 +83,6 @@ internal sealed class Layout
     private const float Left = RailWidth + Pad, Inner = NewWidth - RailWidth - Pad * 2f;
     private const float FootTop = NewHeight - Pad - 28f;
 
-    /// <summary>The space it takes, buttons beside the panel included.</summary>
-    public float Width { get; private set; }
-    public float Height { get; private set; }
-    public readonly List<Element> Elements = new();
     public readonly List<Target> Targets = new();
 
     public Layout(MenuView view)
@@ -242,15 +258,6 @@ internal sealed class Layout
         Box(x, FootTop, 34, 28, 9, 1, Role.Row);
         Label(glyph, x, FootTop, 34, 28, 14, Role.Accent, Align.Center, true);
         Targets.Add(new Target(id, x, FootTop, 34, 28));
-    }
-
-    private void Box(float x, float y, float w, float h, float radius, float layer, Role color, string motion = null) =>
-        Elements.Add(new Element { X = x, Y = y, W = w, H = h, Radius = radius, Layer = layer, Color = color, Motion = motion });
-
-    private void Label(string text, float x, float y, float w, float h, float size, Role color, Align align = Align.Left, bool bold = false)
-    {
-        if (string.IsNullOrEmpty(text)) return;
-        Elements.Add(new Element { Text = text, X = x, Y = y, W = w, H = h, Size = size, Layer = 4, Color = color, Align = align, Bold = bold });
     }
 }
 

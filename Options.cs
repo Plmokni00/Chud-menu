@@ -60,19 +60,22 @@ internal static class Options
     private static Toggle Switch(string name, string tip, Action<bool> changed) =>
         new() { Name = name, Tip = tip, DefaultOn = true, Changed = changed };
 
-    private static void SavePreset() =>
-        Toasts.Show(Config.SavePreset(preset) ? "Saved preset " + (preset + 1) : "Couldn't save the preset");
+    private static void SavePreset()
+    {
+        bool saved = Config.SavePreset(preset);
+        Toasts.Show(saved ? "Saved preset " + (preset + 1) : "Couldn't save the preset", null, saved ? Tone.Done : Tone.Alert);
+    }
 
     private static void LoadPreset()
     {
         int slot = preset;
         bool loaded = Config.LoadPreset(slot);
-        Toasts.Show(loaded ? "Loaded preset " + (slot + 1) : "Preset " + (slot + 1) + " is empty");
+        Toasts.Show(loaded ? "Loaded preset " + (slot + 1) : "Preset " + (slot + 1) + " is empty", null, loaded ? Tone.Done : Tone.Warn);
     }
 
     private static void Reset()
     {
         Config.Reset();
-        Toasts.Show("Everything is reset");
+        Toasts.Show("Everything is reset", null, Tone.Done);
     }
 }

@@ -58,6 +58,25 @@ internal static class Draw
         return Flats[color.Hex] = new Material(Flat) { color = color.ToColor() };
     }
 
+    /// <summary>Makes one piece of a sheet, with the middle of the sheet at the middle of the parent.</summary>
+    public static GameObject Part(Transform parent, Sheet sheet, Element e)
+    {
+        Theme theme = Theme.Current;
+        var center = new Vector3(e.X + e.W / 2f - sheet.Width / 2f, sheet.Height / 2f - e.Y - e.H / 2f, -0.8f * e.Layer);
+        if (e.Text != null)
+        {
+            TextAlignmentOptions align = e.Align == Align.Left ? TextAlignmentOptions.MidlineLeft
+                : e.Align == Align.Right ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.Midline;
+            return Label(parent, center, e.W, e.H, e.Text, e.Size, theme[e.Color].ToColor(), align, e.Bold).gameObject;
+        }
+
+        GameObject box = Box(parent, center, e.W, e.H, e.Radius, theme[e.Color]);
+        if (e.Turn != 0f) box.transform.localRotation = Quaternion.Euler(0f, 0f, -e.Turn);
+        // The same box turned round, so it is not invisible from behind.
+        if (e.Layer == 0) Box(parent, center + Vector3.forward, e.W, e.H, e.Radius, theme.Rail).transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        return box;
+    }
+
     public static GameObject Box(Transform parent, Vector3 center, float width, float height, float radius, Rgb color)
     {
         var go = new GameObject("Box");

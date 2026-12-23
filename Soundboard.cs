@@ -75,7 +75,7 @@ internal static class Soundboard
         AudioClip clip = null;
         if (request.result == UnityWebRequest.Result.Success) Log.Try("Decoding " + url, () => clip = DownloadHandlerAudioClip.GetContent(request));
         if (clip != null) done(clip);
-        else Toasts.Show("Couldn't load that sound", Uri.UnescapeDataString(Path.GetFileName(url)));
+        else Toasts.Show("Couldn't load that sound", Uri.UnescapeDataString(Path.GetFileName(url)), Tone.Alert);
     }
 
     /// <summary>Hands over null when it could not be loaded.</summary>
@@ -108,7 +108,7 @@ internal static class Soundboard
         if (mic == null)
         {
             if (keep) { PlayLocal(clip); return; }
-            Toasts.Show("No microphone yet", "Join a room first");
+            Toasts.Show("No microphone yet", "Join a room first", Tone.Warn);
             UnityEngine.Object.Destroy(clip);
             return;
         }

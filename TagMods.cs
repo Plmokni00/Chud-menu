@@ -72,7 +72,7 @@ internal sealed class TagGun : Gun
     {
         if (TagMods.CanTag(rig)) return;
         string reason = TagMods.WhyNot() ?? (!Game.IsTagged(Game.Me) ? "You have to be tagged yourself" : null);
-        if (reason != null) Toasts.Show(Name, reason);
+        if (reason != null) Toasts.Show(Name, reason, Tone.Warn);
     }
 
     public override void Tick()
@@ -105,7 +105,7 @@ internal sealed class TagEveryone : Mod
         if (left.Count == 0)
         {
             Catalog.Set(this, false, false);
-            Toasts.Show(Name, "Everyone is tagged");
+            Toasts.Show(Name, "Everyone is tagged", Tone.Done);
             return;
         }
 

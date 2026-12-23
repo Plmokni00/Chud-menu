@@ -10,14 +10,14 @@ internal readonly struct Rgb
     public static implicit operator Rgb(int hex) => new(hex);
 }
 
-internal enum Role { Panel, Rail, Row, Track, Text, Muted, Accent, OnAccent, Danger, OnDanger }
+internal enum Role { Panel, Rail, Row, Track, Text, Muted, Accent, OnAccent, Danger, OnDanger, Warn, OnWarn }
 
 /// <summary>Colour sets named after places in the game.</summary>
 internal sealed class Theme
 {
     public string Name;
     public Rgb Panel, Rail, Row, Track, Text, Muted, Accent, OnAccent;
-    public Rgb Danger = 0xB3362B, OnDanger = 0xFFFFFF;
+    public Rgb Danger = 0xB3362B, OnDanger = 0xFFFFFF, Warn = 0xFF9F45, OnWarn = 0x2B1300;
 
     public Rgb this[Role role] => role switch
     {
@@ -30,6 +30,8 @@ internal sealed class Theme
         Role.Accent => Accent,
         Role.OnAccent => OnAccent,
         Role.Danger => Danger,
+        Role.Warn => Warn,
+        Role.OnWarn => OnWarn,
         _ => OnDanger
     };
 

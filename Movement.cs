@@ -71,12 +71,12 @@ internal static class Movement
     private static void SaveCheckpoint()
     {
         checkpoint = Game.Player.bodyCollider.transform.position;
-        Toasts.Show("Checkpoint set");
+        Toasts.Show("Checkpoint set", null, Tone.Done);
     }
 
     private static void GoToCheckpoint()
     {
-        if (checkpoint == null) Toasts.Show("No checkpoint yet", "Set one first");
+        if (checkpoint == null) Toasts.Show("No checkpoint yet", "Set one first", Tone.Warn);
         else Game.TeleportTo(checkpoint.Value);
     }
 }

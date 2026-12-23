@@ -36,6 +36,7 @@ Without the game it builds against `.github/stubs`, which declares only the part
 | `Catalog.cs` | The tabs and what is in them |
 | `Movement.cs`, `Visuals.cs`, `Fun.cs`, `BodyMods.cs`, `TagMods.cs`, `MasterMods.cs`, `RoomMods.cs`, `Safety.cs`, `Soundboard.cs`, `Options.cs` | The mods, one file per tab |
 | `Theme.cs`, `Layout.cs` | Colors and how the menu looks |
+| `ToastCard.cs`, `Toasts.cs` | How notifications look, and how they move |
 | `Hooks.cs` | Changes to the game itself |
 
 `dotnet run --project .github/tests` checks the layout. Add a file name to draw the panel in every theme: `dotnet run --project .github/tests preview.html`.

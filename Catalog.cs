@@ -70,7 +70,7 @@ internal static class Catalog
             string reason = mod.Blocked?.Invoke();
             if (reason != null)
             {
-                Toasts.Show(mod.Name, reason);
+                Toasts.Show(mod.Name, reason, Tone.Warn);
                 return;
             }
 
@@ -81,7 +81,8 @@ internal static class Catalog
         mod.On = on;
         bool worked = Log.Try(mod.Name, on ? mod.Enable : mod.Disable);
         if (on && !worked) mod.On = false;
-        if (tell) Toasts.Show(mod.Name, !worked ? "Something went wrong" : on ? "On" : "Off");
+        if (tell && !worked) Toasts.Show(mod.Name, "Something went wrong", Tone.Alert);
+        else if (tell) Toasts.Show(mod.Name, mod.Tip, on ? Tone.Done : Tone.Off, on ? "ON" : "OFF");
         Config.Changed();
         MenuHost.Redraw();
     }
@@ -89,7 +90,7 @@ internal static class Catalog
     public static void AllOff()
     {
         foreach (Mod mod in Items.OfType<Mod>().Where(m => m.On && !m.DefaultOn).ToList()) Set(mod, false, false);
-        Toasts.Show("Everything is off");
+        Toasts.Show("Everything is off", null, Tone.Off);
     }
 
     private static void Each(Action<Mod> step, bool checkBlocked = false)
@@ -102,12 +103,12 @@ internal static class Catalog
             if (reason != null)
             {
                 Set(mod, false, false);
-                Toasts.Show(mod.Name + " switched off", reason);
+                Toasts.Show(mod.Name + " switched off", reason, Tone.Warn);
             }
             else if (!Log.Try(mod.Name, () => step(mod)))
             {
                 Set(mod, false, false);
-                Toasts.Show(mod.Name + " switched off", "It hit an error");
+                Toasts.Show(mod.Name + " switched off", "It hit an error", Tone.Alert);
             }
         }
     }

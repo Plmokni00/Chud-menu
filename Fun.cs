@@ -46,9 +46,9 @@ internal static class Fun
 
     public static void Copy(string what, string text)
     {
-        if (string.IsNullOrEmpty(text)) { Toasts.Show("Nothing to copy"); return; }
+        if (string.IsNullOrEmpty(text)) { Toasts.Show("Nothing to copy", null, Tone.Warn); return; }
         GUIUtility.systemCopyBuffer = text;
-        Toasts.Show(what + " copied", text);
+        Toasts.Show(what + " copied", text, Tone.Done);
     }
 
     private static void Rename(System.Func<string, string> change)
@@ -56,7 +56,7 @@ internal static class Fun
         if (string.IsNullOrEmpty(PhotonNetwork.LocalPlayer?.NickName)) return;
         PhotonNetwork.LocalPlayer.NickName = change(PhotonNetwork.LocalPlayer.NickName);
         Game.Me.UpdateName();
-        Toasts.Show("You are now", PhotonNetwork.LocalPlayer.NickName);
+        Toasts.Show("You are now", PhotonNetwork.LocalPlayer.NickName, Tone.Done);
     }
 }
 
