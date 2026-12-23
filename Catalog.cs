@@ -14,7 +14,7 @@ internal static class Catalog
     private static readonly string[] Names =
     {
         "Pinned Mods", "Enabled Mods", "Movement Mods", "Visual Mods", "Fun Mods", "Rig Mods",
-        "Infection Mods", "Master Mods", "Room Mods", "Misc Mods", "Soundboard", "Settings"
+        "Infection Mods", "Master Mods", "Room Mods", "Misc Mods", "Soundboard", "Settings", "Credits"
     };
     private const int PinnedTab = 0, ActiveTab = 1, SoundsTab = 10;
 
@@ -45,6 +45,7 @@ internal static class Catalog
         Add("Room Mods", RoomMods.Items());
         Add("Misc Mods", Safety.Items());
         Add("Settings", Options.Items());
+        Add("Credits", Options.Credits());
         RefreshSounds();
     }
 

@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 
 namespace Chud.Mods;
 
-/// <summary>The settings tab.</summary>
+/// <summary>The settings and credits tabs.</summary>
 internal static class Options
 {
     private static int preset;
@@ -47,10 +47,14 @@ internal static class Options
         yield return new Command { Name = "Load Preset", Tip = "Brings this slot back", Run = LoadPreset };
         yield return new Command { Name = "Reset Everything", Tip = "Back to how it was on day one. Presets are kept.", Run = Reset };
         yield return new Command { Name = "Join Discord", Tip = "Opens in your browser", Run = () => Application.OpenURL("https://discord.gg/3kzkDTFbH7") };
-        yield return new Command { Name = "Jolyne/Sayori", Tip = "The owner. Opens their GitHub.", Run = () => Application.OpenURL("https://github.com/Plmokni00") };
-        yield return new Info { Name = "Credit ARS", Text = () => "ARS system by Industry" };
-        yield return new Info { Name = "Credit AI", Text = () => "Made with Claude" };
         yield return new Info { Name = "About", Text = () => "Chud Menu " + Plugin.Version };
+    }
+
+    public static IEnumerable<Item> Credits()
+    {
+        yield return new Command { Name = "Jolyne/Sayori", Tip = "The owner. Opens their GitHub.", Run = () => Application.OpenURL("https://github.com/Plmokni00") };
+        yield return new Command { Name = "Claude", Tip = "The AI i use", Run = () => Toasts.Show("Claude", "The AI i use") };
+        yield return new Command { Name = "Industry", Tip = "ARS system by Industry", Run = () => Toasts.Show("Industry", "ARS system by Industry") };
     }
 
     private static Toggle Switch(string name, string tip, Action<bool> changed) =>

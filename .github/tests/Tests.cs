@@ -15,7 +15,7 @@ void Check(bool ok, string what)
     Environment.Exit(1);
 }
 
-string[] tabs = { "Pinned Mods", "Enabled Mods", "Movement Mods", "Visual Mods", "Fun Mods", "Rig Mods", "Infection Mods", "Master Mods", "Room Mods", "Misc Mods", "Soundboard", "Settings" };
+string[] tabs = { "Pinned Mods", "Enabled Mods", "Movement Mods", "Visual Mods", "Fun Mods", "Rig Mods", "Infection Mods", "Master Mods", "Room Mods", "Misc Mods", "Soundboard", "Settings", "Credits" };
 RowView Switch(string name, bool on, bool pinned = false) => new() { Id = name, Label = name, Kind = RowKind.Switch, On = on, Pinned = pinned, CanPin = true };
 RowView Choice(string name, string value) => new() { Id = name, Label = name, Kind = RowKind.Choice, Value = value, CanPin = true };
 MenuView Move() => new()
@@ -37,7 +37,7 @@ string[] presses = { "row:Fly", "pin:Fly", "prev:Fly Speed", "next:Fly Speed", "
 foreach (Style style in Enum.GetValues<Style>())
 {
     Layout.Style = style;
-    Verify(new Layout(Move()), style, style == Style.New ? presses.Append("tab:0").Append("tab:11") : presses);
+    Verify(new Layout(Move()), style, style == Style.New ? presses.Append("tab:0").Append("tab:12") : presses);
     if (style != Style.New) Verify(new Layout(Home()), style, new[] { "tab:0", "tab:6" });
 }
 
