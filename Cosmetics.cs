@@ -51,7 +51,7 @@ internal sealed class UnlockCosmetics : Mod
 {
     private bool done;
 
-    public UnlockCosmetics() { Name = "Unlock all cosmetics"; Tip = "Wear any cosmetic, and see the ones other people don't own"; }
+    public UnlockCosmetics() { Name = "Unlock All Cosmetics"; Tip = "Wear any cosmetic, and see the ones other people don't own"; }
 
     public override void Enable()
     {

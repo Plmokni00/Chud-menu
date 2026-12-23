@@ -99,7 +99,7 @@ internal static class Draw
         label.richText = false;
         label.enableAutoSizing = true;
         label.fontSizeMax = size * 10f;
-        label.fontSizeMin = size * 6f;
+        label.fontSizeMin = size * 10f * Sheet.MinText;
         label.textWrappingMode = TextWrappingModes.NoWrap;
         label.overflowMode = TextOverflowModes.Ellipsis;
         label.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;

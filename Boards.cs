@@ -11,7 +11,7 @@ internal static class Boards
     private static readonly (string Path, string Text)[] Signs =
     {
         ("motdHeadingText", "CHUD MENU"),
-        ("motdBodyText", "VERSION " + Plugin.Version + "\n\nPIN A MOD WITH THE DOT ON ITS LEFT AND IT SHOWS UP UNDER PINNED.\n\nCHANGE THE COLORS IN SETTINGS."),
+        ("motdBodyText", "VERSION " + Plugin.Version + "\n\nPIN A MOD WITH THE DOT ON ITS LEFT AND IT SHOWS UP UNDER PINNED MODS.\n\nCHANGE THE COLORS IN SETTINGS."),
         ("CodeOfConductHeadingText", "HEADS UP"),
         ("COCBodyText_TitleData", "MODDING CAN GET YOUR ACCOUNT BANNED. THAT IS ON YOU.\n\nBE DECENT TO PEOPLE.")
     };

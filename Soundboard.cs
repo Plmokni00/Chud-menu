@@ -26,14 +26,17 @@ internal static class Soundboard
 
     public static IEnumerable<Item> Items()
     {
-        yield return new Command { Name = "Stop sound", Tip = "Gives you your microphone back", Run = Stop };
-        yield return new Command { Name = "Open sounds folder", Tip = "Drop mp3, wav or ogg files in there", Run = OpenFolder };
+        yield return new Command { Name = "Stop Sound", Tip = "Gives you your microphone back", Run = Stop };
+        yield return new Command { Name = "Open Sounds Folder", Tip = "Drop mp3, wav or ogg files in there", Run = OpenFolder };
 
-        foreach (string file in Files())
+        List<string> files = Files().ToList();
+        foreach (string file in files)
         {
+            string name = Path.GetFileNameWithoutExtension(file);
             yield return new Command
             {
-                Name = Path.GetFileName(file), Tip = "Plays through your microphone",
+                // Rows are found by name, so two files that differ only in type keep theirs.
+                Name = files.Count(f => string.Equals(Path.GetFileNameWithoutExtension(f), name, StringComparison.OrdinalIgnoreCase)) > 1 ? Path.GetFileName(file) : name, Tip = "Plays through your microphone",
                 Run = () => Load(new Uri(file).AbsoluteUri, clip => Play(clip))
             };
         }

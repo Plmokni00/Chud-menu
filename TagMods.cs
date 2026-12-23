@@ -17,7 +17,7 @@ internal static class TagMods
         yield return new TagGun();
         yield return new TagEveryone();
         yield return new TagAura();
-        yield return Movement.Numbers("Tag aura range", "In metres. 5 and up can get you reported.", 4, v => AuraRange = v, 0.5f, 1f, 1.5f, 2f, 2.5f, 3f, 4f, 5f, 6f);
+        yield return Movement.Numbers("Tag Aura Range", "In metres. 5 and up can get you reported.", 4, v => AuraRange = v, 0.5f, 1f, 1.5f, 2f, 2.5f, 3f, 4f, 5f, 6f);
         yield return new AuraRing();
         yield return new TagAlarm();
         yield return new NoFreeze();
@@ -66,7 +66,7 @@ internal sealed class TagGun : Gun
 {
     private readonly Reach reach = new();
 
-    public TagGun() { Name = "Tag gun"; Tip = "While you are tagged: grip to aim, trigger to tag"; Locks = true; }
+    public TagGun() { Name = "Tag Gun"; Tip = "While you are tagged: grip to aim, trigger to tag"; Locks = true; }
 
     protected override void Fire(VRRig rig)
     {
@@ -92,7 +92,7 @@ internal sealed class TagEveryone : Mod
 
     public TagEveryone()
     {
-        Name = "Tag all";
+        Name = "Tag All";
         Tip = "While you are tagged, goes round the room one by one";
         Remembered = false;
         Blocked = () => TagMods.WhyNot() ?? (Game.IsTagged(Game.Me) ? null : "You have to be tagged yourself");
@@ -127,7 +127,7 @@ internal sealed class TagAura : Mod
 {
     private float next;
 
-    public TagAura() { Name = "Tag aura"; Tip = "While you are tagged, tags anyone who comes close"; }
+    public TagAura() { Name = "Tag Aura"; Tip = "While you are tagged, tags anyone who comes close"; }
 
     public override void Tick()
     {
@@ -143,7 +143,7 @@ internal sealed class AuraRing : Mod
     private const int Points = 49;
     private LineRenderer ring;
 
-    public AuraRing() { Name = "Tag aura visual"; Tip = "Draws a ring as wide as Tag aura reaches"; }
+    public AuraRing() { Name = "Tag Aura Visual"; Tip = "Draws a ring as wide as Tag Aura reaches"; }
 
     public override void LateTick()
     {
@@ -164,7 +164,7 @@ internal sealed class TagAlarm : Mod
 {
     private float next;
 
-    public TagAlarm() { Name = "Tagger alarm"; Tip = "Your hands buzz faster the closer a tagger gets"; }
+    public TagAlarm() { Name = "Tagger Alarm"; Tip = "Your hands buzz faster the closer a tagger gets"; }
 
     public override void Tick()
     {
@@ -181,7 +181,7 @@ internal sealed class TagAlarm : Mod
 
 internal sealed class NoFreeze : Mod
 {
-    public NoFreeze() { Name = "No tag freeze"; Tip = "Keep moving right after you get tagged"; }
+    public NoFreeze() { Name = "No Tag Freeze"; Tip = "Keep moving right after you get tagged"; }
 
     public override void Tick() => Game.Player.disableMovement = false;
 }
@@ -190,7 +190,7 @@ internal sealed class SlingshotAim : Mod
 {
     public static bool Active { get; private set; }
 
-    public SlingshotAim() { Name = "Paintbrawl aimbot"; Tip = "Your slingshot leads whoever you look at"; }
+    public SlingshotAim() { Name = "Paintbrawl Aimbot"; Tip = "Your slingshot leads whoever you look at"; }
 
     public override void Enable() => Active = true;
 

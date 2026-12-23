@@ -18,27 +18,27 @@ internal static class Fun
         foreach (Item item in Cosmetics.Items()) yield return item;
         yield return new Boop();
         yield return new Splash();
-        yield return Movement.Numbers("Water splash speed", "Seconds between splashes", 4, v => SplashDelay = v, 0.05f, 0.1f, 0.15f, 0.2f, 0.25f, 0.3f, 0.4f, 0.5f, 0.75f, 1f);
-        yield return new Bugs("Grab all bugs", "Hold grip and they come to your hand. Grab them once first.", null);
-        yield return new Bugs("Grab green bug", "Hold grip to bring green Doug. Grab him once first.", "PlumpBeetle2");
-        yield return new Bugs("Grab Doug the bug", "Hold grip to bring Doug. Grab him once first.", "PlumpBeetle");
-        yield return new Bugs("Spaz bugs", "They fly back and forth between your hands", null, true);
+        yield return Movement.Numbers("Water Splash Speed", "Seconds between splashes", 4, v => SplashDelay = v, 0.05f, 0.1f, 0.15f, 0.2f, 0.25f, 0.3f, 0.4f, 0.5f, 0.75f, 1f);
+        yield return new Bugs("Grab All Bugs", "Hold grip and they come to your hand. Grab them once first.", null);
+        yield return new Bugs("Grab Green Bug", "Hold grip to bring green Doug. Grab him once first.", "PlumpBeetle2");
+        yield return new Bugs("Grab Doug the Bug", "Hold grip to bring Doug. Grab him once first.", "PlumpBeetle");
+        yield return new Bugs("Spaz Bugs", "They fly back and forth between your hands", null, true);
         yield return new AirDrawing();
-        yield return new Command { Name = "Clear drawing", Tip = "Wipes what you drew in the air", Run = AirDrawing.Clear };
+        yield return new Command { Name = "Clear Drawing", Tip = "Wipes what you drew in the air", Run = AirDrawing.Clear };
         yield return new HandTrails();
-        yield return new RainbowMonke("Rainbow monke", "Fades through every color. Others see it while you are at the stump.", () => Color.HSVToRGB(Time.time * 0.25f % 1f, 1f, 1f));
-        yield return new RainbowMonke("Random color spaz", "Changes color fast. Others see it while you are at the stump.", () => UnityEngine.Random.ColorHSV(0f, 1f, 1f, 1f, 1f, 1f));
+        yield return new RainbowMonke("Rainbow Monke", "Fades through every color. Others see it while you are at the stump.", () => Color.HSVToRGB(Time.time * 0.25f % 1f, 1f, 1f));
+        yield return new RainbowMonke("Random Color Spaz", "Changes color fast. Others see it while you are at the stump.", () => UnityEngine.Random.ColorHSV(0f, 1f, 1f, 1f, 1f, 1f));
         yield return new FpsSpoof();
-        yield return Movement.Numbers("FPS spoofer settings", "What FPS spoofer shows", 3, v => FpsSpoof.Value = (int)v, 0f, 20f, 45f, 60f, 67f, 72f, 80f, 85f, 120f, 200f, 225f);
-        yield return Safety.Switch("Random FPS", "FPS spoofer picks a new number every 3 seconds", false, on => FpsSpoof.Random = on);
+        yield return Movement.Numbers("FPS Spoofer Settings", "What FPS Spoofer shows", 3, v => FpsSpoof.Value = (int)v, 0f, 20f, 45f, 60f, 67f, 72f, 80f, 85f, 120f, 200f, 225f);
+        yield return Safety.Switch("Random FPS", "FPS Spoofer picks a new number every 3 seconds", false, on => FpsSpoof.Random = on);
         yield return new CrunchyMic();
         yield return new Command { Name = "lowercase name", Tip = "Only Chud Menu users see it. The game shows everyone capitals.", Run = () => Rename(n => n.ToLowerInvariant()) };
         yield return new Command
         {
-            Name = "Random capital name", Tip = "Only Chud Menu users see it. The game shows everyone capitals.",
+            Name = "Random Capital Name", Tip = "Only Chud Menu users see it. The game shows everyone capitals.",
             Run = () => Rename(n => string.Concat(n.Select((c, i) => i % 2 == 0 ? char.ToUpperInvariant(c) : char.ToLowerInvariant(c))))
         };
-        yield return new Command { Name = "Get ID self", Tip = "Puts your player ID on the clipboard", Run = () => Copy("Your ID", PhotonNetwork.LocalPlayer?.UserId) };
+        yield return new Command { Name = "Get ID Self", Tip = "Puts your player ID on the clipboard", Run = () => Copy("Your ID", PhotonNetwork.LocalPlayer?.UserId) };
         yield return new IdGun();
     }
 
@@ -90,7 +90,7 @@ internal sealed class Splash : Mod
 {
     private float next;
 
-    public Splash() { Name = "Water splash"; Tip = "Hold grip to splash from that hand"; }
+    public Splash() { Name = "Water Splash"; Tip = "Hold grip to splash from that hand"; }
 
     public override void Tick()
     {
@@ -168,7 +168,7 @@ internal sealed class AirDrawing : Mod
     private static readonly List<LineRenderer> Lines = new();
     private LineRenderer current;
 
-    public AirDrawing() { Name = "Draw in the air"; Tip = "Hold trigger to draw. Only you see it."; }
+    public AirDrawing() { Name = "Draw in the Air"; Tip = "Hold trigger to draw. Only you see it."; }
 
     public static void Clear()
     {
@@ -206,7 +206,7 @@ internal sealed class HandTrails : Mod
 {
     private TrailRenderer left, right;
 
-    public HandTrails() { Name = "Hand trails"; Tip = "Ribbons behind your hands. Only you see them."; }
+    public HandTrails() { Name = "Hand Trails"; Tip = "Ribbons behind your hands. Only you see them."; }
 
     public override void LateTick()
     {
@@ -280,7 +280,7 @@ internal sealed class FpsSpoof : Mod
     private static int shown;
     private float peak, reroll;
 
-    public FpsSpoof() { Name = "FPS spoofer"; Tip = "Others see the number below as your FPS"; }
+    public FpsSpoof() { Name = "FPS Spoofer"; Tip = "Others see the number below as your FPS"; }
 
     public override void Enable()
     {
@@ -328,7 +328,7 @@ internal sealed class FpsSpoof : Mod
 
 internal sealed class CrunchyMic : Mod
 {
-    public CrunchyMic() { Name = "Bitcrunch mic"; Tip = "Makes you sound like a drive-through"; }
+    public CrunchyMic() { Name = "Bitcrunch Mic"; Tip = "Makes you sound like a drive-through"; }
 
     public override void Enable() => Mic.Crunch = true;
 
@@ -339,7 +339,7 @@ internal sealed class CrunchyMic : Mod
 
 internal sealed class IdGun : Gun
 {
-    public IdGun() { Name = "GetPlayerID gun"; Tip = "Shoot someone to copy their player ID"; }
+    public IdGun() { Name = "GetPlayerID Gun"; Tip = "Shoot someone to copy their player ID"; }
 
     protected override void Fire(VRRig rig)
     {

@@ -57,6 +57,9 @@ internal abstract class Sheet
     /// <summary>The space it takes, buttons beside the panel included.</summary>
     public float Width { get; protected set; }
     public float Height { get; protected set; }
+    /// <summary>Text shrinks to fit its button, down to this much of its size. After that it is cut off.</summary>
+    public const float MinText = 0.5f;
+
     public readonly List<Element> Elements = new();
 
     protected void Box(float x, float y, float w, float h, float radius, float layer, Role color, string motion = null) =>
@@ -78,7 +81,7 @@ internal sealed class Layout : Sheet
     public const int RowsPerPage = 7;
     public static Style Style;
 
-    private const float NewWidth = 310f, NewHeight = 350f, RailWidth = 82f, Pad = 10f;
+    private const float NewWidth = 356f, NewHeight = 350f, RailWidth = 100f, Pad = 10f;
     private const float RowHeight = 32f, RowPitch = 35f, RowsTop = 50f, HeaderHeight = 42f;
     private const float Left = RailWidth + Pad, Inner = NewWidth - RailWidth - Pad * 2f;
     private const float FootTop = NewHeight - Pad - 28f;
@@ -196,7 +199,7 @@ internal sealed class Layout : Sheet
             float y = RowsTop + i * pitch;
             bool here = i == view.Tab;
             if (here) Box(5, y, RailWidth - 10, pitch - 3, 7, 2, Role.Accent, "tab");
-            Label(view.Tabs[i], Pad + 2, y, RailWidth - Pad * 2 - 2, pitch - 3, 10.5f, here ? Role.OnAccent : Role.Muted, bold: here);
+            Label(view.Tabs[i], Pad, y, RailWidth - Pad * 2, pitch - 3, 10, here ? Role.OnAccent : Role.Muted, bold: here);
             Targets.Add(new Target("tab:" + i, 3, y - 1.5f, RailWidth - 6, pitch));
         }
     }
@@ -219,12 +222,12 @@ internal sealed class Layout : Sheet
         switch (row.Kind)
         {
             case RowKind.Choice:
-                control = right - 108;
-                Label("<", control, y, 26, RowHeight, 14, Role.Accent, Align.Center, true);
-                Label(row.Value, control + 26, y, 54, RowHeight, 9.5f, Role.Text, Align.Center, true);
-                Label(">", control + 80, y, 26, RowHeight, 14, Role.Accent, Align.Center, true);
-                Targets.Add(new Target("prev:" + row.Id, control - 1, y, 53, RowHeight));
-                Targets.Add(new Target("next:" + row.Id, control + 52, y, 56, RowHeight));
+                control = right - 92;
+                Label("<", control, y, 20, RowHeight, 14, Role.Accent, Align.Center, true);
+                Label(row.Value, control + 20, y, 50, RowHeight, 9.5f, Role.Text, Align.Center, true);
+                Label(">", control + 70, y, 20, RowHeight, 14, Role.Accent, Align.Center, true);
+                Targets.Add(new Target("prev:" + row.Id, control - 1, y, 46, RowHeight));
+                Targets.Add(new Target("next:" + row.Id, control + 45, y, 47, RowHeight));
                 break;
             case RowKind.Command:
                 control = right - 24;

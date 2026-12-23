@@ -15,7 +15,7 @@ void Check(bool ok, string what)
     Environment.Exit(1);
 }
 
-string[] tabs = { "Pinned", "Active", "Move", "Visual", "Fun", "Body", "Tag", "Master", "Room", "Safety", "Sounds", "Settings" };
+string[] tabs = { "Pinned Mods", "Enabled Mods", "Movement Mods", "Visual Mods", "Fun Mods", "Rig Mods", "Infection Mods", "Master Mods", "Room Mods", "Misc Mods", "Soundboard", "Settings" };
 RowView Switch(string name, bool on, bool pinned = false) => new() { Id = name, Label = name, Kind = RowKind.Switch, On = on, Pinned = pinned, CanPin = true };
 RowView Choice(string name, string value) => new() { Id = name, Label = name, Kind = RowKind.Choice, Value = value, CanPin = true };
 MenuView Move() => new()
@@ -23,8 +23,8 @@ MenuView Move() => new()
     Tabs = tabs, Tab = 2, Page = 0, Pages = 4, Status = "90 fps   0:42:17", CanLeave = true, Tip = "Every push throws you further",
     Rows =
     {
-        Switch("Fly", true, true), Switch("Joystick fly", false), Switch("WASD fly", false), Choice("Fly speed", "12"),
-        Switch("Speed boost", true), Choice("Speed boost settings", "1.25"), new RowView { Id = "stump", Label = "Teleport to stump", Kind = RowKind.Command, CanPin = true }
+        Switch("Fly", true, true), Switch("Joystick Fly", false), Switch("SS tryon all cosmetics (Mirror)", false), Choice("Fly Speed", "12"),
+        Switch("Speed Boost", true), Choice("Controller Predictions Settings", "0.04"), new RowView { Id = "stump", Label = "Teleport to Stump", Kind = RowKind.Command, CanPin = true }
     }
 };
 
@@ -32,7 +32,7 @@ MenuView Home() => new()
 {
     Tabs = tabs, Pages = 2, Status = "90 fps   0:42:17", Rows = tabs.Take(7).Select((t, i) => new RowView { Label = t, Kind = RowKind.Command, Go = "tab:" + i }).ToList()
 };
-string[] presses = { "row:Fly", "pin:Fly", "prev:Fly speed", "next:Fly speed", "row:stump", "leave", "page:-1", "page:1" };
+string[] presses = { "row:Fly", "pin:Fly", "prev:Fly Speed", "next:Fly Speed", "row:stump", "leave", "page:-1", "page:1" };
 
 foreach (Style style in Enum.GetValues<Style>())
 {
@@ -58,8 +58,7 @@ foreach (Style style in Enum.GetValues<Style>())
         Check(card.Elements.All(e => e.X >= 0 && e.Y >= 0 && e.W > 0 && e.H > 0 && e.X + e.W <= card.Width + 0.01f && e.Y + e.H <= card.Height + 0.01f), about + ": stays inside");
         Check(card.Elements.Count(e => e.Motion == ToastCard.Timer) == 1, about + ": has a timer");
         Element title = card.Elements.Single(e => e.Text == note.Title);
-        // Text shrinks to 0.6 of its size before it is cut off.
-        Check(note.Title.Length * title.Size * 0.62f * 0.6f <= title.W, about + ": the title fits");
+        Check(note.Title.Length * title.Size * 0.62f * Sheet.MinText <= title.W, about + ": the title fits");
         Check(note.Tag == null || card.Elements.Single(e => e.Text == note.Tag).X >= title.X + title.W, about + ": the badge is clear of the title");
     }
 }
@@ -80,6 +79,9 @@ void Verify(Layout made, Style style, System.Collections.Generic.IEnumerable<str
     Element name = made.Elements.Single(e => e.Text == "Chud Menu");
     // Bold letters are at most about 0.62 of their size wide on average.
     Check(name.Text.Length * name.Size * 0.62f <= name.W, style + ": the name fits");
+    // Ordinary letters are at most about 0.52 wide, bold ones 0.58.
+    foreach (Element e in made.Elements.Where(e => e.Text != null))
+        Check(e.Text.Length * e.Size * (e.Bold ? 0.58f : 0.52f) * Sheet.MinText <= e.W, style + ": shrinks to fit: " + e.Text);
     foreach (string id in needed) Check(made.Targets.Any(t => t.Id == id), style + ": can press " + id);
 }
 
@@ -132,6 +134,8 @@ if (args.Length > 0)
         foreach (Theme t in Theme.All)
             foreach (var note in notes) Picture(new ToastCard(note.Title, note.Detail, note.Tone, note.Tag), t, "toast " + style + t.Name);
     }
+    // Shrinks text to fit, like the game does.
+    html.Append("<script>for (const t of document.querySelectorAll('text')) { const over = t.getComputedTextLength() / t.dataset.w; if (over > 1) t.setAttribute('font-size', t.getAttribute('font-size') / over); }</script>");
     File.WriteAllText(args[0], html.ToString());
 
     void Picture(Sheet made, Theme t, string kind = null)
@@ -147,7 +151,7 @@ if (args.Length > 0)
             {
                 float at = e.Align == Align.Left ? e.X : e.Align == Align.Right ? e.X + e.W : e.X + e.W / 2;
                 string anchor = e.Align == Align.Left ? "start" : e.Align == Align.Right ? "end" : "middle";
-                html.Append($"<text x='{N(at)}' y='{N(e.Y + e.H / 2)}' dominant-baseline='central' text-anchor='{anchor}' font-size='{N(e.Size)}' font-weight='{(e.Bold ? 700 : 400)}' fill='{color}'>{WebUtility.HtmlEncode(e.Text)}</text>");
+                html.Append($"<text data-w='{N(e.W)}' x='{N(at)}' y='{N(e.Y + e.H / 2)}' dominant-baseline='central' text-anchor='{anchor}' font-size='{N(e.Size)}' font-weight='{(e.Bold ? 700 : 400)}' fill='{color}'>{WebUtility.HtmlEncode(e.Text)}</text>");
             }
         }
         html.Append("</svg>");

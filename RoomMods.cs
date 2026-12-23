@@ -25,20 +25,20 @@ internal static class RoomMods
 
     public static IEnumerable<Item> Items()
     {
-        yield return new Info { Name = "Room status", Text = Status };
-        yield return new Choice { Name = "Room code", Tip = "Pick one, then press Join code", Options = Codes, Changed = i => code = i };
-        yield return new Command { Name = "Join code", Tip = "Goes to the code picked above", Run = () => Join(Codes[code]) };
-        yield return new Command { Name = "Join copied code", Tip = "Goes to the code on your clipboard", Run = () => Join(Clean(GUIUtility.systemCopyBuffer)) };
-        yield return new Command { Name = "Join last room", Tip = "Back to the room you were in before", Run = () => Join(Game.InRoom ? lastRoom : current) };
-        yield return new Command { Name = "Join random public", Tip = "A public room for the map you are on", Run = JoinRandom };
-        yield return new Command { Name = "Copy room code", Tip = "Puts this room's code on the clipboard", Run = () => Fun.Copy("Room code", PhotonNetwork.CurrentRoom?.Name) };
+        yield return new Info { Name = "Room Status", Text = Status };
+        yield return new Choice { Name = "Room Code", Tip = "Pick one, then press Join Code", Options = Codes, Changed = i => code = i };
+        yield return new Command { Name = "Join Code", Tip = "Goes to the code picked above", Run = () => Join(Codes[code]) };
+        yield return new Command { Name = "Join Copied Code", Tip = "Goes to the code on your clipboard", Run = () => Join(Clean(GUIUtility.systemCopyBuffer)) };
+        yield return new Command { Name = "Join Last Room", Tip = "Back to the room you were in before", Run = () => Join(Game.InRoom ? lastRoom : current) };
+        yield return new Command { Name = "Join Random Public", Tip = "A public room for the map you are on", Run = JoinRandom };
+        yield return new Command { Name = "Copy Room Code", Tip = "Puts this room's code on the clipboard", Run = () => Fun.Copy("Room code", PhotonNetwork.CurrentRoom?.Name) };
         yield return new Command { Name = "Group kick all (Stump)", Tip = "Private rooms only. Kicks everyone in stump, then you rejoin.", Run = GroupKick };
         yield return new MuteGun();
-        yield return new Command { Name = "Mute everyone", Tip = "Only for you", Run = () => MuteAll(true) };
-        yield return new Command { Name = "Unmute everyone", Tip = "Only for you", Run = () => MuteAll(false) };
-        yield return Safety.Switch("Join and leave alerts", "Says who comes and goes", true, on => tellMoves = on);
-        yield return Safety.Switch("Cosmetic notifier", "Says when someone has a rare cosmetic", false, on => tellRares = on);
-        yield return Safety.Switch("Disable network triggers", "Walking to another map does not switch rooms", false, on => JoinTriggerHook.Off = on);
+        yield return new Command { Name = "Mute Everyone", Tip = "Only for you", Run = () => MuteAll(true) };
+        yield return new Command { Name = "Unmute Everyone", Tip = "Only for you", Run = () => MuteAll(false) };
+        yield return Safety.Switch("Join and Leave Alerts", "Says who comes and goes", true, on => tellMoves = on);
+        yield return Safety.Switch("Cosmetic Notifier", "Says when someone has a rare cosmetic", false, on => tellRares = on);
+        yield return Safety.Switch("Disable Network Triggers", "Walking to another map does not switch rooms", false, on => JoinTriggerHook.Off = on);
     }
 
     private static string Status() => !Game.InRoom
@@ -182,7 +182,7 @@ internal static class RoomMods
 
 internal sealed class MuteGun : Gun
 {
-    public MuteGun() { Name = "Mute gun"; Tip = "Shoot someone to mute or unmute them for you"; }
+    public MuteGun() { Name = "Mute Gun"; Tip = "Shoot someone to mute or unmute them for you"; }
 
     protected override void Fire(VRRig rig)
     {

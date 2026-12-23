@@ -13,17 +13,17 @@ internal static class MasterMods
 {
     public static IEnumerable<Item> Items()
     {
-        yield return new Info { Name = "Master status", Text = () => !Game.InRoom ? "Not in a room" : Game.IsMaster ? "You are master" : "Master: " + RoomMods.MasterName() };
-        yield return new Command { Name = "Tag self", Tip = "Infection rooms", Run = () => Mark(Game.Me, true) };
-        yield return new Command { Name = "Untag self", Tip = "Infection rooms", Run = () => Mark(Game.Me, false) };
-        yield return new MasterGun("Master tag gun", "Tags whoever you shoot, from anywhere", InfectionMaster, rig => Mark(rig, true));
-        yield return new MasterGun("Untag gun", "Untags whoever you shoot", InfectionMaster, rig => Mark(rig, false));
-        yield return new FlickerTag("Spaz self", "Tags and untags you over and over", () => new[] { Game.Me });
-        yield return new FlickerTag("Spaz all", "Tags and untags everyone over and over", () => Game.Others().Append(Game.Me));
-        yield return new MasterGun("Paint brawl kill gun", "Knocks out whoever you shoot in paintbrawl",
+        yield return new Info { Name = "Master Status", Text = () => !Game.InRoom ? "Not in a room" : Game.IsMaster ? "You are master" : "Master: " + RoomMods.MasterName() };
+        yield return new Command { Name = "Tag Self", Tip = "Infection rooms", Run = () => Mark(Game.Me, true) };
+        yield return new Command { Name = "Untag Self", Tip = "Infection rooms", Run = () => Mark(Game.Me, false) };
+        yield return new MasterGun("Master Tag Gun", "Tags whoever you shoot, from anywhere", InfectionMaster, rig => Mark(rig, true));
+        yield return new MasterGun("Untag Gun", "Untags whoever you shoot", InfectionMaster, rig => Mark(rig, false));
+        yield return new FlickerTag("Spaz Self", "Tags and untags you over and over", () => new[] { Game.Me });
+        yield return new FlickerTag("Spaz All", "Tags and untags everyone over and over", () => Game.Others().Append(Game.Me));
+        yield return new MasterGun("Paint Brawl Kill Gun", "Knocks out whoever you shoot in paintbrawl",
             PaintbrawlMaster,
             rig => Game.Paintbrawl.HitPlayer(rig.Creator));
-        yield return new Command { Name = "Paint brawl kill all", Tip = "Knocks out everyone in paintbrawl", Run = KillAll };
+        yield return new Command { Name = "Paint Brawl Kill All", Tip = "Knocks out everyone in paintbrawl", Run = KillAll };
     }
 
     private static string NotMaster() => Game.IsMaster ? null : "You are not master";

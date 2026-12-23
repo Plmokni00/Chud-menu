@@ -11,7 +11,11 @@ namespace Chud.Menu;
 /// <summary>Every row in the menu, which tab it lives on, and what is switched on.</summary>
 internal static class Catalog
 {
-    private static readonly string[] Names = { "Pinned", "Active", "Move", "Visual", "Fun", "Body", "Tag", "Master", "Room", "Safety", "Sounds", "Settings" };
+    private static readonly string[] Names =
+    {
+        "Pinned Mods", "Enabled Mods", "Movement Mods", "Visual Mods", "Fun Mods", "Rig Mods",
+        "Infection Mods", "Master Mods", "Room Mods", "Misc Mods", "Soundboard", "Settings"
+    };
     private const int PinnedTab = 0, ActiveTab = 1, SoundsTab = 10;
 
     private static readonly List<Item>[] Tabs = Names.Select(_ => new List<Item>()).ToArray();
@@ -32,14 +36,14 @@ internal static class Catalog
 
     public static void Build()
     {
-        Add("Move", Movement.Items());
-        Add("Visual", Visuals.Items());
-        Add("Fun", Fun.Items());
-        Add("Body", BodyMods.Items());
-        Add("Tag", TagMods.Items());
-        Add("Master", MasterMods.Items());
-        Add("Room", RoomMods.Items());
-        Add("Safety", Safety.Items());
+        Add("Movement Mods", Movement.Items());
+        Add("Visual Mods", Visuals.Items());
+        Add("Fun Mods", Fun.Items());
+        Add("Rig Mods", BodyMods.Items());
+        Add("Infection Mods", TagMods.Items());
+        Add("Master Mods", MasterMods.Items());
+        Add("Room Mods", RoomMods.Items());
+        Add("Misc Mods", Safety.Items());
         Add("Settings", Options.Items());
         RefreshSounds();
     }

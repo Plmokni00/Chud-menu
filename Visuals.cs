@@ -13,30 +13,23 @@ namespace Chud.Mods;
 
 internal static class Visuals
 {
-    public static readonly HashSet<string> TagLines = new();
-
     public static IEnumerable<Item> Items()
     {
         yield return new Tracers();
         yield return new Boxes();
         yield return new Skeletons();
         yield return new Chams();
-        yield return new NameTags();
-        yield return Line("Tag shows name", true);
-        yield return Line("Tag shows distance", true);
-        yield return Line("FPS name tags", false);
-        yield return Line("Platform name tags", false);
-        yield return Line("Cosmetic name tags", false);
-        yield return Line("ID name tags", false);
-        yield return new Toggle
-        {
-            Name = "ARS nametags", Tip = "Marks people on the ARS list, on Name tags",
-            Changed = show => { if (show) { TagLines.Add("ARS nametags"); AutoReport.Load(); } else TagLines.Remove("ARS nametags"); }
-        };
+        yield return new TagLine("Name Tags", "Names above heads", 6, (rig, _) => rig.Creator.NickName);
+        yield return new TagLine("Distance Name Tags", "How far away everyone is", 5, (_, distance) => Mathf.RoundToInt(distance) + " m");
+        yield return new TagLine("FPS Name Tags", "Everyone's FPS above their heads", 4, (rig, _) => TagLine.Fps(rig) + " fps");
+        yield return new TagLine("Platform Name Tags", "What everyone plays on", 3, (rig, _) => TagLine.Platform(rig));
+        yield return new TagLine("Cosmetic Name Tags", "Rare cosmetics above heads", 2, (rig, _) => string.Join(", ", RareCosmetics.Owned(rig)));
+        yield return new TagLine("ID Name Tags", "Player IDs above heads", 1, (rig, _) => rig.Creator.UserId);
+        yield return new TagLine("ARS Nametags", "Marks people who are on the ARS list", 0, (rig, _) => AutoReport.Has(rig.Creator.UserId) ? "ON ARS" : null, AutoReport.Load);
         yield return new ThirdPerson();
         yield return new Choice
         {
-            Name = "Time of day", Tip = "Only changes for you",
+            Name = "Time of Day", Tip = "Only changes for you",
             Options = new[] { "Real", "Night", "Dawn", "Morning", "Day", "Evening" }, Changed = SetTime
         };
         yield return new Choice
@@ -44,12 +37,6 @@ internal static class Visuals
             Name = "Weather", Tip = "Only changes for you", Options = new[] { "Real", "Clear", "Rain" }, Changed = SetWeather
         };
     }
-
-    private static Toggle Line(string name, bool on) => new()
-    {
-        Name = name, Tip = "Adds a line to Name tags", DefaultOn = on,
-        Changed = show => { if (show) TagLines.Add(name); else TagLines.Remove(name); }
-    };
 
     private static void SetTime(int index)
     {
@@ -121,7 +108,7 @@ internal sealed class Tracers : PerPlayer<LineRenderer>
 
 internal sealed class Boxes : PerPlayer<LineRenderer>
 {
-    public Boxes() { Name = "2D box ESP"; Tip = "A box around everyone, through walls"; }
+    public Boxes() { Name = "2D Box ESP"; Tip = "A box around everyone, through walls"; }
 
     protected override LineRenderer Make(VRRig rig)
     {
@@ -179,7 +166,7 @@ internal sealed class Chams : PerPlayer<Chams.Look>
         public Color Color;
     }
 
-    public Chams() { Name = "See through walls"; Tip = "Paints every gorilla on top of the map"; }
+    public Chams() { Name = "Chams"; Tip = "Paints every gorilla on top of the map"; }
 
     protected override Look Make(VRRig rig) => new();
 
@@ -211,11 +198,8 @@ internal sealed class Chams : PerPlayer<Chams.Look>
 
 internal sealed class NameTags : PerPlayer<TextMeshPro>
 {
-    private static readonly AccessTools.FieldRef<VRRig, int> Fps = AccessTools.FieldRefAccess<VRRig, int>("fps");
     private float next;
     private bool refresh;
-
-    public NameTags() { Name = "Name tags"; Tip = "Pick what they show with the rows below"; }
 
     public override void LateTick()
     {
@@ -249,27 +233,51 @@ internal sealed class NameTags : PerPlayer<TextMeshPro>
 
     protected override void Remove(VRRig rig, TextMeshPro label) => Draw.Remove(label);
 
-    private static string Text(VRRig rig, float distance)
-    {
-        var lines = new List<string>();
-        void Line(string which, Func<string> text)
-        {
-            if (!Visuals.TagLines.Contains(which)) return;
-            string made = text();
-            if (!string.IsNullOrEmpty(made)) lines.Add(made);
-        }
+    private static string Text(VRRig rig, float distance) =>
+        string.Join("\n", TagLine.Shown.Select(line => line.Text(rig, distance)).Where(text => !string.IsNullOrEmpty(text)));
+}
 
-        Line("ARS nametags", () => AutoReport.Has(rig.Creator.UserId) ? "ON ARS" : null);
-        Line("ID name tags", () => rig.Creator.UserId);
-        Line("Cosmetic name tags", () => string.Join(", ", RareCosmetics.Owned(rig)));
-        Line("Platform name tags", () => Platform(rig));
-        Line("FPS name tags", () => Fps(rig) + " fps");
-        Line("Tag shows distance", () => Mathf.RoundToInt(distance) + " m");
-        Line("Tag shows name", () => rig.Creator.NickName);
-        return string.Join("\n", lines);
+/// <summary>One line above everyone's head. Every line works by itself, and they stack on one label.</summary>
+internal sealed class TagLine : Mod
+{
+    /// <summary>The lines that are on, top one first.</summary>
+    public static readonly List<TagLine> Shown = new();
+
+    public static readonly AccessTools.FieldRef<VRRig, int> Fps = AccessTools.FieldRefAccess<VRRig, int>("fps");
+    private static readonly NameTags Labels = new();
+
+    public readonly Func<VRRig, float, string> Text;
+    private readonly int place;
+    private readonly Action begin;
+
+    public TagLine(string name, string tip, int place, Func<VRRig, float, string> text, Action begin = null)
+    {
+        Name = name;
+        Tip = tip;
+        Text = text;
+        this.place = place;
+        this.begin = begin;
     }
 
-    private static string Platform(VRRig rig)
+    public override void Enable()
+    {
+        begin?.Invoke();
+        Shown.Add(this);
+        Shown.Sort((a, b) => a.place.CompareTo(b.place));
+    }
+
+    public override void LateTick()
+    {
+        if (Shown[0] == this) Labels.LateTick();
+    }
+
+    public override void Disable()
+    {
+        Shown.Remove(this);
+        if (Shown.Count == 0) Labels.Disable();
+    }
+
+    public static string Platform(VRRig rig)
     {
         var properties = rig.Creator.GetPlayerRef()?.CustomProperties;
         return properties != null && properties.TryGetValue("platform", out object value) ? value?.ToString() : null;
@@ -301,7 +309,7 @@ internal sealed class ThirdPerson : Mod
     private Camera camera;
     private bool behind;
 
-    public ThirdPerson() { Name = "3rd person"; Tip = "Press X to switch between views"; Remembered = false; }
+    public ThirdPerson() { Name = "3rd Person"; Tip = "Press X to switch between views"; Remembered = false; }
 
     public override void Enable() => behind = true;
 
