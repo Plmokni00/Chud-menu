@@ -21,10 +21,10 @@ internal static class Movement
         yield return new StickFly();
         yield return new KeyboardFly();
         yield return Numbers("Fly speed", "For every kind of flying", 6, v => FlySpeed = v, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f, 10f, 11f, 12f, 13f, 14f, 15f, 16f, 17f, 18f, 19f, 20f, 35f, 60f);
-        yield return Numbers("WASD sense", "Mouse speed for Keyboard fly", 4, v => KeyboardFly.Sense = v, 0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.25f, 2.5f, 2.75f, 3f);
-        yield return Safety.Switch("No mouse lock", "Keyboard fly leaves your mouse free while you look around", false, on => KeyboardFly.FreeMouse = on);
+        yield return Numbers("WASD sense", "Mouse speed for WASD fly", 4, v => KeyboardFly.Sense = v, 0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.25f, 2.5f, 2.75f, 3f);
+        yield return Safety.Switch("No mouse lock", "WASD fly leaves your mouse free while you look around", false, on => KeyboardFly.FreeMouse = on);
         yield return new SpeedBoost();
-        yield return Numbers("Boost amount", "Normal is 6.5. High ones get you reported in public rooms.", 1, SpeedBoost.Select, SpeedBoost.Speeds);
+        yield return Numbers("Speed boost settings", "Normal is 6.5. High ones get you reported in public rooms.", 1, SpeedBoost.Select, SpeedBoost.Speeds);
         yield return new Choice
         {
             Name = "Gravity", Tip = "How hard you get pulled down",
@@ -40,7 +40,7 @@ internal static class Movement
         };
         yield return new Noclip();
         yield return new Pull();
-        yield return Numbers("Pull strength", "How far each Pull step goes", 3, v => Pull.Amount = v, 0.1f, 0.15f, 0.25f, 0.4f, 0.5f, 0.75f, 1f, 1.5f, 2f, 2.5f);
+        yield return Numbers("Pull power", "How far each Pull step goes", 3, v => Pull.Amount = v, 0.1f, 0.15f, 0.25f, 0.4f, 0.5f, 0.75f, 1f, 1.5f, 2f, 2.5f);
         yield return new WallWalk();
         yield return new Thrusters();
         yield return new Grapple();
@@ -48,7 +48,7 @@ internal static class Movement
         yield return new TeleportGun();
         yield return new Command { Name = "Set checkpoint", Tip = "Remembers where you are standing", Run = SaveCheckpoint };
         yield return new Command { Name = "Go to checkpoint", Tip = "Takes you back to it", Run = GoToCheckpoint };
-        yield return new Command { Name = "Go to stump", Tip = "Takes you to the tree house in Forest", Run = () => Game.TeleportTo(new Vector3(-66.871f, 12.086f, -82.637f)) };
+        yield return new Command { Name = "Teleport to stump", Tip = "Takes you to the tree house in Forest", Run = () => Game.TeleportTo(new Vector3(-66.871f, 12.086f, -82.637f)) };
     }
 
     /// <summary>A setting whose options are plain numbers.</summary>
@@ -100,7 +100,7 @@ internal sealed class Fly : Mod
 
 internal sealed class StickFly : Mod
 {
-    public StickFly() { Name = "Stick fly"; Tip = "Left stick moves, right stick goes up and down"; Group = "fly"; }
+    public StickFly() { Name = "Joystick fly"; Tip = "Left stick moves, right stick goes up and down"; Group = "fly"; }
 
     public override void Enable() => Gravity.Set(this, () => Vector3.zero);
 
@@ -125,7 +125,7 @@ internal sealed class KeyboardFly : Mod
     public static bool FreeMouse;
     private float yaw, pitch;
 
-    public KeyboardFly() { Name = "Keyboard fly"; Tip = "WASD, Space and Ctrl. Hold right mouse to look."; Group = "fly"; }
+    public KeyboardFly() { Name = "WASD fly"; Tip = "WASD, Space and Ctrl. Hold right mouse to look."; Group = "fly"; }
 
     public override void Enable() => Gravity.Set(this, () => Vector3.zero);
 
@@ -314,7 +314,7 @@ internal sealed class Pull : Mod
     public static float Amount = 0.4f;
     private bool leftTouched, rightTouched;
 
-    public Pull() { Name = "Pull"; Tip = "Hold grip while running for longer strides"; }
+    public Pull() { Name = "Pull mod"; Tip = "Hold grip while running for longer strides"; }
 
     public override void Tick()
     {
@@ -451,7 +451,7 @@ internal sealed class GroundSlam : Mod
 
 internal sealed class TeleportGun : Gun
 {
-    public TeleportGun() { Name = "Teleport gun"; Tip = "Grip to aim, trigger to go there"; Remembered = true; }
+    public TeleportGun() { Name = "TP gun"; Tip = "Grip to aim, trigger to go there"; Remembered = true; }
 
     protected override void Fire(VRRig rig)
     {

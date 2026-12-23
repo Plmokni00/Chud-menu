@@ -37,8 +37,8 @@ internal static class RoomMods
         yield return new Command { Name = "Mute everyone", Tip = "Only for you", Run = () => MuteAll(true) };
         yield return new Command { Name = "Unmute everyone", Tip = "Only for you", Run = () => MuteAll(false) };
         yield return Safety.Switch("Join and leave alerts", "Says who comes and goes", true, on => tellMoves = on);
-        yield return Safety.Switch("Rare cosmetic alerts", "Says when someone has a rare cosmetic", false, on => tellRares = on);
-        yield return Safety.Switch("Keep room between maps", "Walking to another map does not switch rooms", false, on => JoinTriggerHook.Off = on);
+        yield return Safety.Switch("Cosmetic notifier", "Says when someone has a rare cosmetic", false, on => tellRares = on);
+        yield return Safety.Switch("Disable network triggers", "Walking to another map does not switch rooms", false, on => JoinTriggerHook.Off = on);
     }
 
     private static string Status() => !Game.InRoom

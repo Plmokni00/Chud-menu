@@ -17,8 +17,8 @@ internal static class Cosmetics
     {
         yield return new UnlockCosmetics();
         yield return Safety.Switch("Unlock VIM/Subscription", "Only on your side. Stay out of VIM-only rooms with it on.", false, on => Subscribed = on);
-        yield return new MirrorCycle("SS tryon all cosmetics", "At the mirror: goes through every cosmetic one by one", true);
-        yield return new MirrorCycle("Remove all cosmetics", "At the mirror: takes off everything you wear", false);
+        yield return new MirrorCycle("SS tryon all cosmetics (Mirror)", "At the mirror: goes through every cosmetic one by one", true);
+        yield return new MirrorCycle("Remove all cosmetics (Mirror)", "At the mirror: takes off everything you wear", false);
     }
 
     /// <summary>Puts a cosmetic on the list your own game keeps of what you own.</summary>

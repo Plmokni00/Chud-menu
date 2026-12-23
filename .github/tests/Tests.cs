@@ -23,8 +23,8 @@ MenuView Move() => new()
     Tabs = tabs, Tab = 2, Page = 0, Pages = 4, Status = "90 fps   0:42:17", CanLeave = true, Tip = "Every push throws you further",
     Rows =
     {
-        Switch("Fly", true, true), Switch("Stick fly", false), Switch("Keyboard fly", false), Choice("Fly speed", "12"),
-        Switch("Speed boost", true), Choice("Boost amount", "1.25"), new RowView { Id = "stump", Label = "Go to stump", Kind = RowKind.Command, CanPin = true }
+        Switch("Fly", true, true), Switch("Joystick fly", false), Switch("WASD fly", false), Choice("Fly speed", "12"),
+        Switch("Speed boost", true), Choice("Speed boost settings", "1.25"), new RowView { Id = "stump", Label = "Teleport to stump", Kind = RowKind.Command, CanPin = true }
     }
 };
 

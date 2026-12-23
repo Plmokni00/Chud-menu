@@ -27,8 +27,8 @@ internal static class BodyMods
         };
         yield return new Pose("Spinning torso", "Your body spins while your head and hands stay put", rig =>
             Turn(rig, Quaternion.AngleAxis(Time.time * 360f % 360f, Vector3.up) * Quaternion.Euler(-90f, 0f, 0f)));
-        yield return new Pose("Fake full body", "Your body leans along with your head", rig => Turn(rig, Game.Head.rotation));
-        yield return new Pose("Upside down", "Stand on your head", rig =>
+        yield return new Pose("Fake FBT", "Your body leans along with your head", rig => Turn(rig, Game.Head.rotation));
+        yield return new Pose("Dinnerbone", "Stand on your head", rig =>
         {
             rig.transform.rotation = GTPlayerTransform.BodyRotation * Quaternion.Euler(0f, 0f, 180f);
             rig.transform.position += rig.transform.up * 0.25f * rig.scaleFactor;
@@ -127,7 +127,7 @@ internal sealed class Freeze : Mod
 
 internal sealed class Invisible : Mod
 {
-    public Invisible() { Name = "Invisible monke"; Tip = "Press A to vanish and again to come back"; Group = "body"; Remembered = false; }
+    public Invisible() { Name = "Invis monke"; Tip = "Press A to vanish and again to come back"; Group = "body"; Remembered = false; }
 
     public override void Tick()
     {
@@ -159,7 +159,7 @@ internal sealed class CarryBody : Mod
 
 internal sealed class CopyGun : Gun
 {
-    public CopyGun() { Name = "Copy gun"; Tip = "Shoot someone to move exactly like them. Let go of grip to stop."; Locks = true; }
+    public CopyGun() { Name = "Copy movement gun"; Tip = "Shoot someone to move exactly like them. Let go of grip to stop."; Locks = true; }
 
     protected override void Fire(VRRig rig)
     {
@@ -195,7 +195,7 @@ internal sealed class OrbitGun : Gun
 
 internal sealed class StareGun : Gun
 {
-    public StareGun() { Name = "Stare gun"; Tip = "Shoot someone to stare them down. Let go of grip to stop."; Locks = true; }
+    public StareGun() { Name = "Look at gun"; Tip = "Shoot someone to stare them down. Let go of grip to stop."; Locks = true; }
 
     public override void RigTick(VRRig rig)
     {

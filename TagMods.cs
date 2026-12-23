@@ -17,7 +17,7 @@ internal static class TagMods
         yield return new TagGun();
         yield return new TagEveryone();
         yield return new TagAura();
-        yield return Movement.Numbers("Aura range", "In metres. 5 and up can get you reported.", 4, v => AuraRange = v, 0.5f, 1f, 1.5f, 2f, 2.5f, 3f, 4f, 5f, 6f);
+        yield return Movement.Numbers("Tag aura range", "In metres. 5 and up can get you reported.", 4, v => AuraRange = v, 0.5f, 1f, 1.5f, 2f, 2.5f, 3f, 4f, 5f, 6f);
         yield return new AuraRing();
         yield return new TagAlarm();
         yield return new NoFreeze();
@@ -92,7 +92,7 @@ internal sealed class TagEveryone : Mod
 
     public TagEveryone()
     {
-        Name = "Tag everyone";
+        Name = "Tag all";
         Tip = "While you are tagged, goes round the room one by one";
         Remembered = false;
         Blocked = () => TagMods.WhyNot() ?? (Game.IsTagged(Game.Me) ? null : "You have to be tagged yourself");
@@ -143,7 +143,7 @@ internal sealed class AuraRing : Mod
     private const int Points = 49;
     private LineRenderer ring;
 
-    public AuraRing() { Name = "Show aura range"; Tip = "Draws a ring as wide as Tag aura reaches"; }
+    public AuraRing() { Name = "Tag aura visual"; Tip = "Draws a ring as wide as Tag aura reaches"; }
 
     public override void LateTick()
     {

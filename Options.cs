@@ -17,7 +17,7 @@ internal static class Options
     {
         yield return new Choice
         {
-            Name = "Theme", Tip = "Changes the colors of the menu", Options = Array.ConvertAll(Theme.All, t => t.Name),
+            Name = "Menu colors", Tip = "Changes the colors of the menu", Options = Array.ConvertAll(Theme.All, t => t.Name),
             Changed = i => Theme.Current = Theme.All[i]
         };
         yield return new Choice
@@ -38,11 +38,11 @@ internal static class Options
         yield return Switch("PC guns", "Right mouse aims guns and left mouse fires, without a headset", on => Controls.MouseGuns = on);
         yield return new MouseButtons();
         yield return Movement.Numbers("Menu size", "1 is normal", 2, v => MenuHost.Size = v, 0.8f, 0.9f, 1f, 1.15f, 1.3f);
-        yield return Switch("Animations", "Opening, and things that slide", on => MenuHost.Animate = on);
+        yield return Switch("Menu animations", "Opening, and things that slide", on => MenuHost.Animate = on);
         yield return Switch("Haptics", "A small buzz when you press", on => MenuHost.Haptics = on);
-        yield return new Choice { Name = "Click sound", Tip = "What pressing sounds like", Options = Clicks.Names, Changed = Clicks.Select };
+        yield return new Choice { Name = "Button click sound", Tip = "What pressing sounds like", Options = Clicks.Names, Changed = Clicks.Select };
         yield return Movement.Numbers("Click volume", "1 is loudest", 2, v => Clicks.Volume = v, 0.1f, 0.25f, 0.5f, 1f);
-        yield return Switch("Notifications", "The messages at the lower left", on => { Toasts.Enabled = on; if (!on) Toasts.Clear(); });
+        yield return Switch("Toggle notifications", "The messages at the lower left", on => { Toasts.Enabled = on; if (!on) Toasts.Clear(); });
         yield return Movement.Numbers("Notification time", "Seconds each one stays", 4, v => Toasts.Seconds = v, 1f, 1.5f, 2f, 2.5f, 3f, 4f, 5f, 6f, 8f, 10f);
         yield return new Command { Name = "Clear notifications", Tip = "Removes the ones on screen", Run = Toasts.Clear };
         yield return Switch("Show FPS", "At the top of the menu", on => Catalog.ShowFps = on);
@@ -53,7 +53,7 @@ internal static class Options
         yield return new Command { Name = "Save preset", Tip = "Keeps your mods, settings and pins in this slot", Run = SavePreset };
         yield return new Command { Name = "Load preset", Tip = "Brings this slot back", Run = LoadPreset };
         yield return new Command { Name = "Reset everything", Tip = "Back to how it was on day one. Presets are kept.", Run = Reset };
-        yield return new Command { Name = "Join the Discord", Tip = "Opens in your browser", Run = () => Application.OpenURL("https://discord.gg/3kzkDTFbH7") };
+        yield return new Command { Name = "Join Discord", Tip = "Opens in your browser", Run = () => Application.OpenURL("https://discord.gg/3kzkDTFbH7") };
         yield return new Command { Name = "Jolyne/Sayori", Tip = "The owner. Opens their GitHub.", Run = () => Application.OpenURL("https://github.com/Plmokni00") };
         yield return new Info { Name = "Credit ARS", Text = () => "ARS system by Industry" };
         yield return new Info { Name = "Credit AI", Text = () => "Made with Claude" };

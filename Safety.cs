@@ -190,7 +190,7 @@ internal sealed class HideBlocks : Mod
     private readonly List<GameObject> hidden = new();
     private float next;
 
-    public HideBlocks() { Name = "Hide block builds"; Tip = "For builds that lag or crash your game"; }
+    public HideBlocks() { Name = "Anti block crash"; Tip = "For builds that lag or crash your game"; }
 
     public override void Tick()
     {

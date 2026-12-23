@@ -24,14 +24,14 @@ internal static class Visuals
         yield return new NameTags();
         yield return Line("Tag shows name", true);
         yield return Line("Tag shows distance", true);
-        yield return Line("Tag shows FPS", false);
-        yield return Line("Tag shows platform", false);
-        yield return Line("Tag shows cosmetics", false);
-        yield return Line("Tag shows ID", false);
+        yield return Line("FPS name tags", false);
+        yield return Line("Platform name tags", false);
+        yield return Line("Cosmetic name tags", false);
+        yield return Line("ID name tags", false);
         yield return new Toggle
         {
-            Name = "Tag shows ARS", Tip = "Marks people who are on the ARS list",
-            Changed = show => { if (show) { TagLines.Add("Tag shows ARS"); AutoReport.Load(); } else TagLines.Remove("Tag shows ARS"); }
+            Name = "ARS nametags", Tip = "Marks people on the ARS list, on Name tags",
+            Changed = show => { if (show) { TagLines.Add("ARS nametags"); AutoReport.Load(); } else TagLines.Remove("ARS nametags"); }
         };
         yield return new ThirdPerson();
         yield return new Choice
@@ -47,7 +47,7 @@ internal static class Visuals
 
     private static Toggle Line(string name, bool on) => new()
     {
-        Name = name, Tip = "A line on Name tags", DefaultOn = on,
+        Name = name, Tip = "Adds a line to Name tags", DefaultOn = on,
         Changed = show => { if (show) TagLines.Add(name); else TagLines.Remove(name); }
     };
 
@@ -121,7 +121,7 @@ internal sealed class Tracers : PerPlayer<LineRenderer>
 
 internal sealed class Boxes : PerPlayer<LineRenderer>
 {
-    public Boxes() { Name = "Boxes"; Tip = "A box around everyone, through walls"; }
+    public Boxes() { Name = "2D box ESP"; Tip = "A box around everyone, through walls"; }
 
     protected override LineRenderer Make(VRRig rig)
     {
@@ -147,7 +147,7 @@ internal sealed class Boxes : PerPlayer<LineRenderer>
 
 internal sealed class Skeletons : PerPlayer<LineRenderer>
 {
-    public Skeletons() { Name = "Skeletons"; Tip = "Everyone's bones, through walls"; }
+    public Skeletons() { Name = "Skeleton ESP"; Tip = "Everyone's bones, through walls"; }
 
     // One line drawn hand to hand by way of the head.
     protected override LineRenderer Make(VRRig rig) => Draw.Line("Chud skeleton", 0.02f, true, 10);
@@ -259,11 +259,11 @@ internal sealed class NameTags : PerPlayer<TextMeshPro>
             if (!string.IsNullOrEmpty(made)) lines.Add(made);
         }
 
-        Line("Tag shows ARS", () => AutoReport.Has(rig.Creator.UserId) ? "ON ARS" : null);
-        Line("Tag shows ID", () => rig.Creator.UserId);
-        Line("Tag shows cosmetics", () => string.Join(", ", RareCosmetics.Owned(rig)));
-        Line("Tag shows platform", () => Platform(rig));
-        Line("Tag shows FPS", () => Fps(rig) + " fps");
+        Line("ARS nametags", () => AutoReport.Has(rig.Creator.UserId) ? "ON ARS" : null);
+        Line("ID name tags", () => rig.Creator.UserId);
+        Line("Cosmetic name tags", () => string.Join(", ", RareCosmetics.Owned(rig)));
+        Line("Platform name tags", () => Platform(rig));
+        Line("FPS name tags", () => Fps(rig) + " fps");
         Line("Tag shows distance", () => Mathf.RoundToInt(distance) + " m");
         Line("Tag shows name", () => rig.Creator.NickName);
         return string.Join("\n", lines);
@@ -301,7 +301,7 @@ internal sealed class ThirdPerson : Mod
     private Camera camera;
     private bool behind;
 
-    public ThirdPerson() { Name = "Third person"; Tip = "Press X to switch between views"; Remembered = false; }
+    public ThirdPerson() { Name = "3rd person"; Tip = "Press X to switch between views"; Remembered = false; }
 
     public override void Enable() => behind = true;
 
