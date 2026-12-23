@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>Chud Menu</AssemblyName>
+    <RootNamespace>Chud</RootNamespace>
+    <Version>1.0.0</Version>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Gorilla Tag</GameDir>
+    <GameLibs>$(GameDir)\Gorilla Tag_Data\Managed</GameLibs>
+    <HasGame Condition="Exists('$(GameLibs)') And Exists('$(GameDir)\BepInEx\core')">true</HasGame>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+  </ItemGroup>
+
+  <!-- On a computer with the game: build against the game itself. -->
+  <ItemGroup Condition="'$(HasGame)' == 'true'">
+    <Reference Include="$(GameDir)\BepInEx\core\BepInEx.dll;$(GameDir)\BepInEx\core\0Harmony.dll" Private="false" />
+    <Reference Include="$(GameLibs)\Assembly-CSharp.dll;$(GameLibs)\UnityEngine*.dll;$(GameLibs)\PlayFab.dll" Private="false" />
+    <Reference Include="$(GameLibs)\Unity.TextMeshPro.dll;$(GameLibs)\Unity.InputSystem.dll;$(GameLibs)\Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="$(GameLibs)\Photon3Unity3D.dll;$(GameLibs)\PhotonRealtime.dll;$(GameLibs)\PhotonUnityNetworking.dll" Private="false" />
+    <Reference Include="$(GameLibs)\PhotonVoice.dll;$(GameLibs)\PhotonVoice.API.dll;$(GameLibs)\Fusion.Runtime.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="CopyToPlugins" AfterTargets="Build" Condition="'$(HasGame)' == 'true'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GameDir)\BepInEx\plugins" />
+  </Target>
+
+  <!-- Anywhere else, GitHub included: build against the declarations in .github/stubs. -->
+  <ItemGroup Condition="'$(HasGame)' != 'true'">
+    <PackageReference Include="BepInEx.Core" Version="5.4.21" ExcludeAssets="runtime" />
+    <PackageReference Include="UnityEngine.Modules" Version="6000.2.9" ExcludeAssets="runtime" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" ExcludeAssets="runtime" />
+    <ProjectReference Include=".github/stubs/*/*.csproj" Private="false" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+<Project>
+  <!-- Stand-ins for the game's own files, which are not ours to put online. Not part of the finished DLL. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <NoWarn>$(NoWarn);CS0108;CS0109;CS0114;CS0436;CS0649;CS0067</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="UnityEngine.Modules" Version="6000.2.9" />
+  </ItemGroup>
+</Project>

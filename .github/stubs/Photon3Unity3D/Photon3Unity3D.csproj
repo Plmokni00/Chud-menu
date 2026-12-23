@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyVersion>4.1.8.15</AssemblyVersion>
+  </PropertyGroup>
+</Project>

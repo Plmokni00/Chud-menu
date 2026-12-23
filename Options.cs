@@ -1,0 +1,73 @@
+using System;
+using System.Collections.Generic;
+using Chud.Core;
+using Chud.Menu;
+using Chud.UI;
+using UnityEngine;
+
+namespace Chud.Mods;
+
+/// <summary>The settings tab.</summary>
+internal static class Options
+{
+    private static int preset;
+
+    public static IEnumerable<Item> Items()
+    {
+        yield return new Choice
+        {
+            Name = "Theme", Tip = "Changes the colors of the menu", Options = Array.ConvertAll(Theme.All, t => t.Name),
+            Changed = i => Theme.Current = Theme.All[i]
+        };
+        yield return new Choice
+        {
+            Name = "Menu hand", Tip = "The other hand aims. On Right, B means Y and A means X.", Options = new[] { "Left", "Right" },
+            Changed = i => Controls.MenuOnRight = i == 1
+        };
+        yield return new Choice
+        {
+            Name = "Open menu by", Tip = "Hold the button, or press it once to open and once to close", Options = new[] { "Holding", "Pressing" },
+            Changed = i => MenuHost.HoldToOpen = i == 0
+        };
+        yield return Movement.Numbers("Menu size", "1 is normal", 2, v => MenuHost.Size = v, 0.8f, 0.9f, 1f, 1.15f, 1.3f);
+        yield return Switch("Animations", "Opening, and things that slide", on => MenuHost.Animate = on);
+        yield return Switch("Haptics", "A small buzz when you press", on => MenuHost.Haptics = on);
+        yield return new Choice { Name = "Click sound", Tip = "What pressing sounds like", Options = Clicks.Names, Changed = Clicks.Select };
+        yield return Movement.Numbers("Click volume", "1 is loudest", 2, v => Clicks.Volume = v, 0.1f, 0.25f, 0.5f, 1f);
+        yield return Switch("Notifications", "The messages at the lower left", on => { Toasts.Enabled = on; if (!on) Toasts.Clear(); });
+        yield return Movement.Numbers("Notification time", "Seconds each one stays", 3, v => Toasts.Seconds = v, 1f, 1.5f, 2f, 3f, 4f, 5f, 6f, 8f, 10f);
+        yield return new Command { Name = "Clear notifications", Tip = "Removes the ones on screen", Run = Toasts.Clear };
+        yield return Switch("Show FPS", "At the top of the menu", on => Catalog.ShowFps = on);
+        yield return Switch("Show session time", "How long you have been playing, at the top of the menu", on => Catalog.ShowTime = on);
+        yield return Switch("Custom boards", "Chud Menu text on the stump boards", Boards.Set);
+        yield return new Command { Name = "Turn everything off", Tip = "Switches off every mod, keeps your settings", Run = Catalog.AllOff };
+        yield return new Choice { Name = "Preset", Tip = "Pick a slot, then save or load it", Options = new[] { "1", "2", "3" }, Changed = i => preset = i };
+        yield return new Command { Name = "Save preset", Tip = "Keeps your mods, settings and pins in this slot", Run = SavePreset };
+        yield return new Command { Name = "Load preset", Tip = "Brings this slot back", Run = LoadPreset };
+        yield return new Command { Name = "Reset everything", Tip = "Back to how it was on day one. Presets are kept.", Run = Reset };
+        yield return new Command { Name = "Join the Discord", Tip = "Opens in your browser", Run = () => Application.OpenURL("https://discord.gg/3kzkDTFbH7") };
+        yield return new Command { Name = "Jolyne/Sayori", Tip = "The owner. Opens their GitHub.", Run = () => Application.OpenURL("https://github.com/Plmokni00") };
+        yield return new Info { Name = "Credit ARS", Text = () => "ARS system by Industry" };
+        yield return new Info { Name = "Credit AI", Text = () => "AI: Muse Spark 1.3 Free, Space Bunny Free" };
+        yield return new Info { Name = "About", Text = () => "Chud Menu " + Plugin.Version };
+    }
+
+    private static Toggle Switch(string name, string tip, Action<bool> changed) =>
+        new() { Name = name, Tip = tip, DefaultOn = true, Changed = changed };
+
+    private static void SavePreset() =>
+        Toasts.Show(Config.SavePreset(preset) ? "Saved preset " + (preset + 1) : "Couldn't save the preset");
+
+    private static void LoadPreset()
+    {
+        int slot = preset;
+        bool loaded = Config.LoadPreset(slot);
+        Toasts.Show(loaded ? "Loaded preset " + (slot + 1) : "Preset " + (slot + 1) + " is empty");
+    }
+
+    private static void Reset()
+    {
+        Config.Reset();
+        Toasts.Show("Everything is reset");
+    }
+}
