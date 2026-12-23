@@ -19,16 +19,11 @@ internal sealed class Mic : IProcessor<float>, IProcessor<short>
         public double At;
     }
 
-    private const int CrunchRate = 5000;
-
-    public static volatile bool Crunch;
-
     private static volatile Sound sound;
     private static LocalVoice tapped;
 
     private readonly int rate, channels;
     private float last;
-    private int hold;
 
     private Mic(int rate, int channels)
     {
@@ -95,9 +90,6 @@ internal sealed class Mic : IProcessor<float>, IProcessor<short>
             value = playing.At < playing.Data.Length ? playing.Data[(int)playing.At] : 0f;
             playing.At += (double)playing.Rate / rate;
         }
-
-        if (Crunch && --hold > 0) return last;
-        hold = rate / CrunchRate;
         return last = value;
     }
 

@@ -35,7 +35,6 @@ internal static class Fun
         yield return new FpsSpoof();
         yield return Movement.Numbers("FPS Spoofer Settings", "What FPS Spoofer shows", 3, v => FpsSpoof.Value = (int)v, 0f, 20f, 45f, 60f, 67f, 72f, 80f, 85f, 120f, 200f, 225f);
         yield return Safety.Switch("Random FPS", "FPS Spoofer picks a new number every 3 seconds", false, on => FpsSpoof.Random = on);
-        yield return new CrunchyMic();
         yield return new Command { Name = "lowercase name", Tip = "Only Chud Menu users see it. The game shows everyone capitals.", Run = () => Rename(n => n.ToLowerInvariant()) };
         yield return new Command
         {
@@ -329,17 +328,6 @@ internal sealed class FpsSpoof : Mod
             if (active) __result = (__result & ~(0xFFFFL << 16)) | ((long)shown << 16);
         }
     }
-}
-
-internal sealed class CrunchyMic : Mod
-{
-    public CrunchyMic() { Name = "Bitcrunch Mic"; Tip = "Makes you sound like a drive-through"; }
-
-    public override void Enable() => Mic.Crunch = true;
-
-    public override void Tick() => Mic.Attach();
-
-    public override void Disable() => Mic.Crunch = false;
 }
 
 internal sealed class IdGun : Gun
