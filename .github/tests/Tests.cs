@@ -28,38 +28,52 @@ MenuView Move() => new()
     }
 };
 
+MenuView Home() => new()
+{
+    Tabs = tabs, Pages = 2, Status = "90 fps   0:42:17", Rows = tabs.Take(7).Select((t, i) => new RowView { Label = t, Kind = RowKind.Command, Go = "tab:" + i }).ToList()
+};
+string[] presses = { "row:Fly", "pin:Fly", "prev:Fly speed", "next:Fly speed", "row:stump", "leave", "page:-1", "page:1" };
+
+foreach (Style style in Enum.GetValues<Style>())
+{
+    Layout.Style = style;
+    Verify(new Layout(Move()), style, style == Style.New ? presses.Append("tab:0").Append("tab:11") : presses);
+    if (style != Style.New) Verify(new Layout(Home()), style, new[] { "tab:0", "tab:6" });
+}
+
+void Verify(Layout made, Style style, System.Collections.Generic.IEnumerable<string> needed)
+{
+    foreach (Element e in made.Elements)
+        Check(e.X >= 0 && e.Y >= 0 && e.X + e.W <= made.Width + 0.01f && e.Y + e.H <= made.Height + 0.01f && e.W > 0 && e.H > 0, style + " keeps this inside: " + (e.Text ?? e.Color.ToString()));
+
+    for (int a = 0; a < made.Targets.Count; a++)
+        for (int b = a + 1; b < made.Targets.Count; b++)
+        {
+            Target p = made.Targets[a], q = made.Targets[b];
+            bool apart = p.X + p.W <= q.X + 0.01f || q.X + q.W <= p.X + 0.01f || p.Y + p.H <= q.Y + 0.01f || q.Y + q.H <= p.Y + 0.01f;
+            Check(apart, style + ": " + p.Id + " and " + q.Id + " overlap");
+        }
+
+    Element name = made.Elements.Single(e => e.Text == "Chud Menu");
+    // Bold letters are at most about 0.62 of their size wide on average.
+    Check(name.Text.Length * name.Size * 0.62f <= name.W, style + ": the name fits");
+    foreach (string id in needed) Check(made.Targets.Any(t => t.Id == id), style + ": can press " + id);
+}
+
+Layout.Style = Style.New;
 var layout = new Layout(Move());
-
-foreach (Element e in layout.Elements)
-    Check(e.X >= 0 && e.Y >= 0 && e.X + e.W <= Layout.Width + 0.01f && e.Y + e.H <= Layout.Height + 0.01f && e.W > 0 && e.H > 0, "inside the panel: " + (e.Text ?? e.Color.ToString()));
-
-for (int a = 0; a < layout.Targets.Count; a++)
-    for (int b = a + 1; b < layout.Targets.Count; b++)
-    {
-        Target p = layout.Targets[a], q = layout.Targets[b];
-        bool apart = p.X + p.W <= q.X + 0.01f || q.X + q.W <= p.X + 0.01f || p.Y + p.H <= q.Y + 0.01f || q.Y + q.H <= p.Y + 0.01f;
-        Check(apart, p.Id + " and " + q.Id + " overlap");
-    }
-
-Element name = layout.Elements.Single(e => e.Text == "Chud Menu");
-// Bold letters are at most about 0.62 of their size wide on average.
-Check(name.Text.Length * name.Size * 0.62f <= name.W, "the name fits");
-
-foreach (string id in new[] { "tab:0", "tab:11", "row:Fly", "pin:Fly", "prev:Fly speed", "next:Fly speed", "row:stump", "leave", "page:-1", "page:1" })
-    Check(layout.Targets.Any(t => t.Id == id), "can press " + id);
-
 Target fly = layout.Targets.First(t => t.Id == "row:Fly");
 float x = fly.X + fly.W / 2, y = fly.Y + fly.H / 2;
 var finger = new Fingertip();
-Check(finger.Update(layout.Targets, x, y, 0) == null, "a finger already inside when the menu opens presses nothing");
-Check(finger.Update(layout.Targets, x, y, 20) == null, "backing off presses nothing");
-Check(finger.Update(layout.Targets, x, y, 2) == "row:Fly", "coming in presses");
-Check(finger.Update(layout.Targets, x, y, 1) == null, "staying in does not press again");
-Check(finger.Update(layout.Targets, x, y, 10) == null && finger.Update(layout.Targets, x, y, 2) == null, "a shaky finger does not press twice");
-finger.Update(layout.Targets, x, y, 20);
-Check(finger.Update(layout.Targets, x, y, 2) == "row:Fly", "backing off and coming in presses again");
-finger.Update(layout.Targets, -20, y, 0);
-Check(finger.Update(layout.Targets, x, y, 0) == null, "sliding in from the side presses nothing");
+Check(finger.Update(layout, x, y, 0) == null, "a finger already inside when the menu opens presses nothing");
+Check(finger.Update(layout, x, y, 20) == null, "backing off presses nothing");
+Check(finger.Update(layout, x, y, 2) == "row:Fly", "coming in presses");
+Check(finger.Update(layout, x, y, 1) == null, "staying in does not press again");
+Check(finger.Update(layout, x, y, 10) == null && finger.Update(layout, x, y, 2) == null, "a shaky finger does not press twice");
+finger.Update(layout, x, y, 20);
+Check(finger.Update(layout, x, y, 2) == "row:Fly", "backing off and coming in presses again");
+finger.Update(layout, -20, y, 0);
+Check(finger.Update(layout, x, y, 0) == null, "sliding in from the side presses nothing");
 
 double Light(Rgb c)
 {
@@ -80,12 +94,20 @@ Console.WriteLine("All good");
 
 if (args.Length > 0)
 {
-    var html = new StringBuilder("<body style='margin:20px;background:#6d8a72;display:grid;grid-template-columns:repeat(4,310px);gap:20px'>");
+    var html = new StringBuilder("<body style='margin:20px;background:#6d8a72;display:flex;flex-wrap:wrap;gap:20px;width:1340px'>");
     string N(float v) => v.ToString(CultureInfo.InvariantCulture);
-    foreach (Theme t in Theme.All)
+    foreach (Style style in Enum.GetValues<Style>())
     {
-        html.Append("<svg width='310' height='350' font-family='Bahnschrift,\"Segoe UI\",Arial'>");
-        foreach (Element e in layout.Elements.OrderBy(e => e.Layer))
+        Layout.Style = style;
+        foreach (Theme t in Theme.All) Picture(new Layout(Move()), t);
+        if (style != Style.New) Picture(new Layout(Home()), Theme.All[0]);
+    }
+    File.WriteAllText(args[0], html.ToString());
+
+    void Picture(Layout made, Theme t)
+    {
+        html.Append($"<svg class='{Layout.Style}' width='{N(made.Width)}' height='{N(made.Height)}' font-family='Bahnschrift,\"Segoe UI\",Arial'>");
+        foreach (Element e in made.Elements.OrderBy(e => e.Layer))
         {
             string color = "#" + t[e.Color].Hex.ToString("X6");
             if (e.Text == null) html.Append($"<rect x='{N(e.X)}' y='{N(e.Y)}' width='{N(e.W)}' height='{N(e.H)}' rx='{N(e.Radius)}' fill='{color}'/>");
@@ -98,5 +120,4 @@ if (args.Length > 0)
         }
         html.Append("</svg>");
     }
-    File.WriteAllText(args[0], html.ToString());
 }

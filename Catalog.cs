@@ -22,9 +22,13 @@ internal static class Catalog
     public static readonly HashSet<string> Pins = new();
 
     private static int tab = 2, page;
+    private static bool home = true;
+
+    /// <summary>The older layouts have a page that leads to the tabs, because they have no room for them.</summary>
+    private static bool HasHome => Layout.Style != Style.New;
 
     /// <summary>True while the open tab shows values that change by themselves.</summary>
-    public static bool IsLive => Tabs[tab].Any(i => i is Info);
+    public static bool IsLive => !(HasHome && home) && Tabs[tab].Any(i => i is Info);
 
     public static void Build()
     {
@@ -140,10 +144,11 @@ internal static class Catalog
 
     public static MenuView View()
     {
-        List<Item> items = Shown();
+        List<RowView> rows = Rows();
         const int size = Layout.RowsPerPage;
-        int pages = Mathf.Max(1, (items.Count + size - 1) / size);
+        int pages = Pages(rows.Count);
         page = Mathf.Clamp(page, 0, pages - 1);
+        bool empty = rows.All(r => r.Go != null) && !(HasHome && home);
         return new MenuView
         {
             Tabs = Names,
@@ -152,9 +157,19 @@ internal static class Catalog
             Pages = pages,
             Status = StatusLine(),
             CanLeave = Game.InRoom,
-            Tip = items.Count > 0 ? tip : tab == PinnedTab ? "Press the dot left of any mod to keep it here." : "Nothing is on.",
-            Rows = items.Skip(page * size).Take(size).Select(Row).ToList()
+            Tip = !empty ? tip : tab == PinnedTab ? "Press the dot left of any mod to keep it here." : "Nothing is on.",
+            Rows = rows.Skip(page * size).Take(size).ToList()
         };
+    }
+
+    private static int Pages(int rows) => Mathf.Max(1, (rows + Layout.RowsPerPage - 1) / Layout.RowsPerPage);
+
+    private static List<RowView> Rows()
+    {
+        if (HasHome && home) return Names.Select((name, i) => new RowView { Label = name, Kind = RowKind.Command, Go = "tab:" + i }).ToList();
+        List<RowView> rows = Shown().Select(Row).ToList();
+        if (HasHome) rows.Insert(0, new RowView { Label = "Exit " + Names[tab], Kind = RowKind.Command, Go = "home" });
+        return rows;
     }
 
     private static RowView Row(Item item) => new()
@@ -181,13 +196,18 @@ internal static class Catalog
         {
             case "tab":
                 tab = int.Parse(arg);
+                home = false;
                 page = 0;
                 tip = "";
                 if (tab == SoundsTab) RefreshSounds();
                 return;
+            case "home":
+                home = true;
+                page = 0;
+                tip = "";
+                return;
             case "page":
-                const int size = Layout.RowsPerPage;
-                int pages = Mathf.Max(1, (Shown().Count + size - 1) / size);
+                int pages = Pages(Rows().Count);
                 page = (page + int.Parse(arg) + pages) % pages;
                 return;
             case "leave":

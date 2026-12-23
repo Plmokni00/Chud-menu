@@ -117,7 +117,7 @@ internal static class MenuHost
         tip.transform.position = hand.TransformPoint(new Vector3(0f, -0.1f, 0f));
         tip.transform.localScale = Vector3.one * 0.012f * Game.Scale;
         Vector3 at = root.transform.InverseTransformPoint(tip.transform.position);
-        return Finger.Update(layout.Targets, at.x + Layout.Width / 2f, Layout.Height / 2f - at.y, -at.z);
+        return Finger.Update(layout, at.x + layout.Width / 2f, layout.Height / 2f - at.y, -at.z);
     }
 
     private static string MousePress()
@@ -127,7 +127,7 @@ internal static class MenuHost
         Ray ray = Controls.FlatCamera.ScreenPointToRay(mouse.position.ReadValue());
         if (!new Plane(-root.transform.forward, root.transform.position).Raycast(ray, out float distance)) return null;
         Vector3 at = root.transform.InverseTransformPoint(ray.GetPoint(distance));
-        return Fingertip.Find(layout.Targets, at.x + Layout.Width / 2f, Layout.Height / 2f - at.y);
+        return Fingertip.Find(layout.Targets, at.x + layout.Width / 2f, layout.Height / 2f - at.y);
     }
 
     private static void Build()
@@ -144,12 +144,9 @@ internal static class MenuHost
         layout = new Layout(view);
         Theme theme = Theme.Current;
 
-        // Same slab turned round, so the panel is not invisible from behind.
-        Draw.Box(face, new Vector3(0f, 0f, 1f), Layout.Width, Layout.Height, 14f, theme.Rail).transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-
         foreach (Element e in layout.Elements)
         {
-            var center = new Vector3(e.X + e.W / 2f - Layout.Width / 2f, Layout.Height / 2f - e.Y - e.H / 2f, -0.8f * e.Layer);
+            var center = new Vector3(e.X + e.W / 2f - layout.Width / 2f, layout.Height / 2f - e.Y - e.H / 2f, -0.8f * e.Layer);
             if (e.Text != null)
             {
                 TextAlignmentOptions align = e.Align == Align.Left ? TextAlignmentOptions.MidlineLeft
@@ -160,6 +157,8 @@ internal static class MenuHost
             }
 
             GameObject box = Draw.Box(face, center, e.W, e.H, e.Radius, theme[e.Color]);
+            // The same box turned round, so the menu is not invisible from behind.
+            if (e.Layer == 0) Draw.Box(face, center + Vector3.forward, e.W, e.H, e.Radius, theme.Rail).transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             if (e.Motion == null) continue;
             if (Animate && Rest.TryGetValue(e.Motion, out Vector3 from) && from != center)
             {

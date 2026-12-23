@@ -10,7 +10,7 @@ internal static class Draw
     private static readonly Dictionary<(float, float, float), Mesh> Boxes = new();
     private static readonly Dictionary<int, Material> Flats = new();
     private static Shader flat, seeThrough;
-    private static TMP_FontAsset font;
+    private static TMP_FontAsset newFont, oldFont;
 
     public static Color ToColor(this Rgb c, float alpha = 1f) =>
         new(((c.Hex >> 16) & 255) / 255f, ((c.Hex >> 8) & 255) / 255f, (c.Hex & 255) / 255f, alpha);
@@ -30,25 +30,26 @@ internal static class Draw
         return null;
     }
 
-    /// <summary>A crisp system font if there is one, otherwise the game's own.</summary>
-    private static TMP_FontAsset Font
-    {
-        get
-        {
-            if (font != null) return font;
-            if (Shader.Find("TextMeshPro/Mobile/Distance Field") != null)
-            {
-                foreach (string family in new[] { "Bahnschrift", "Segoe UI", "Arial" })
-                {
-                    try { font = TMP_FontAsset.CreateFontAsset(family, family == "Bahnschrift" ? "SemiBold" : "Regular"); }
-                    catch (System.Exception) { font = null; }
-                    if (font != null) break;
-                }
-            }
+    /// <summary>The older layouts have always been in Comic Sans.</summary>
+    private static TMP_FontAsset Font => Layout.Style == Style.New
+        ? newFont != null ? newFont : newFont = FirstFont("Bahnschrift", "Segoe UI", "Arial")
+        : oldFont != null ? oldFont : oldFont = FirstFont("Comic Sans MS", "Segoe UI", "Arial");
 
-            if (font == null) font = Core.Game.Me.playerText1 != null ? Core.Game.Me.playerText1.font : TMP_Settings.defaultFontAsset;
-            return font;
+    /// <summary>The first of these the computer has, otherwise the game's own.</summary>
+    private static TMP_FontAsset FirstFont(params string[] families)
+    {
+        if (Shader.Find("TextMeshPro/Mobile/Distance Field") != null)
+        {
+            foreach (string family in families)
+            {
+                TMP_FontAsset font = null;
+                try { font = TMP_FontAsset.CreateFontAsset(family, family == "Bahnschrift" ? "SemiBold" : "Regular"); }
+                catch (System.Exception) { }
+                if (font != null) return font;
+            }
         }
+
+        return Core.Game.Me.playerText1 != null ? Core.Game.Me.playerText1.font : TMP_Settings.defaultFontAsset;
     }
 
     public static Material Material(Rgb color)

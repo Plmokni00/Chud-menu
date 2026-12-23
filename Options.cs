@@ -21,6 +21,11 @@ internal static class Options
         };
         yield return new Choice
         {
+            Name = "Menu layout", Tip = "New has tabs. Modern and Normal are the older menus.", Options = Enum.GetNames(typeof(Style)),
+            Changed = i => Layout.Style = (Style)i
+        };
+        yield return new Choice
+        {
             Name = "Menu hand", Tip = "The other hand aims. On Right, B means Y and A means X.", Options = new[] { "Left", "Right" },
             Changed = i => Controls.MenuOnRight = i == 1
         };
