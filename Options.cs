@@ -53,7 +53,7 @@ internal static class Options
         yield return new Command { Name = "Join the Discord", Tip = "Opens in your browser", Run = () => Application.OpenURL("https://discord.gg/3kzkDTFbH7") };
         yield return new Command { Name = "Jolyne/Sayori", Tip = "The owner. Opens their GitHub.", Run = () => Application.OpenURL("https://github.com/Plmokni00") };
         yield return new Info { Name = "Credit ARS", Text = () => "ARS system by Industry" };
-        yield return new Info { Name = "Credit AI", Text = () => "AI: Muse Spark 1.3 Free, Space Bunny Free" };
+        yield return new Info { Name = "Credit AI", Text = () => "Made with Claude" };
         yield return new Info { Name = "About", Text = () => "Chud Menu " + Plugin.Version };
     }
 
