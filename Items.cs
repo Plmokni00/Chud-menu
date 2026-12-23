@@ -8,9 +8,6 @@ internal abstract class Item
 {
     public string Name;
     public string Tip;
-
-    /// <summary>Other players or the game's servers can tell it is being used.</summary>
-    public bool Noticeable;
 }
 
 /// <summary>Does something once.</summary>

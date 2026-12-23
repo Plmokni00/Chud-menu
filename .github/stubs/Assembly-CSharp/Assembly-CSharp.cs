@@ -153,7 +153,6 @@ public enum NetSystemState : int
 }
 public class NetworkSystem : global::UnityEngine.MonoBehaviour
 {
-    public virtual string GameModeString { get => throw null; }
     public virtual string GetMyNickName() => throw null;
     public static global::NetworkSystem Instance;
     public global::NetPlayer LocalPlayer { get => throw null; }

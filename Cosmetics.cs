@@ -49,8 +49,6 @@ internal static class Cosmetics
 
 internal sealed class UnlockCosmetics : Mod
 {
-    private readonly HashSet<string> unlocked = new();
-    private CosmeticsController.CosmeticItem[] worn;
     private bool done;
 
     public UnlockCosmetics() { Name = "Unlock all cosmetics"; Tip = "Also shows you other people's Cosmetx cosmetics"; }
@@ -69,7 +67,6 @@ internal sealed class UnlockCosmetics : Mod
         foreach (CosmeticsController.CosmeticItem item in shop.allCosmetics
                      .Where(i => !string.IsNullOrEmpty(i.itemName) && !shop.IsOwnedByPlayFabID(i.itemName)).ToList())
         {
-            if (!unlocked.Add(item.itemName)) continue;
             // Not ProcessExternalUnlock: that one asks the game's server to go over your inventory, once per cosmetic.
             Log.Try("Unlocking " + item.itemName, () =>
             {
@@ -78,24 +75,9 @@ internal sealed class UnlockCosmetics : Mod
             });
         }
         shop.RefreshWardrobesAfterUnlockChange();
-        if (worn == null) return;
-
-        for (int i = 0; i < worn.Length; i++)
-            if (unlocked.Contains(worn[i].itemName) && shop.currentWornSet.items[i].isNullItem) shop.currentWornSet.items[i] = worn[i];
-        worn = null;
-        shop.UpdateWornCosmetics(true);
     }
 
-    /// <summary>Also takes off what you do not own, and remembers it for next time.</summary>
-    public override void Disable()
-    {
-        Cosmetics.Allowed = false;
-        if (Cosmetics.Loaded is not { } shop) return;
-        worn = (CosmeticsController.CosmeticItem[])shop.currentWornSet.items.Clone();
-        for (int i = 0; i < worn.Length; i++)
-            if (unlocked.Contains(worn[i].itemName)) shop.currentWornSet.items[i] = shop.nullItem;
-        shop.UpdateWornCosmetics(true);
-    }
+    public override void Disable() => Cosmetics.Allowed = false;
 }
 
 /// <summary>Puts every cosmetic on the mirror's try-on set in turn, then switches itself off.</summary>

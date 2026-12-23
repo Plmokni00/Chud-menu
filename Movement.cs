@@ -65,7 +65,7 @@ internal static class Movement
     {
         if (index == 0) { Gravity.Clear(GravityOwner); return; }
         float factor = index switch { 1 => 0.3f, 2 => 0f, 3 => 2f, _ => -0.5f };
-        Gravity.Set(GravityOwner, () => Physics.gravity * (Catalog.Guarding ? 1f : factor));
+        Gravity.Set(GravityOwner, () => Physics.gravity * factor);
     }
 
     private static void SaveCheckpoint()

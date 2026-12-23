@@ -25,7 +25,6 @@ Without the game it builds against `.github/stubs`, which declares only the part
 - **VR:** hold Y to open the menu and press with your other hand. Guns: grip aims, trigger fires.
 - **Flat screen:** Q opens it and the mouse clicks. Right mouse aims, left mouse fires, F is B and G is A.
 - **Settings > Menu layout** switches between New, Modern and Normal.
-- In public rooms, mods that other players can notice pause until you leave. **Safety > Allow mods in public** turns that off, and makes a ban more likely.
 - The dot left of a mod pins it to the Pinned tab.
 - Put mp3, wav or ogg files in `Gorilla Tag/Chud Menu/Sounds` for the soundboard.
 
