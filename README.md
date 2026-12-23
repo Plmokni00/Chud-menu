@@ -10,6 +10,10 @@ Modding can get your account banned.
 
 GitHub also builds every push: open a run under **Actions** to get that build.
 
+## Try it in VR without the game
+
+**[plmokni00.github.io/Chud-menu](https://plmokni00.github.io/Chud-menu/)** in your headset's browser. It is a copy of the menu in a small map with fake players, so it shows how things look and feel, not whether they work in the real game.
+
 ## Build it yourself
 
 ```
@@ -39,6 +43,7 @@ Without the game it builds against `.github/stubs`, which declares only the part
 | `ToastCard.cs`, `Toasts.cs` | How notifications look, and how they move |
 | `Mic.cs` | Puts sounds and effects into your voice |
 | `Hooks.cs` | Changes to the game itself |
+| `index.html` | The VR demo. Needs the same change when you change the layout, the colors, or a mod's name or tip |
 
 `dotnet run --project .github/tests` checks the layout. Add a file name to draw the panel in every theme: `dotnet run --project .github/tests preview.html`.
 

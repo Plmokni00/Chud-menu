@@ -1,0 +1,2036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chud Menu demo</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&family=Comic+Neue:wght@400;700&display=swap">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9ed3ea; color: #f4f0fc; font: 500 17px/1.45 Barlow, "Segoe UI", Arial, sans-serif; }
+  canvas { position: fixed; inset: 0; display: block; touch-action: none; }
+  #start { position: fixed; left: 0; bottom: 0; width: min(100%, 440px); padding: 28px 28px calc(28px + env(safe-area-inset-bottom)); background: #1d1729; border-top-right-radius: 26px; }
+  h1 { margin: 0 0 6px; font-size: 46px; line-height: 1; font-weight: 700; color: #a98bff; }
+  p { margin: 0 0 18px; }
+  button { font: 700 18px Barlow, "Segoe UI", Arial, sans-serif; min-height: 52px; padding: 0 22px; border: 0; border-radius: 14px; background: #2d2440; color: #f4f0fc; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #f4f0fc; outline-offset: 2px; }
+  #vr { background: #a98bff; color: #180b38; margin-right: 8px; }
+  #vr[hidden], .playing #start, #bar, .vr #bar { display: none; }
+  ul { margin: 0 0 20px; padding: 0; list-style: none; color: #aea2c6; font-size: 16px; }
+  b { color: #f4f0fc; }
+  #says:empty { display: none; }
+  .playing:not(.vr) #bar { display: flex; position: fixed; right: 16px; top: calc(16px + env(safe-area-inset-top)); }
+  @media (max-height: 520px) { #start { padding: 16px 20px; } h1 { font-size: 32px; } ul { margin-bottom: 12px; font-size: 14px; } }
+</style>
+</head>
+<body>
+<main id="start">
+  <h1>Chud Menu</h1>
+  <p>Try the menu in VR, right in your headset's browser. This is a small copy of the map, not the real game.</p>
+  <ul>
+    <li><b>Y</b> hold to open the menu, press with your other hand</li>
+    <li><b>Hands</b> push off the ground and trees to move</li>
+    <li><b>Grip</b> aims a gun, <b>trigger</b> fires it</li>
+    <li><b>Right stick</b> turns you</li>
+  </ul>
+  <button id="vr" hidden>Enter VR</button><button id="flat">Try it without VR</button>
+  <p id="says" role="status" style="margin:16px 0 0"></p>
+</main>
+<div id="bar"><button id="menu">Menu</button></div>
+
+<script id="catalog" type="application/json">
+{
+"Move": [
+  {"n": "Fly", "t": "Hold B to fly where you look", "k": "Switch", "g": "fly"},
+  {"n": "Stick fly", "t": "Left stick moves, right stick goes up and down", "k": "Switch", "g": "fly"},
+  {"n": "Keyboard fly", "t": "WASD, Space and Ctrl. Hold right mouse to look.", "k": "Switch", "g": "fly"},
+  {"n": "Fly speed", "t": "For every kind of flying", "k": "Choice", "o": ["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "35", "60"], "d": 6},
+  {"n": "WASD sense", "t": "Mouse speed for Keyboard fly", "k": "Choice", "o": ["0.25", "0.5", "0.75", "1", "1.25", "1.5", "1.75", "2", "2.25", "2.5", "2.75", "3"], "d": 4},
+  {"n": "No mouse lock", "t": "Keyboard fly leaves your mouse free while you look around", "k": "Switch"},
+  {"n": "Speed boost", "t": "Every push throws you further", "k": "Switch"},
+  {"n": "Boost amount", "t": "Normal is 6.5. High ones get you reported in public rooms.", "k": "Choice", "o": ["7.5", "8", "9", "12", "15", "20", "30", "50", "100", "200"], "d": 1},
+  {"n": "Gravity", "t": "How hard you get pulled down", "k": "Choice", "o": ["Normal", "Moon", "None", "Heavy", "Up"], "d": 0},
+  {"n": "Long arms", "t": "Your real arm movements reach further", "k": "Switch"},
+  {"n": "Arm length", "t": "How much Long arms adds", "k": "Choice", "o": ["1.08", "1.15", "1.25", "1.4", "1.6"], "d": 1},
+  {"n": "Platforms", "t": "Hold grip to make one under that hand", "k": "Switch"},
+  {"n": "Platform type", "t": "Sticky ones hold your hand in place", "k": "Choice", "o": ["Flat", "Sticky"], "d": 0},
+  {"n": "Noclip", "t": "Hold A to pass through walls. Best together with Fly.", "k": "Switch"},
+  {"n": "Pull", "t": "Hold grip while running for longer strides", "k": "Switch"},
+  {"n": "Pull strength", "t": "How far each Pull step goes", "k": "Choice", "o": ["0.1", "0.15", "0.25", "0.4", "0.5", "0.75", "1", "1.5", "2", "2.5"], "d": 3},
+  {"n": "Spider monke", "t": "Whatever you touch becomes the floor", "k": "Switch"},
+  {"n": "Thrusters", "t": "Hold grip to be pushed away from that palm", "k": "Switch"},
+  {"n": "Grapple gun", "t": "Grip to aim, hold trigger to be reeled in", "k": "Switch", "g": "gun"},
+  {"n": "Minos Prime", "t": "B launches you up, then A slams you where you look", "k": "Switch"},
+  {"n": "Teleport gun", "t": "Grip to aim, trigger to go there", "k": "Switch", "g": "gun"},
+  {"n": "Set checkpoint", "t": "Remembers where you are standing", "k": "Command"},
+  {"n": "Go to checkpoint", "t": "Takes you back to it", "k": "Command"},
+  {"n": "Go to stump", "t": "Takes you to the tree house in Forest", "k": "Command"}
+],
+"Visual": [
+  {"n": "Tracers", "t": "Lines from your hand to everyone", "k": "Switch"},
+  {"n": "Boxes", "t": "A box around everyone, through walls", "k": "Switch"},
+  {"n": "Skeletons", "t": "Everyone's bones, through walls", "k": "Switch"},
+  {"n": "See through walls", "t": "Paints every gorilla on top of the map", "k": "Switch"},
+  {"n": "Name tags", "t": "Pick what they show with the rows below", "k": "Switch"},
+  {"n": "Tag shows name", "t": "A line on Name tags", "k": "Switch", "on": true},
+  {"n": "Tag shows distance", "t": "A line on Name tags", "k": "Switch", "on": true},
+  {"n": "Tag shows FPS", "t": "A line on Name tags", "k": "Switch"},
+  {"n": "Tag shows platform", "t": "A line on Name tags", "k": "Switch"},
+  {"n": "Tag shows cosmetics", "t": "A line on Name tags", "k": "Switch"},
+  {"n": "Tag shows ID", "t": "A line on Name tags", "k": "Switch"},
+  {"n": "Tag shows ARS", "t": "Marks people who are on the ARS list", "k": "Switch"},
+  {"n": "Third person", "t": "Press X to switch between views", "k": "Switch", "forget": true},
+  {"n": "Time of day", "t": "Only changes for you", "k": "Choice", "o": ["Real", "Night", "Dawn", "Morning", "Day", "Evening"], "d": 0},
+  {"n": "Weather", "t": "Only changes for you", "k": "Choice", "o": ["Real", "Clear", "Rain"], "d": 0}
+],
+"Fun": [
+  {"n": "Unlock all cosmetics", "t": "Wear any cosmetic, and see the ones other people don't own", "k": "Switch"},
+  {"n": "Unlock VIM/Subscription", "t": "Only on your side. Stay out of VIM-only rooms with it on.", "k": "Switch"},
+  {"n": "SS tryon all cosmetics", "t": "At the mirror: goes through every cosmetic one by one", "k": "Switch", "forget": true, "g": "mirror"},
+  {"n": "Remove all cosmetics", "t": "At the mirror: takes off everything you wear", "k": "Switch", "forget": true, "g": "mirror"},
+  {"n": "Boop", "t": "Makes a noise when you touch someone's face", "k": "Switch"},
+  {"n": "Water splash", "t": "Hold grip to splash from that hand", "k": "Switch"},
+  {"n": "Splash delay", "t": "Seconds between splashes", "k": "Choice", "o": ["0.05", "0.1", "0.15", "0.2", "0.25", "0.3", "0.4", "0.5", "0.75", "1"], "d": 4},
+  {"n": "Grab all bugs", "t": "Hold grip and they come to your hand. Grab them once first.", "k": "Switch", "g": "bugs"},
+  {"n": "Grab green bug", "t": "Hold grip to bring green Doug. Grab him once first.", "k": "Switch", "g": "bugs"},
+  {"n": "Grab Doug", "t": "Hold grip to bring Doug. Grab him once first.", "k": "Switch", "g": "bugs"},
+  {"n": "Spaz bugs", "t": "They fly back and forth between your hands", "k": "Switch", "g": "bugs"},
+  {"n": "Draw in the air", "t": "Hold trigger to draw. Only you see it.", "k": "Switch"},
+  {"n": "Clear drawing", "t": "Wipes what you drew in the air", "k": "Command"},
+  {"n": "Hand trails", "t": "Ribbons behind your hands. Only you see them.", "k": "Switch"},
+  {"n": "Rainbow monke", "t": "Fades through every color. Others see it while you are at the stump.", "k": "Switch", "g": "color"},
+  {"n": "Random color spaz", "t": "Changes color fast. Others see it while you are at the stump.", "k": "Switch", "g": "color"},
+  {"n": "FPS spoofer", "t": "Others see the number below as your FPS", "k": "Switch"},
+  {"n": "Spoofed FPS", "t": "What FPS spoofer shows", "k": "Choice", "o": ["0", "20", "45", "60", "67", "72", "80", "85", "120", "200", "225"], "d": 3},
+  {"n": "Random FPS", "t": "FPS spoofer picks a new number every 3 seconds", "k": "Switch"},
+  {"n": "Bitcrunch mic", "t": "Makes you sound like a drive-through", "k": "Switch"},
+  {"n": "Lowercase name", "t": "Only Chud Menu users see it. The game shows everyone capitals.", "k": "Command"},
+  {"n": "AlTeRnAtInG name", "t": "Only Chud Menu users see it. The game shows everyone capitals.", "k": "Command"},
+  {"n": "Copy my ID", "t": "Puts your player ID on the clipboard", "k": "Command"},
+  {"n": "ID gun", "t": "Shoot someone to copy their player ID", "k": "Switch", "forget": true, "g": "gun"}
+],
+"Body": [
+  {"n": "Ghost monke", "t": "Press B to leave your body standing where it is", "k": "Switch", "forget": true, "g": "body"},
+  {"n": "Invisible monke", "t": "Press A to vanish and again to come back", "k": "Switch", "forget": true, "g": "body"},
+  {"n": "Grab rig", "t": "Hold grip to carry your own body around", "k": "Switch", "forget": true, "g": "body"},
+  {"n": "Copy gun", "t": "Shoot someone to move exactly like them. Let go of grip to stop.", "k": "Switch", "forget": true, "g": "gun"},
+  {"n": "Orbit gun", "t": "Shoot someone to T-pose around them. Let go of grip to stop.", "k": "Switch", "forget": true, "g": "gun"},
+  {"n": "Stare gun", "t": "Shoot someone to stare them down. Let go of grip to stop.", "k": "Switch", "forget": true, "g": "gun"},
+  {"n": "Stare at closest", "t": "Your head follows whoever is nearest", "k": "Switch"},
+  {"n": "Flip", "t": "Press B to do one", "k": "Switch"},
+  {"n": "Flip direction", "t": "Which way Flip goes", "k": "Choice", "o": ["Back", "Front", "Side"], "d": 0},
+  {"n": "Spinning torso", "t": "Your body spins while your head and hands stay put", "k": "Switch"},
+  {"n": "Fake full body", "t": "Your body leans along with your head", "k": "Switch"},
+  {"n": "Upside down", "t": "Stand on your head", "k": "Switch"},
+  {"n": "Natsuki neck", "t": "Snaps your neck to the right", "k": "Switch"},
+  {"n": "Head spin", "t": "Round and round", "k": "Switch"},
+  {"n": "Backwards head", "t": "Look the wrong way", "k": "Switch"},
+  {"n": "T-pose", "t": "Assert dominance", "k": "Switch"},
+  {"n": "Swap hands", "t": "Left is right and right is left", "k": "Switch"},
+  {"n": "Controller predictions", "t": "Exaggerates your hand movement for everyone", "k": "Switch"},
+  {"n": "Hand lead amount", "t": "How far ahead your hands go", "k": "Choice", "o": ["0.02", "0.04", "0.07", "0.1"], "d": 1}
+],
+"Tag": [
+  {"n": "Tag gun", "t": "While you are tagged: grip to aim, trigger to tag", "k": "Switch", "forget": true, "g": "gun"},
+  {"n": "Tag everyone", "t": "While you are tagged, goes round the room one by one", "k": "Switch", "forget": true},
+  {"n": "Tag aura", "t": "While you are tagged, tags anyone who comes close", "k": "Switch"},
+  {"n": "Aura range", "t": "In metres. 5 and up can get you reported.", "k": "Choice", "o": ["0.5", "1", "1.5", "2", "2.5", "3", "4", "5", "6"], "d": 4},
+  {"n": "Show aura range", "t": "Draws a ring as wide as Tag aura reaches", "k": "Switch"},
+  {"n": "Tagger alarm", "t": "Your hands buzz faster the closer a tagger gets", "k": "Switch"},
+  {"n": "No tag freeze", "t": "Keep moving right after you get tagged", "k": "Switch"},
+  {"n": "Paintbrawl aimbot", "t": "Your slingshot leads whoever you look at", "k": "Switch"}
+],
+"Master": [
+  {"n": "Master status", "k": "Info"},
+  {"n": "Tag me", "t": "Infection rooms", "k": "Command"},
+  {"n": "Untag me", "t": "Infection rooms", "k": "Command"},
+  {"n": "Master tag gun", "t": "Tags whoever you shoot, from anywhere", "k": "Switch", "forget": true, "g": "gun"},
+  {"n": "Untag gun", "t": "Untags whoever you shoot", "k": "Switch", "forget": true, "g": "gun"},
+  {"n": "Spaz self", "t": "Tags and untags you over and over", "k": "Switch", "forget": true},
+  {"n": "Spaz all", "t": "Tags and untags everyone over and over", "k": "Switch", "forget": true},
+  {"n": "Paintbrawl gun", "t": "Knocks out whoever you shoot in paintbrawl", "k": "Switch", "forget": true, "g": "gun"},
+  {"n": "Paintbrawl kill all", "t": "Knocks out everyone in paintbrawl", "k": "Command"}
+],
+"Room": [
+  {"n": "Room status", "k": "Info"},
+  {"n": "Room code", "t": "Pick one, then press Join code", "k": "Choice", "o": ["chud", "MODS", "MOD", "PIXEL", "MBEACHY", "CONTENT", "CREATOR", "FOGGY", "LUCIO", "PBBV", "ECHO", "RUN"], "d": 0},
+  {"n": "Join code", "t": "Goes to the code picked above", "k": "Command"},
+  {"n": "Join copied code", "t": "Goes to the code on your clipboard", "k": "Command"},
+  {"n": "Join last room", "t": "Back to the room you were in before", "k": "Command"},
+  {"n": "Join random public", "t": "A public room for the map you are on", "k": "Command"},
+  {"n": "Copy room code", "t": "Puts this room's code on the clipboard", "k": "Command"},
+  {"n": "Group kick all (Stump)", "t": "Private rooms only. Kicks everyone in stump, then you rejoin.", "k": "Command"},
+  {"n": "Mute gun", "t": "Shoot someone to mute or unmute them for you", "k": "Switch", "forget": true, "g": "gun"},
+  {"n": "Mute everyone", "t": "Only for you", "k": "Command"},
+  {"n": "Unmute everyone", "t": "Only for you", "k": "Command"},
+  {"n": "Join and leave alerts", "t": "Says who comes and goes", "k": "Switch", "on": true},
+  {"n": "Rare cosmetic alerts", "t": "Says when someone has a rare cosmetic", "k": "Switch"},
+  {"n": "Keep room between maps", "t": "Walking to another map does not switch rooms", "k": "Switch"}
+],
+"Safety": [
+  {"n": "Anti report", "t": "Leaves when someone reaches for your report button", "k": "Switch", "on": true},
+  {"n": "Anti report range", "t": "How close a hand has to get, in metres", "k": "Choice", "o": ["0.25", "0.35", "0.5", "0.7", "1", "1.25", "1.5", "2"], "d": 3},
+  {"n": "Anti name ban", "t": "Skips the name check. Other players' games still report bad names.", "k": "Switch"},
+  {"n": "See anti cheat reports", "t": "Shows what the anti cheat reports and for who", "k": "Switch"},
+  {"n": "ARS", "t": "Auto-report system", "k": "Switch"},
+  {"n": "Anti AFK", "t": "Stay in the room while you are away", "k": "Switch"},
+  {"n": "Anti guardian grab", "t": "Guardians cannot grab or throw you", "k": "Switch"},
+  {"n": "Disable quit box", "t": "Falling out of the map does not close the game", "k": "Switch"},
+  {"n": "Block jman sounds", "t": "Silences them for you", "k": "Switch"},
+  {"n": "Hide block builds", "t": "For builds that lag or crash your game", "k": "Switch"}
+],
+"Sounds": [
+  {"n": "Stop sound", "t": "Gives you your microphone back", "k": "Command"},
+  {"n": "Open sounds folder", "t": "Drop mp3, wav or ogg files in there", "k": "Command"},
+  {"n": "CRUSH !.mp3", "t": "Plays through your microphone", "k": "Command", "demo": true},
+  {"n": "slam sound.mp3", "t": "Plays through your microphone", "k": "Command", "demo": true}
+],
+"Settings": [
+  {"n": "Theme", "t": "Changes the colors of the menu", "k": "Choice", "o": ["Arcade", "Forest", "Caves", "Canyon", "City", "Mountain", "Clouds", "Basement"], "d": 0},
+  {"n": "Menu layout", "t": "New has tabs. Modern and Normal are the older menus.", "k": "Choice", "o": ["New", "Modern", "Normal"], "d": 0},
+  {"n": "Menu hand", "t": "The other hand aims. On Right, B means Y and A means X.", "k": "Choice", "o": ["Left", "Right"], "d": 0},
+  {"n": "Open menu by", "t": "Hold the button, or press it once to open and once to close", "k": "Choice", "o": ["Holding", "Pressing"], "d": 0},
+  {"n": "PC guns", "t": "Right mouse aims guns and left mouse fires, without a headset", "k": "Switch", "on": true},
+  {"n": "PC button click", "t": "Click the game's own buttons with your mouse", "k": "Switch"},
+  {"n": "Menu size", "t": "1 is normal", "k": "Choice", "o": ["0.8", "0.9", "1", "1.15", "1.3"], "d": 2},
+  {"n": "Animations", "t": "Opening, and things that slide", "k": "Switch", "on": true},
+  {"n": "Haptics", "t": "A small buzz when you press", "k": "Switch", "on": true},
+  {"n": "Click sound", "t": "What pressing sounds like", "k": "Choice", "o": ["Default", "Clicker", "DDLC", "Lever", "Skype", "Wood", "Tick", "Bubble", "Off"], "d": 0},
+  {"n": "Click volume", "t": "1 is loudest", "k": "Choice", "o": ["0.1", "0.25", "0.5", "1"], "d": 2},
+  {"n": "Notifications", "t": "The messages at the lower left", "k": "Switch", "on": true},
+  {"n": "Notification time", "t": "Seconds each one stays", "k": "Choice", "o": ["1", "1.5", "2", "2.5", "3", "4", "5", "6", "8", "10"], "d": 4},
+  {"n": "Clear notifications", "t": "Removes the ones on screen", "k": "Command"},
+  {"n": "Show FPS", "t": "At the top of the menu", "k": "Switch", "on": true},
+  {"n": "Show session time", "t": "How long you have been playing, at the top of the menu", "k": "Switch", "on": true},
+  {"n": "Custom boards", "t": "Chud Menu text on the stump boards", "k": "Switch", "on": true},
+  {"n": "Turn everything off", "t": "Switches off every mod, keeps your settings", "k": "Command"},
+  {"n": "Preset", "t": "Pick a slot, then save or load it", "k": "Choice", "o": ["1", "2", "3"], "d": 0},
+  {"n": "Save preset", "t": "Keeps your mods, settings and pins in this slot", "k": "Command"},
+  {"n": "Load preset", "t": "Brings this slot back", "k": "Command"},
+  {"n": "Reset everything", "t": "Back to how it was on day one. Presets are kept.", "k": "Command"},
+  {"n": "Join the Discord", "t": "Opens in your browser", "k": "Command"},
+  {"n": "Jolyne/Sayori", "t": "The owner. Opens their GitHub.", "k": "Command"},
+  {"n": "Credit ARS", "k": "Info"},
+  {"n": "Credit AI", "k": "Info"},
+  {"n": "About", "k": "Info"}
+]
+}
+</script>
+<script id="layout">
+// A copy of Theme.cs, Layout.cs and ToastCard.cs. `.github/tests/demo.mjs` fails when it no longer matches them.
+var Chud = (() => {
+  const keys = ['Panel', 'Rail', 'Row', 'Track', 'Text', 'Muted', 'Accent', 'OnAccent'];
+  const themes = [
+    ['Arcade', '1D1729 130F1C 2D2440 4F4269 F4F0FC AEA2C6 A98BFF 180B38'],
+    ['Forest', '13221B 0C1712 1E3329 3A5548 E8F4EB 93B09F 86DB6C 0E2010'],
+    ['Caves', '171C26 0F131B 252D3B 424D61 E9EFF8 98A5BA 4ED7DE 06232A'],
+    ['Canyon', '2C1A13 1F110B 3F281C 654634 FBEBDE C5A28D FF8748 2C1003'],
+    ['City', '1E1E20 131314 2E2E31 525257 F5F5F6 A9A9AF E3E3E8 18181A'],
+    ['Mountain', '1B222B 12171E 2A3440 4B5A6B F2F7FB A3B3C2 B9DDF7 0E2233'],
+    ['Clouds', '2A1A24 1D1119 3D2835 634557 FCEFF4 C7A3B3 FF9DBB 35101F'],
+    ['Basement', '161616 0B0B0B 262626 4A4A4A F1F1F1 A0A0A0 F25546 200402']
+  ].map(([name, hex]) => ({
+    name, Danger: '#B3362B', OnDanger: '#FFFFFF', Warn: '#FF9F45', OnWarn: '#2B1300',
+    ...Object.fromEntries(hex.split(' ').map((h, i) => [keys[i], '#' + h]))
+  }));
+
+  class Sheet {
+    elements = []; targets = [];
+    box(x, y, w, h, radius, layer, color, motion = null) {
+      const e = { x, y, w, h, radius, layer, color, motion, turn: 0 };
+      this.elements.push(e);
+      return e;
+    }
+    label(text, x, y, w, h, size, color, align = 'Left', bold = false) {
+      if (text) this.elements.push({ text, x, y, w, h, size, layer: 4, color, align, bold });
+    }
+    target(id, x, y, w, h) { this.targets.push({ id, x, y, w, h }); }
+  }
+
+  const perPage = 7, W = 310, H = 350, rail = 82, pad = 10, rowH = 32, pitch = 35, top = 50, header = 42;
+  const left = rail + pad, inner = W - rail - pad * 2, foot = H - pad - 28;
+
+  class Layout extends Sheet {
+    constructor(view, style) { super(); this[style](view); }
+
+    New(v) {
+      this.width = W; this.height = H;
+      this.box(0, 0, W, H, 14, 0, 'Panel');
+      this.box(0, 0, rail, H, 14, 1, 'Rail');
+      this.box(0, 0, W, header, 14, 1, 'Rail');
+      this.label('Chud Menu', pad + 4, 0, 180, header, 22, 'Accent', 'Left', true);
+      this.label(v.status, W - pad - 104, 0, 100, header, 9, 'Muted', 'Right');
+      const step = (H - top - pad + 3) / v.tabs.length;
+      v.tabs.forEach((name, i) => {
+        const y = top + i * step, here = i === v.tab;
+        if (here) this.box(5, y, rail - 10, step - 3, 7, 2, 'Accent', 'tab');
+        this.label(name, pad + 2, y, rail - pad * 2 - 2, step - 3, 10.5, here ? 'OnAccent' : 'Muted', 'Left', here);
+        this.target('tab:' + i, 3, y - 1.5, rail - 6, step);
+      });
+      v.rows.forEach((r, i) => this.row(r, top + i * pitch));
+      if (!v.rows.length) this.label(v.tip, left + 2, top, inner - 4, 40, 10, 'Muted');
+      else this.label(v.tip, left + 2, top + perPage * pitch - 3, inner - 4, 17, 8.5, 'Muted');
+      if (v.canLeave) {
+        this.box(left, foot, 92, 28, 9, 1, 'Danger');
+        this.label('Leave room', left, foot, 92, 28, 10.5, 'OnDanger', 'Center', true);
+        this.target('leave', left, foot, 92, 28);
+      }
+      if (v.pages < 2) return;
+      const right = left + inner;
+      this.step('<', 'page:-1', right - 104);
+      this.label(v.page + 1 + ' / ' + v.pages, right - 70, foot, 36, 28, 9.5, 'Muted', 'Center');
+      this.step('>', 'page:1', right - 34);
+    }
+
+    step(glyph, id, x) {
+      this.box(x, foot, 34, 28, 9, 1, 'Row');
+      this.label(glyph, x, foot, 34, 28, 14, 'Accent', 'Center', true);
+      this.target(id, x, foot, 34, 28);
+    }
+
+    row(r, y) {
+      const right = left + inner;
+      let textX = left + 10, control = right - 8;
+      this.box(left, y, inner, rowH, 9, 1, r.on ? 'Accent' : 'Row');
+      if (r.canPin) { this.pin(r, left, y, rowH, 2); textX = left + 26; }
+      if (r.kind === 'Choice') {
+        control = right - 108;
+        this.label('<', control, y, 26, rowH, 14, 'Accent', 'Center', true);
+        this.label(r.value, control + 26, y, 54, rowH, 9.5, 'Text', 'Center', true);
+        this.label('>', control + 80, y, 26, rowH, 14, 'Accent', 'Center', true);
+        this.target('prev:' + r.id, control - 1, y, 53, rowH);
+        this.target('next:' + r.id, control + 52, y, 56, rowH);
+      } else if (r.kind === 'Command') {
+        control = right - 24;
+        this.label('>', control, y, 16, rowH, 14, 'Muted', 'Center', true);
+      }
+      if (r.kind === 'Switch' || r.kind === 'Command') this.target('row:' + r.id, textX - 1, y, right - textX + 1, rowH);
+      this.label(r.label, textX, y, control - textX - 4, rowH, 11.5, r.kind === 'Info' ? 'Muted' : r.on ? 'OnAccent' : 'Text', 'Left', !!r.on);
+    }
+
+    Modern(v) {
+      this.width = 256; this.height = 415;
+      this.solid('Disconnect', 'leave', 20, 0, 216, 28, 'Danger', 'OnDanger', 12);
+      this.box(0, 35, 256, 380, 16, 0, 'Panel');
+      this.label(v.status, 20, 43, 216, 14, 9, 'Muted', 'Center');
+      this.label('Chud Menu', 14, 58, 228, 38, 28, 'Accent', 'Center', true);
+      v.rows.forEach((r, i) => this.oldRow(r, 20, 107 + i * 33.4, 216, 27.4, true));
+      this.framed('<', 'page:-1', 20, 349, 104, 36);
+      this.framed('>', 'page:1', 132, 349, 104, 36);
+      this.label(v.tip, 14, 390, 228, 18, 9, 'Muted', 'Center');
+    }
+
+    Normal(v) {
+      this.width = 360; this.height = 365;
+      this.solid('Disconnect', 'leave', 72, 0, 216, 26, 'Danger', 'OnDanger', 12);
+      this.solid('<', 'page:-1', 0, 61, 48, 288, 'Row', 'Text', 22);
+      this.solid('>', 'page:1', 312, 61, 48, 288, 'Row', 'Text', 22);
+      this.box(60, 45, 240, 320, 16, 0, 'Panel');
+      this.label('Chud Menu', 70, 51, 220, 32, 26, 'Accent', 'Center', true);
+      this.label(v.status, 70, 83, 220, 14, 9, 'Muted', 'Center');
+      v.rows.forEach((r, i) => this.oldRow(r, 72, 101 + i * 35.6, 216, 28, false));
+      this.label(v.tip, 70, 346, 220, 16, 9, 'Muted', 'Center');
+    }
+
+    oldRow(r, x, y, w, h, frame) {
+      const ink = r.kind === 'Info' ? 'Muted' : r.on ? 'OnAccent' : 'Text';
+      if (frame && !r.on) this.box(x - 1.5, y - 1.5, w + 3, h + 3, 10, 1, 'Track');
+      this.box(x, y, w, h, 9, 2, r.on ? 'Accent' : 'Row');
+      const side = r.canPin ? 24 : 6;
+      if (r.canPin) this.pin(r, x, y, h, 3);
+      if (r.kind === 'Choice') {
+        this.label('<', x + side, y, 18, h, 14, 'Accent', 'Center', true);
+        this.label('>', x + w - 24, y, 18, h, 14, 'Accent', 'Center', true);
+        this.label(r.label + ': ' + r.value, x + side + 18, y, w - side - 42, h, 12, ink, 'Center', true);
+        this.target('prev:' + r.id, x + 25, y, w / 2 - 25, h);
+        this.target('next:' + r.id, x + w / 2, y, w / 2, h);
+        return;
+      }
+      this.label(r.label, x + side, y, w - side * 2, h, 13, ink, 'Center', true);
+      if (r.kind === 'Info') return;
+      const from = r.canPin ? 25 : 0;
+      this.target(r.go ?? 'row:' + r.id, x + from, y, w - from, h);
+    }
+
+    framed(text, id, x, y, w, h) {
+      this.box(x - 1.5, y - 1.5, w + 3, h + 3, 11, 1, 'Track');
+      this.box(x, y, w, h, 10, 2, 'Row');
+      this.label(text, x, y, w, h, 18, 'Text', 'Center', true);
+      this.target(id, x, y, w, h);
+    }
+
+    solid(text, id, x, y, w, h, color, ink, size) {
+      this.box(x, y, w, h, 10, 0, color);
+      this.label(text, x, y, w, h, size, ink, 'Center', true);
+      this.target(id, x, y, w, h);
+    }
+
+    pin(r, x, y, h, layer) {
+      const mid = y + h / 2;
+      this.box(x + 9, mid - 4, 8, 8, 4, layer, r.on ? 'OnAccent' : r.pinned ? 'Accent' : 'Track');
+      if (!r.pinned) this.box(x + 11, mid - 2, 4, 4, 2, layer + 0.5, r.on ? 'Accent' : 'Row');
+      this.target('pin:' + r.id, x, y, 25, h);
+    }
+  }
+
+  class ToastCard extends Sheet {
+    constructor(title, detail, tone, tag, style) {
+      super();
+      const w = this.width = 236, h = this.height = 48;
+      const [fill, ink] = tone === 'Off' || tone === 'Leave' ? ['Track', 'Text'] : tone === 'Warn' ? ['Warn', 'OnWarn']
+        : tone === 'Alert' ? ['Danger', 'OnDanger'] : ['Accent', 'OnAccent'];
+      let from;
+      if (style === 'Modern') {
+        this.box(0, 0, w, h, 14, 0, fill);
+        this.box(1.8, 1.8, w - 3.6, h - 3.6, 12.4, 1, 'Panel');
+        this.box(11, 11, 26, 26, 13, 2, fill);
+        this.icon(tone, 24, 24, ink);
+        from = 47;
+      } else if (style === 'Normal') {
+        this.box(0, 0, 40, h, 10, 0, fill);
+        this.icon(tone, 20, 24, ink);
+        this.box(46, 0, w - 46, h, 12, 0, 'Panel');
+        from = 58;
+      } else {
+        this.box(0, 0, w, h, 13, 0, 'Panel');
+        this.box(0, 0, 46, h, 13, 1, 'Rail');
+        this.box(30, 0, 16, h, 0, 1, 'Rail');
+        this.box(9, 10, 28, 28, 14, 2, fill);
+        this.icon(tone, 23, 24, ink);
+        from = 57;
+      }
+      const right = w - 13;
+      let end = right;
+      if (tag) {
+        this.box(right - 32, 9, 32, 17, 8.5, 2, fill);
+        this.label(tag, right - 31, 9, 30, 17, 9.5, ink, 'Center', true);
+        end = right - 38;
+      }
+      this.label(title, from, detail ? 7 : 11, end - from, 19, 14, 'Text', 'Left', true);
+      if (detail) this.label(detail, from, 25, right - from, 13, 9.5, 'Muted');
+      this.box(from, 40, right - from, 2.6, 1.3, 2, 'Row');
+      this.box(from, 40, right - from, 2.6, 1.3, 3, fill, 'timer');
+    }
+
+    icon(tone, x, y, ink) {
+      const bar = (cx, cy, length, turn) => { this.box(cx - length / 2, cy - 1.5, length, 3, 1.5, 3, ink).turn = turn; };
+      if (tone === 'Done') { bar(x - 3.7, y + 2.3, 8.5, 45); bar(x + 1.9, y - 0.2, 14.5, -50); }
+      else if (tone === 'Off') { bar(x, y, 15, 45); bar(x, y, 15, -45); }
+      else if (tone === 'Join') { bar(x, y, 14, 0); bar(x, y, 14, 90); }
+      else if (tone === 'Leave') bar(x, y, 14, 0);
+      else if (tone === 'Info') { bar(x, y - 6, 3, 0); bar(x, y + 2.5, 10, 90); }
+      else { bar(x, y - 2.5, 10, 90); bar(x, y + 6, 3, 0); }
+    }
+  }
+
+  const find = (targets, x, y) => targets.find(t => x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h)?.id ?? null;
+
+  /** Turns a fingertip's position into presses; the same rules as Fingertip in Layout.cs. */
+  class Fingertip {
+    armed = false;
+    disarm() { this.armed = false; }
+    update(layout, x, y, depth) {
+      if (depth > 14) { this.armed = true; return null; }
+      const over = x >= 0 && x <= layout.width && y >= 0 && y <= layout.height;
+      if (!over || depth < -50) { this.armed = false; return null; }
+      if (!this.armed || depth > 6) return null;
+      this.armed = false;
+      return find(layout.targets, x, y);
+    }
+  }
+
+  return { themes, Layout, ToastCard, Fingertip, find, perPage };
+})();
+</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+const { Vector3: V3, Quaternion: Q4, Matrix4, Color } = THREE;
+const v3 = (x = 0, y = 0, z = 0) => new V3(x, y, z);
+const UP = v3(0, 1, 0), RIGHT = v3(1, 0, 0), FWD = v3(0, 0, -1);
+const euler = (x, y, z) => new Q4().setFromEuler(new THREE.Euler(x * Math.PI / 180, y * Math.PI / 180, z * Math.PI / 180));
+const flat = (v, up = UP) => v.clone().projectOnPlane(up).normalize();
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const tryRun = f => { try { return f(); } catch (e) { console.error(e); } };
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType('local-floor');
+renderer.xr.setFoveation(1);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0, 18, 75);
+const camera = new THREE.PerspectiveCamera(65, 1, 0.03, 200);
+const dolly = new THREE.Group();
+dolly.add(camera);
+scene.add(dolly);
+const sun = new THREE.DirectionalLight(0xffffff, 2);
+sun.position.set(6, 12, 8);
+const sky = new THREE.HemisphereLight(0xffffff, 0x94846a, 2);
+scene.add(sun, sky);
+
+// ---- the map: every solid has a distance function, which is all the physics needs ----
+
+const solids = [];
+const solid = (kind, p, size, q) => {
+  const s = { kind, p: p.clone(), size, inv: (q ?? new Q4()).clone().invert(), bound: kind === 'ball' ? size[0] : Math.hypot(...size) };
+  if (kind === 'tube') s.bound = Math.hypot(size[0], size[1]);
+  solids.push(s);
+  return s;
+};
+const tmp = v3();
+function away(s, p) {
+  tmp.copy(p).sub(s.p);
+  if (s.kind === 'ball') return tmp.length() - s.size[0];
+  tmp.applyQuaternion(s.inv);
+  if (s.kind === 'tube') {
+    const a = Math.hypot(tmp.x, tmp.z) - s.size[0], b = Math.abs(tmp.y) - s.size[1];
+    return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0);
+  }
+  const x = Math.abs(tmp.x) - s.size[0], y = Math.abs(tmp.y) - s.size[1], z = Math.abs(tmp.z) - s.size[2];
+  return Math.hypot(Math.max(x, 0), Math.max(y, 0), Math.max(z, 0)) + Math.min(Math.max(x, y, z), 0);
+}
+const near = (p, reach) => solids.filter(s => p.distanceTo(s.p) - s.bound < reach);
+const distance = (p, list) => { let d = p.y; for (const s of list) d = Math.min(d, away(s, p)); return d; };
+const at = v3();
+function normal(p, list) {
+  const e = 0.004, n = v3();
+  for (const [x, y, z] of [[1, -1, -1], [-1, -1, 1], [-1, 1, -1], [1, 1, 1]]) {
+    const d = distance(at.set(p.x + x * e, p.y + y * e, p.z + z * e), list);
+    n.x += x * d; n.y += y * d; n.z += z * d;
+  }
+  return n.normalize();
+}
+/** Moves a ball until it touches something. Returns where, or null. */
+function sweep(from, move, radius, list) {
+  const length = move.length();
+  if (!list || length < 1e-7) return null;
+  const dir = move.clone().divideScalar(length), p = from.clone();
+  for (let t = 0, i = 0; i < 96; i++) {
+    const d = distance(p, list) - radius;
+    if (d < 0.002) {
+      const n = normal(p, list);
+      if (dir.dot(n) < -0.001) return { p: p.addScaledVector(n, Math.max(0, 0.002 - d)), n, t };
+    }
+    t += Math.max(d, 0.004);
+    if (t >= length) return null;
+    p.copy(from).addScaledVector(dir, t);
+  }
+  return null;
+}
+function pushOut(p, radius, list) {
+  let hit = null;
+  for (let i = 0; i < 3 && list; i++) {
+    const d = distance(p, list) - radius;
+    if (d >= 0) break;
+    p.addScaledVector(hit = normal(p, list), -d);
+  }
+  return hit;
+}
+
+let seed = 7;
+const rand = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; };
+
+/** Collects shapes into one mesh, so the whole map is one draw. */
+class Builder {
+  pos = []; col = [];
+  add(geometry, p, q, color, speckle = 0.06) {
+    const g = geometry.index ? geometry.toNonIndexed() : geometry.clone(), c = new Color();
+    g.applyMatrix4(new Matrix4().compose(p, q ?? new Q4(), v3(1, 1, 1)));
+    const a = g.attributes.position.array;
+    for (let i = 0; i < a.length; i += 9) {
+      c.set(color).multiplyScalar(1 + rand(-speckle, speckle));
+      for (let k = 0; k < 9; k++) this.pos.push(a[i + k]);
+      for (let k = 0; k < 3; k++) this.col.push(c.r, c.g, c.b);
+    }
+    return this;
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.computeVertexNormals();
+    return g;
+  }
+}
+const map = new Builder();
+const block = (p, w, h, d, color, q, hard = true) => {
+  map.add(new THREE.BoxGeometry(w, h, d), p, q, color);
+  if (hard) solid('box', p, [w / 2, h / 2, d / 2], q);
+};
+const log = (p, r, h, color, q, sides = 9, thin = 1) => {
+  map.add(new THREE.CylinderGeometry(r * thin, r, h, sides, 1), p, q, color);
+  solid('tube', p, [r * (1 + thin) / 2 * 0.97, h / 2], q);
+};
+const leaves = (p, r, color) => {
+  map.add(new THREE.IcosahedronGeometry(r, 1), p, euler(rand(0, 90), rand(0, 90), 0), color, 0.12);
+  solid('ball', p, [r * 0.93]);
+};
+const BARK = 0x76503a, DARK = 0x5a3c2c, PLANK = 0xa9774b, GREENS = [0x5c9440, 0x6fa845, 0x4d8543], ROCK = 0x8d8074;
+
+{
+  const ground = new THREE.CircleGeometry(60, 48, 0);
+  map.add(ground, v3(), euler(-90, 0, 0), 0x6d9c42, 0);
+  for (let i = 0; i < 26; i++) map.add(new THREE.CircleGeometry(rand(1, 3.4), 9), v3(rand(-24, 24), 0.004 + i * 0.0006, rand(-24, 24)), euler(-90, 0, 0), rand() < 0.4 ? 0x9a7b4c : 0x7bab4a, 0.03);
+  // The stump, open at the front.
+  log(v3(0, 0.3, 0), 4.6, 0.6, PLANK, null, 18);
+  for (let i = 0; i < 11; i++) {
+    const a = (200 + i * 14) * Math.PI / 180;
+    if (Math.abs(a - Math.PI * 1.5) < 0.2) continue;
+    block(v3(Math.cos(a) * 4.5, 2, Math.sin(a) * 4.5), 1.2, 3.6 + rand(-0.4, 0.7), 0.5, i % 2 ? BARK : DARK, euler(0, 90 - a * 180 / Math.PI, 0));
+  }
+  // Mirror room: a box that is open to the front.
+  const w = 2.2, h = 2.4, z = -3, d = 5.4, y = 0.6;
+  for (const x of [-1, 1]) block(v3(x * (w / 2 + 0.1), y + h / 2, z - d / 2), 0.2, h, d, DARK);
+  block(v3(0, y + h + 0.1, z - d / 2), w + 0.4, 0.2, d, BARK);
+  block(v3(0, y + h / 2, z - d), w, h, 0.2, 0x8fa3b0);
+  block(v3(0, y / 2 + 0.01, z - d / 2), w + 0.4, y + 0.02, d, PLANK, null, false);
+  solid('box', v3(0, y + h / 2, z - d / 2 - 0.02), [w / 2, h / 2, d / 2]);
+  // Trees
+  const spots = [[-7, -8], [7.5, -7.5], [0, -10.5], [-11, 1], [11, 0.5], [-8, 8], [9, 9], [-15, -9], [15, -8], [-17, 7], [17, 8], [-4, 16], [5, 17], [-11, 17], [13, 17], [6, -17], [-7, -18], [0, 23], [21, 0], [-22, -2]];
+  for (const [x, zz] of spots) {
+    const r = rand(0.55, 0.95), tall = rand(8, 12);
+    log(v3(x, tall / 2, zz), r, tall, rand() < 0.5 ? BARK : DARK, null, 9, 0.7);
+    for (let i = 0; i < 3; i++) {
+      const turn = rand(0, 360), q = euler(0, turn, 0).multiply(euler(0, 0, 68)), high = tall * rand(0.35, 0.75);
+      log(v3(x, high, zz).add(v3(0, 1.5, 0).applyQuaternion(q)), 0.17, 3, BARK, q, 6);
+      leaves(v3(x, high, zz).add(v3(0, 3.1, 0).applyQuaternion(q)), rand(0.8, 1.2), GREENS[i]);
+    }
+    leaves(v3(x, tall + 0.6, zz), rand(2, 2.8), GREENS[Math.floor(rand(0, 3))]);
+  }
+  for (let i = 0; i < 30; i++) {
+    const a = i / 30 * Math.PI * 2, high = rand(7, 13);
+    block(v3(Math.cos(a) * 29, high / 2 - 0.5, Math.sin(a) * 29), 7, high, 5, ROCK, euler(rand(-4, 4), 90 - a * 180 / Math.PI, rand(-5, 5)));
+  }
+  for (let i = 0; i < 12; i++) block(v3(rand(-20, 20), 0.3, rand(6, 22)), rand(0.8, 2.4), rand(0.8, 1.8), rand(0.8, 2.4), ROCK, euler(rand(-9, 9), rand(0, 90), rand(-9, 9)));
+  // Something to climb and jump between.
+  for (const [i, [x, zz]] of [[4.5, 9], [3, 12], [0, 13], [-3, 12]].entries()) {
+    const high = 1.2 + i * 0.9;
+    for (const sx of [-0.8, 0.8]) log(v3(x + sx, high / 2, zz), 0.1, high, DARK, null, 6);
+    block(v3(x, high, zz), 2.2, 0.16, 1.8, PLANK, euler(0, i * 20, 0));
+  }
+  block(v3(-6, 1.35, 3.6), 1.6, 0.14, 4.6, PLANK, euler(-32, 0, 0));
+}
+const lambert = o => new THREE.MeshLambertMaterial({ flatShading: true, ...o });
+scene.add(new THREE.Mesh(map.geometry(), lambert({ vertexColors: true })));
+const SPAWN = v3(0, 1.5, 1.6);
+const MIRROR = -3;
+
+// ---- lines and dots are drawn fresh every frame, two draws for all of them ----
+
+class Lines {
+  constructor(max, through) {
+    const g = new THREE.CylinderGeometry(0.5, 0.5, 1, 6, 1).rotateX(Math.PI / 2);
+    this.mesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ depthTest: !through, fog: false }), max);
+    this.mesh.setColorAt(0, new Color());
+    this.mesh.frustumCulled = false;
+    if (through) this.mesh.renderOrder = 5;
+    this.max = max;
+    scene.add(this.mesh);
+  }
+  begin() { this.mesh.count = 0; }
+  add(a, b, width, color) {
+    if (this.mesh.count >= this.max) return;
+    const d = b.clone().sub(a), length = d.length();
+    if (length < 1e-5) return;
+    const m = new Matrix4().compose(a.clone().addScaledVector(d, 0.5), new Q4().setFromUnitVectors(v3(0, 0, 1), d.divideScalar(length)), v3(width, width, length));
+    this.mesh.setMatrixAt(this.mesh.count, m);
+    this.mesh.setColorAt(this.mesh.count++, tint.set(color));
+  }
+  end() { this.mesh.instanceMatrix.needsUpdate = this.mesh.instanceColor.needsUpdate = true; }
+}
+const tint = new Color();
+const solidLines = new Lines(3000, false), throughLines = new Lines(200, true);
+const line = (a, b, width, color, through) => (through ? throughLines : solidLines).add(a, b, width, color);
+
+function ball(size, color, opacity = 1) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(size / 2, 16, 12), new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity === 1 }));
+  m.visible = false;
+  scene.add(m);
+  return m;
+}
+
+/** Text on a small canvas. */
+class Sign {
+  constructor(w, h, pixels) {
+    this.canvas = Object.assign(document.createElement('canvas'), { width: pixels, height: Math.round(pixels * h / w) });
+    this.map = new THREE.CanvasTexture(this.canvas);
+    this.map.colorSpace = THREE.SRGBColorSpace;
+    this.map.anisotropy = 4;
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: this.map, transparent: true, fog: false }));
+    scene.add(this.mesh);
+  }
+  draw(key, paint) {
+    if (this.key === key) return;
+    this.key = key;
+    const c = this.canvas.getContext('2d');
+    c.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    paint(c, this.canvas.width, this.canvas.height);
+    this.map.needsUpdate = true;
+  }
+}
+
+// ---- monkes ----
+
+const parts = (() => {
+  const make = f => { const b = new Builder(); f(b); return b.geometry(); };
+  const ico = (r, d = 1) => new THREE.IcosahedronGeometry(r, d);
+  const scaled = (g, x, y, z) => g.scale(x, y, z);
+  return {
+    torso: make(b => b.add(scaled(ico(0.2), 1.05, 1.25, 0.85), v3(0, 0.05, 0), null, 0xffffff).add(scaled(ico(0.17), 1, 0.9, 0.95), v3(0, -0.17, 0.01), null, 0xe2e2e2)
+      .add(ico(0.11), v3(-0.2, 0.15, 0), null, 0xffffff).add(ico(0.11), v3(0.2, 0.15, 0), null, 0xffffff)),
+    chest: make(b => b.add(scaled(ico(0.14), 1.1, 1, 0.5), v3(0, 0.08, -0.125), null, 0x6b625e)),
+    head: make(b => b.add(scaled(ico(0.15), 0.95, 1, 1), v3(0, 0.03, 0.02), null, 0xffffff).add(scaled(ico(0.05), 1, 1.1, 0.5), v3(-0.15, 0.02, 0.03), null, 0xdddddd).add(scaled(ico(0.05), 1, 1.1, 0.5), v3(0.15, 0.02, 0.03), null, 0xdddddd)),
+    face: make(b => {
+      b.add(scaled(ico(0.115), 1, 0.72, 0.55), v3(0, 0.055, -0.09), null, 0x6b625e).add(scaled(ico(0.095), 1.1, 0.68, 0.75), v3(0, -0.035, -0.115), null, 0x7a706b);
+      for (const x of [-0.045, 0.045]) b.add(ico(0.026), v3(x, 0.062, -0.147), null, 0xf5f2ea, 0).add(ico(0.013), v3(x, 0.062, -0.168), null, 0x141214, 0);
+      b.add(new THREE.BoxGeometry(0.09, 0.008, 0.01), v3(0, -0.05, -0.185), null, 0x2b2523, 0);
+    }),
+    arm: make(b => b.add(new THREE.CylinderGeometry(0.042, 0.034, 1, 7).rotateX(Math.PI / 2), v3(), null, 0xffffff)),
+    hand: make(b => {
+      b.add(ico(0.06).scale(0.62, 1, 1.05), v3(0, 0, 0.005), null, 0x6b625e);
+      for (const y of [-0.033, 0, 0.033]) b.add(ico(0.02).scale(0.95, 0.85, 2.4), v3(0, y, -0.075), null, 0x5d5551);
+      b.add(ico(0.02).scale(0.9, 2, 0.9), v3(0, 0.062, -0.025), euler(-35, 0, 0), 0x5d5551);
+    })
+  };
+})();
+const HATS = [
+  b => b.add(new THREE.CylinderGeometry(0.11, 0.1, 0.09, 8, 1, true), v3(0, 0.2, 0.02), null, 0xffc93d).add(new THREE.IcosahedronGeometry(0.02, 0), v3(0, 0.22, -0.09), null, 0xe0405a),
+  b => b.add(new THREE.ConeGeometry(0.09, 0.22, 9), v3(0, 0.27, 0.02), null, 0xff6fae).add(new THREE.IcosahedronGeometry(0.03, 1), v3(0, 0.39, 0.02), null, 0xfff3b0),
+  b => b.add(new THREE.CylinderGeometry(0.17, 0.17, 0.015, 12), v3(0, 0.165, 0.02), null, 0x26242b).add(new THREE.CylinderGeometry(0.1, 0.1, 0.18, 12), v3(0, 0.25, 0.02), null, 0x26242b),
+  b => b.add(new THREE.CylinderGeometry(0.3, 0.3, 0.012, 14), v3(0, 0.155, 0.02), null, 0xe6c375).add(new THREE.CylinderGeometry(0.1, 0.13, 0.1, 12), v3(0, 0.2, 0.02), null, 0xd9b25f)
+].map(f => { const b = new Builder(); f(b); return b.geometry(); });
+
+const newPose = () => ({ p: v3(), q: new Q4(), hp: v3(), hq: new Q4(), lp: v3(), lq: new Q4(), rp: v3(), rq: new Q4() });
+const copyPose = (to, from) => { for (const k in to) to[k].copy(from[k]); return to; };
+
+/** Draws a pose. The body part is the middle of the chest; hands are pulled in by nothing, like the game's. */
+class Body {
+  constructor(ghost) {
+    const o = ghost ? { transparent: true, opacity: 0.35, depthWrite: false } : {};
+    this.fur = lambert({ vertexColors: true, ...o });
+    this.skin = lambert({ vertexColors: true, ...o });
+    this.group = new THREE.Group();
+    const mesh = (g, m) => { const x = new THREE.Mesh(g, m); this.group.add(x); return x; };
+    this.torso = mesh(parts.torso, this.fur);
+    this.torso.add(new THREE.Mesh(parts.chest, this.skin));
+    this.head = mesh(parts.head, this.fur);
+    this.head.add(new THREE.Mesh(parts.face, this.skin));
+    this.hat = new THREE.Mesh(HATS[0], lambert({ vertexColors: true, side: THREE.DoubleSide }));
+    this.hat.visible = false;
+    this.head.add(this.hat);
+    this.arms = [0, 1, 2, 3].map(() => mesh(parts.arm, this.fur));
+    this.hands = [0, 1].map(() => mesh(parts.hand, this.skin));
+    // Upper left, elbow left, hand left, upper right...; the skeleton mod reads these.
+    this.bones = [0, 1, 2, 3, 4, 5].map(() => v3());
+    scene.add(this.group);
+  }
+  wear(i) { this.hat.visible = i != null; if (i != null) this.hat.geometry = HATS[i % HATS.length]; }
+  set(pose, color) {
+    this.fur.color.set(color);
+    this.torso.position.copy(pose.p); this.torso.quaternion.copy(pose.q);
+    this.head.position.copy(pose.hp); this.head.quaternion.copy(pose.hq);
+    [[-1, pose.lp, pose.lq], [1, pose.rp, pose.rq]].forEach(([side, hp, hq], i) => {
+      const [shoulder, elbow, hand] = this.bones.slice(i * 3);
+      shoulder.set(side * 0.22, 0.15, 0).applyQuaternion(pose.q).add(pose.p);
+      hand.copy(hp);
+      const reach = shoulder.distanceTo(hand), bend = Math.sqrt(Math.max(0, 0.36 * 0.36 - reach * reach / 4));
+      const out = v3(side * 0.7, -0.5, 0.6).applyQuaternion(pose.q).add(v3(0, 0, 1.4).applyQuaternion(hq)), along = hand.clone().sub(shoulder).normalize();
+      out.addScaledVector(along, -out.dot(along)).normalize();
+      elbow.copy(shoulder).add(hand).multiplyScalar(0.5).addScaledVector(out, bend);
+      for (const [mesh, a, b] of [[this.arms[i * 2], shoulder, elbow], [this.arms[i * 2 + 1], elbow, hand]]) {
+        const d = b.clone().sub(a), l = d.length() || 1e-4;
+        mesh.position.copy(a).addScaledVector(d, 0.5);
+        mesh.quaternion.setFromUnitVectors(v3(0, 0, 1), d.divideScalar(l));
+        mesh.scale.set(1, 1, l);
+      }
+      this.hands[i].position.copy(hand); this.hands[i].quaternion.copy(hq);
+    });
+  }
+  /** Painted flat on top of the map, or back to normal. */
+  through(on) {
+    if (on === this.isThrough) return;
+    this.isThrough = on;
+    this.normal ??= [this.fur, this.skin];
+    this.flat ??= new THREE.MeshBasicMaterial({ depthTest: false, fog: false });
+    const [fur, skin] = on ? [this.flat, this.flat] : this.normal;
+    for (const m of [this.torso, this.head, ...this.arms]) m.material = fur;
+    for (const m of [this.torso.children[0], this.head.children[0], ...this.hands]) m.material = skin;
+  }
+}
+const LAVA = '#ff7a1a';
+const TAGGED = '#ff731a';
+
+// ---- sound ----
+
+let audio;
+const FILES = 'https://raw.githubusercontent.com/Plmokni00/Chud-menu-files/main/';
+const clips = {};
+const wakeAudio = () => { audio ??= new AudioContext(); audio.resume(); };
+async function load(file) {
+  if (!audio) return null;
+  return clips[file] ??= fetch(FILES + encodeURI(file)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => audio.decodeAudioData(b))
+    .catch(() => { delete clips[file]; toast("Couldn't load that sound", file, 'Alert'); return null; });
+}
+let playing = [];
+async function play(file, volume = 0.6) {
+  const buffer = await load(file);
+  if (!buffer) return;
+  const source = audio.createBufferSource(), gain = audio.createGain();
+  source.buffer = buffer;
+  gain.gain.value = volume;
+  source.connect(gain).connect(audio.destination);
+  source.start();
+  playing.push(source);
+}
+function tone(from, to, decay, length, volume, type = 'sine') {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  g.gain.setValueAtTime(volume, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(volume * Math.exp(-decay * length), 1e-4), t + length);
+  o.connect(g).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+const CLICKS = ['button click.mp3', 'button click 2.mp3', 'button click 3.mp3', 'Button click 4.mp3', 'Button click 5.mp3', [520, 380, 70, 0.08], [2600, 2200, 220, 0.03], [420, 980, 32, 0.11]];
+function click() {
+  const kind = CLICKS[choice('Click sound').index];
+  if (Array.isArray(kind)) tone(...kind, set.volume);
+  else if (kind) play(kind, set.volume);
+}
+
+// ---- you ----
+
+const rig = { p: v3(), q: new Q4(), v: v3(), scale: 1 };
+const local = { hp: v3(0, 1.5, 0), hq: new Q4() };
+const head = { p: v3(), q: new Q4() };
+class Hand {
+  constructor(left) {
+    Object.assign(this, { left, lp: v3(), lq: new Q4(), p: v3(), q: new Q4(), last: v3(), stick: { x: 0, y: 0 }, touch: false, stuck: null });
+  }
+  read(b) {
+    for (const k of ['trigger', 'primary', 'secondary']) this[k + 'Down'] = b[k] && !this[k];
+    Object.assign(this, b);
+  }
+  get aim() { return FWD.clone().applyQuaternion(this.q); }
+  buzz(strength, ms) { if (set.haptics) this.pad?.hapticActuators?.[0]?.pulse?.(strength, ms)?.catch?.(() => { }); }
+}
+const L = new Hand(true), R = new Hand(false);
+const aimHand = () => set.right ? L : R, offHand = () => set.right ? R : L;
+const me = { name: 'YOU', color: '#6f8cff', hat: null, tagged: false, id: '8F2C41D07B6E93A5', pose: newPose(), body: new Body(), mirror: new Body(), ghost: new Body(true), frozen: 0 };
+me.mirror.group.matrixAutoUpdate = false;
+me.mirror.group.matrix.makeScale(1, 1, -1).setPosition(0, 0, MIRROR * 2);
+me.label = new Sign(0.9, 0.3, 512);
+const nowUp = () => UP.clone().applyQuaternion(rig.q);
+
+/** Where the head and hands are in the map, from where they are in your room. */
+function worlds() {
+  const to = (v, out) => out.copy(v).multiplyScalar(rig.scale).applyQuaternion(rig.q).add(rig.p);
+  to(local.hp, head.p); head.q.copy(rig.q).multiply(local.hq);
+  for (const h of [L, R]) { to(h.lp, h.p); h.q.copy(rig.q).multiply(h.lq); }
+}
+function turnRig(q) {
+  const keep = head.p.clone();
+  rig.q.premultiply(q).normalize();
+  worlds();
+  rig.p.add(keep.sub(head.p));
+  worlds();
+}
+function moveBy(d) { rig.p.add(d); rig.v.set(0, 0, 0); for (const h of [L, R]) h.last.add(d); worlds(); }
+function teleport(p) {
+  const chest = head.p.clone().addScaledVector(nowUp(), -0.35);
+  moveBy(p.clone().sub(chest));
+  for (const h of [L, R]) { h.last.copy(h.p); h.touch = false; }
+}
+
+const pulls = [];
+const setGravity = (owner, f) => { clearGravity(owner); pulls.push({ owner, f }); };
+const clearGravity = owner => { const i = pulls.findIndex(p => p.owner === owner); if (i >= 0) pulls.splice(i, 1); };
+const EARTH = v3(0, -9.81, 0);
+const gravity = () => pulls.length ? pulls[pulls.length - 1].f() : EARTH.clone();
+
+const past = [];
+const HAND = 0.05;
+/** Gorilla Tag's way of moving: hands hold still on what they touch, and you go the other way. */
+function physics(dt) {
+  const list = set.through ? null : near(head.p, 3 + rig.v.length() * dt + rig.scale);
+  const before = rig.p.clone(), frozen = me.frozen > 0;
+  me.frozen -= dt;
+  rig.v.addScaledVector(gravity(), dt);
+  if (rig.v.length() > 60) rig.v.setLength(60);
+  rig.p.addScaledVector(rig.v, dt);
+  worlds();
+
+  if (list) {
+    const up = nowUp();
+    for (const [down, r] of [[0, 0.15], [0.35, 0.2], [0.52, 0.17]]) {
+      const p = head.p.clone().addScaledVector(up, -down * Math.min(rig.scale, 1.3)), start = p.clone();
+      const n = pushOut(p, r, list);
+      if (!n) continue;
+      rig.p.add(p.sub(start));
+      const into = rig.v.dot(n);
+      if (into < 0) rig.v.addScaledVector(n, -into).multiplyScalar(Math.exp(-6 * dt));
+      worlds();
+    }
+  }
+
+  const step = v3(), down = gravity().normalize(), shifts = [];
+  for (const h of [L, R]) {
+    h.hit = false;
+    if (frozen) { h.last.copy(h.p); h.touch = false; continue; }
+    if (h.stuck) { shifts.push(h.stuck.clone().sub(h.p)); h.hit = true; continue; }
+    // A resting hand reaches a little further, or it loses the ground every other frame.
+    const hit = sweep(h.last, h.p.clone().sub(h.last).addScaledVector(down, h.touch ? 0.008 : 0.002), HAND, list);
+    if (!hit) { if (h.touch) shifts.push(v3()); continue; }
+    h.hit = true;
+    h.normal = hit.n;
+    shifts.push((h.touch ? h.last : hit.p).clone().sub(h.p));
+  }
+  if (L.hit || R.hit) rig.v.set(0, 0, 0);
+  for (const s of shifts) step.addScaledVector(s, 1 / shifts.length);
+  if (step.lengthSq()) {
+    const blocked = sweep(head.p, step, 0.13, list);
+    if (blocked) step.setLength(Math.max(0, blocked.t));
+    rig.p.add(step);
+    worlds();
+  }
+  for (const h of [L, R]) {
+    if (frozen) continue;
+    const was = h.touch, hit = h.stuck ? { p: h.stuck, n: UP } : sweep(h.last, h.p.clone().sub(h.last), HAND, list);
+    h.touch = h.hit || !!hit;
+    h.last.copy(hit ? hit.p : h.p);
+    if (list && !h.stuck) pushOut(h.last, HAND * 0.98, list);
+    if (h.touch && h.p.distanceTo(h.last) > 1) { h.last.copy(h.p); h.touch = false; }
+    if (h.touch && !was && clock - (h.lastTouch ?? 0) > 0.08) { h.buzz(0.25, 30); tone(150, 70, 45, 0.07, 0.25, 'triangle'); }
+    if (h.touch) h.lastTouch = clock;
+  }
+
+  past.push({ d: rig.p.clone().sub(before), dt });
+  while (past.length > 8) past.shift();
+  if (L.touch || R.touch) {
+    const speed = v3(), time = past.reduce((t, x) => t + x.dt, 0);
+    for (const x of past) speed.add(x.d);
+    speed.divideScalar(Math.max(time, 1e-3));
+    if (speed.length() > 0.3) rig.v.copy(speed).setLength(Math.min(speed.length() * set.push, set.maxSpeed));
+  }
+  if (rig.p.y < -60 || head.p.length() > 160) { teleport(SPAWN); toast('You fell out of the map', 'Back to the stump', 'Info'); }
+}
+
+const pose = newPose();
+/** Your own monke, posed from the headset and controllers. */
+function realPose(out) {
+  const up = nowUp(), forward = flat(FWD.clone().applyQuaternion(head.q), up);
+  out.q.setFromRotationMatrix(new Matrix4().makeBasis(forward.clone().cross(up), up, forward.clone().negate()));
+  out.p.copy(head.p).addScaledVector(up, -0.36).addScaledVector(forward, -0.06);
+  out.hp.copy(head.p); out.hq.copy(head.q);
+  for (const [h, p, q] of [[L, out.lp, out.lq], [R, out.rp, out.rq]]) { p.copy(h.touch ? h.last : h.p); q.copy(h.q); }
+  return out;
+}
+let driver = null;
+const claim = (owner, f) => driver = { owner, f };
+const release = owner => { if (driver?.owner === owner) driver = null; };
+
+// ---- everyone else ----
+
+const bots = [
+  { name: 'BANANAJOE', color: '#ffd23e', fps: 90, platform: 'QUEST', id: '1B7D3E90AC52F468', hat: 0, owned: false, rare: '' },
+  { name: 'COCO', color: '#e8505b', fps: 72, platform: 'STEAM', id: 'C04A97E1D83B562F', hat: 2, owned: true, rare: 'Illustrator' },
+  { name: 'MOSSY', color: '#4ec27a', fps: 72, platform: 'QUEST', id: '5E92B6F07A1CD384', hat: null, owned: true, rare: '' },
+  { name: 'LAVAGUY', color: '#a56bff', fps: 120, platform: 'STEAM', id: '93FD0C25E7B841A6', hat: 1, owned: false, rare: 'Golden ticket' },
+  { name: 'RAGEQUIT99', color: '#4cc3ff', fps: 45, platform: 'QUEST', id: 'A7461F8B0D9C3E52', hat: null, owned: true, rare: '', ars: true }
+].map((b, i) => ({
+  ...b, here: true, tagged: i === 3, muted: false, body: new Body(), pose: newPose(), p: v3(Math.cos(i * 1.25 + 0.4) * 7.5, 0, Math.sin(i * 1.25 + 0.4) * 7.5 + 3),
+  v: v3(), goal: v3(), think: 0, phase: i, face: 0, rest: 0, tag: new Sign(0.9, 0.5, 512)
+}));
+const room = { code: 'CHUDTEST', open: false, last: null };
+let inRoom = true;
+const others = () => inRoom ? bots.filter(b => b.here) : [];
+const colorOf = b => b.tagged ? TAGGED : b.color;
+const headOf = b => b.pose.hp;
+const count = () => others().length + 1;
+let roundOver = 0;
+
+function moveBots(dt, time) {
+  const list = others();
+  for (const b of list) {
+    b.think -= dt; b.rest -= dt;
+    if (b.think < 0) {
+      b.think = 1 + Math.random() * 3;
+      const prey = b.tagged ? list.filter(o => !o.tagged).sort((x, y) => x.p.distanceTo(b.p) - y.p.distanceTo(b.p))[0] : null;
+      if (prey && Math.random() < 0.6) { b.goal.copy(prey.p); b.think = 0.5; }
+      else { const a = Math.random() * 6.28, r = 6 + Math.random() * 14; b.goal.set(Math.cos(a) * r, 0, Math.sin(a) * r); if (Math.random() < 0.35) b.rest = 1.5; }
+    }
+    const to = b.goal.clone().sub(b.p).setY(0), going = b.rest < 0 && to.length() > 0.6;
+    b.v.lerp(going ? to.setLength(b.tagged ? 3.4 : 2.9) : v3(), 1 - Math.exp(-3 * dt));
+    b.p.addScaledVector(b.v, dt);
+    const chest = b.p.clone().setY(0.62), walls = near(chest, 1);
+    for (const s of walls) {
+      const d = away(s, chest) - 0.42;
+      if (d < 0) { const n = normal(chest, [s]).setY(0); if (n.lengthSq() > 0.01) b.p.addScaledVector(n.normalize(), -d); }
+    }
+    b.p.y = 0;
+    const speed = b.v.length();
+    b.phase += speed * dt * 2.6;
+    if (speed > 0.3) { const want = Math.atan2(-b.v.x, -b.v.z); b.face += Math.atan2(Math.sin(want - b.face), Math.cos(want - b.face)) * (1 - Math.exp(-7 * dt)); }
+    const o = b.pose, run = clamp(speed / 2, 0, 1), hop = Math.abs(Math.sin(b.phase)) * 0.16 * run;
+    o.q.setFromAxisAngle(UP, b.face);
+    o.p.copy(b.p).setY(0.55 + hop);
+    o.hp.set(0, 0.36, -0.06).applyQuaternion(o.q).add(o.p);
+    const look = head.p.distanceTo(o.hp) < 5 && !run ? head.p.clone().sub(o.hp) : v3(Math.sin(time * 0.7 + b.phase) * 0.5, 0, -1).applyQuaternion(o.q);
+    o.hq.slerp(lookAt(look), 1 - Math.exp(-6 * dt));
+    for (const [s, p, q] of [[-1, o.lp, o.lq], [1, o.rp, o.rq]]) {
+      const swing = Math.sin(b.phase + (s > 0 ? Math.PI : 0));
+      p.set(s * 0.33, -0.5 - hop + Math.max(0, Math.cos(b.phase + (s > 0 ? Math.PI : 0))) * 0.25 * run, -0.12 - swing * 0.33 * run).applyQuaternion(o.q).add(o.p);
+      q.copy(o.q).multiply(euler(0, 0, s * -90));
+    }
+  }
+  for (const b of list.filter(b => b.tagged)) {
+    const hit = list.find(o => !o.tagged && o.p.distanceTo(b.p) < 0.9);
+    if (hit) hit.tagged = true;
+  }
+  // Touching someone with your hand, as in the game.
+  if (me.tagged && !driver) for (const b of list) if (!b.tagged && [L, R].some(h => h.p.distanceTo(b.pose.p) < 0.4)) tag(b);
+  if (list.length && list.every(b => b.tagged)) {
+    roundOver += dt;
+    if (roundOver > 5) { roundOver = 0; const it = list[Math.floor(Math.random() * list.length)]; for (const b of bots) b.tagged = b === it; me.tagged = false; toast('New round', it.name + ' is it', 'Info'); }
+  } else roundOver = 0;
+}
+const lookAt = d => new Q4().setFromRotationMatrix(new Matrix4().lookAt(v3(), d, UP));
+function tag(b) { if (!b.tagged) { b.tagged = true; tone(300, 900, 14, 0.18, 0.2, 'square'); } }
+
+let nextMove = 70;
+function comeAndGo(dt) {
+  if (!inRoom || (nextMove -= dt) > 0) return;
+  nextMove = 50 + Math.random() * 40;
+  const gone = bots.find(b => !b.here), b = gone ?? bots[Math.floor(Math.random() * bots.length)];
+  b.here = !b.here;
+  if (isOn('Join and leave alerts')) toast(b.name + (b.here ? ' joined' : ' left'), count() + ' players', b.here ? 'Join' : 'Leave');
+}
+function leave() { if (inRoom) { inRoom = false; room.last = room.code; nextMove = 70; } }
+function join(code, open = false) {
+  if (!code) return toast('No code to join', null, 'Warn');
+  if (inRoom && room.code.toLowerCase() === code.toLowerCase()) return toast('You are already in ' + code);
+  toast(open ? 'Finding a public room' : 'Joining ' + code);
+  leave();
+  setTimeout(() => {
+    Object.assign(room, { code, open });
+    inRoom = true;
+    for (const b of bots) b.here = true;
+    if (isOn('Join and leave alerts')) toast('Joined ' + code, count() + ' players', 'Join');
+  }, 1200);
+}
+
+// ---- the menu ----
+
+const NAMES = ['Pinned', 'Active', 'Move', 'Visual', 'Fun', 'Body', 'Tag', 'Master', 'Room', 'Safety', 'Sounds', 'Settings'];
+const catalog = JSON.parse(document.getElementById('catalog').textContent);
+const items = NAMES.flatMap(t => (catalog[t] ?? []).map(i => Object.assign(i, { tab: t, index: 0, isOn: false })));
+const item = Object.fromEntries(items.map(i => [i.n, i]));
+const choice = n => item[n];
+const isOn = n => item[n].isOn;
+const pins = new Set();
+/** What the settings are set to. */
+const set = { push: 1.1, maxSpeed: 6.5, haptics: true, volume: 0.5 };
+/** What each row does; filled in below. A row that is in none of them only works in the real game. */
+const mods = {}, picks = {}, runs = {}, infos = {};
+const ONLY = 'Only does something in the real game';
+
+function switchTo(m, on, tell = true) {
+  if (m.isOn === on) return;
+  const mod = mods[m.n];
+  if (on) {
+    const reason = mod?.blocked?.();
+    if (reason) return toast(m.n, reason, 'Warn');
+    if (m.g) for (const o of items) if (o.isOn && o.g === m.g) switchTo(o, false, false);
+  }
+  m.isOn = on;
+  tryRun(() => on ? mod?.enable?.(mod) : mod?.disable?.(mod));
+  if (tell) toast(m.n, mod ? m.t : ONLY, on ? 'Done' : 'Off', on ? 'ON' : 'OFF');
+  save();
+  menu.stale = true;
+}
+function eachOn(f) {
+  for (const m of items) {
+    if (!m.isOn || !mods[m.n]) continue;
+    const reason = mods[m.n].blocked?.();
+    if (reason) { switchTo(m, false, false); toast(m.n + ' switched off', reason, 'Warn'); continue; }
+    try { f(mods[m.n], m); } catch (e) { console.error(m.n, e); switchTo(m, false, false); toast(m.n + ' switched off', 'It hit an error', 'Alert'); }
+  }
+}
+function pick(m, i) {
+  m.index = (i % m.o.length + m.o.length) % m.o.length;
+  tryRun(() => picks[m.n]?.(m.o[m.index], m.index));
+}
+
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('chud ' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('chud ' + k, JSON.stringify(v)); return true; } catch { return false; } } };
+let loading = false;
+const state = () => ({ on: items.filter(m => m.isOn && !m.forget).map(m => m.n), set: Object.fromEntries(items.filter(m => m.o).map(m => [m.n, m.o[m.index]])), pins: [...pins] });
+const save = () => { if (!loading) store.set('menu', state()); };
+function apply(data) {
+  loading = true;
+  for (const m of items.filter(m => m.o)) { const i = m.o.indexOf(data?.set?.[m.n]); pick(m, i >= 0 ? i : m.d ?? 0); }
+  for (const m of items.filter(m => m.k === 'Switch')) switchTo(m, data?.on ? !m.forget && data.on.includes(m.n) : !!m.on, false);
+  pins.clear();
+  for (const p of data?.pins ?? []) if (item[p]) pins.add(p);
+  loading = false;
+}
+
+const view = {
+  tab: 2, page: 0, home: true, tip: '',
+  get hasHome() { return set.style !== 'New'; },
+  get live() { return !(this.hasHome && this.home) && this.shown().some(i => i.k === 'Info'); },
+  shown() { return this.tab === 0 ? items.filter(i => pins.has(i.n)) : this.tab === 1 ? items.filter(i => i.isOn && !i.on) : items.filter(i => i.tab === NAMES[this.tab]); },
+  rows() {
+    if (this.hasHome && this.home) return NAMES.map((n, i) => ({ label: n, kind: 'Command', go: 'tab:' + i }));
+    const rows = this.shown().map(i => ({ id: i.n, label: i.k === 'Info' ? infos[i.n]() : i.n, kind: i.k, on: i.isOn, value: i.o?.[i.index], pinned: pins.has(i.n), canPin: i.k !== 'Info' && !i.demo }));
+    if (this.hasHome) rows.unshift({ label: 'Exit ' + NAMES[this.tab], kind: 'Command', go: 'home' });
+    return rows;
+  },
+  status() {
+    const s = Math.floor(performance.now() / 1000), two = n => String(n).padStart(2, '0');
+    return ((isOn('Show FPS') ? Math.round(fps) + ' fps' : '') + '   ' + (isOn('Show session time') ? Math.floor(s / 3600) + ':' + two(Math.floor(s / 60) % 60) + ':' + two(s % 60) : '')).trim();
+  },
+  make() {
+    const rows = this.rows(), pages = Math.max(1, Math.ceil(rows.length / Chud.perPage));
+    this.page = clamp(this.page, 0, pages - 1);
+    const empty = rows.every(r => r.go) && !(this.hasHome && this.home);
+    return {
+      tabs: NAMES, tab: this.tab, page: this.page, pages, status: this.status(), canLeave: inRoom,
+      tip: !empty ? this.tip : this.tab === 0 ? 'Press the dot left of any mod to keep it here.' : 'Nothing is on.',
+      rows: rows.slice(this.page * Chud.perPage, (this.page + 1) * Chud.perPage)
+    };
+  },
+  press(id) {
+    const [, verb, arg = ''] = id.match(/^(\w+):?(.*)$/);
+    if (verb === 'tab') return void Object.assign(this, { tab: +arg, home: false, page: 0, tip: '' });
+    if (verb === 'home') return void Object.assign(this, { home: true, page: 0, tip: '' });
+    if (verb === 'page') { const n = Math.max(1, Math.ceil(this.rows().length / Chud.perPage)); this.page = (this.page + +arg + n) % n; return; }
+    if (verb === 'leave') return leave();
+    const i = this.shown().find(i => i.n === arg);
+    if (!i) return;
+    this.tip = i.t ?? '';
+    if (verb === 'pin') { if (!pins.delete(arg)) pins.add(arg); }
+    else if (i.k === 'Switch') switchTo(i, !i.isOn);
+    else if (i.k === 'Choice') pick(i, i.index + (verb === 'prev' ? -1 : 1));
+    else if (runs[i.n]) runs[i.n]();
+    else toast(i.n, ONLY, 'Warn');
+    save();
+  }
+};
+
+const theme = () => Chud.themes[set.theme ?? 0];
+const font = (size, bold) => (set.style === 'New' ? `${bold ? 700 : 500} ${size}px Barlow, "Segoe UI", Arial` : `${bold ? 700 : 400} ${size}px "Comic Neue", "Comic Sans MS", cursive`) + ', sans-serif';
+const DENSE = 4;
+function paint(c, sheet, skip, shift) {
+  c.setTransform(DENSE, 0, 0, DENSE, 0, 0);
+  c.clearRect(0, 0, sheet.width, sheet.height);
+  c.textBaseline = 'middle';
+  for (const e of [...sheet.elements].sort((a, b) => a.layer - b.layer)) {
+    if (skip?.(e)) continue;
+    c.fillStyle = theme()[e.color];
+    const y = e.y + (shift?.[e.motion] ?? 0);
+    if (!e.text) {
+      c.save();
+      c.translate(e.x + e.w / 2, y + e.h / 2);
+      c.rotate(e.turn * Math.PI / 180);
+      c.beginPath();
+      c.roundRect(-e.w / 2, -e.h / 2, e.w, e.h, e.radius);
+      c.fill();
+      c.restore();
+      continue;
+    }
+    let size = e.size, text = e.text;
+    c.font = font(size, e.bold);
+    const wide = c.measureText(text).width;
+    if (wide > e.w) { size = Math.max(size * 0.6, size * e.w / wide); c.font = font(size, e.bold); }
+    while (text.length > 1 && c.measureText(text).width > e.w + 0.5) text = text.replace(/.…?$/, '…');
+    c.textAlign = e.align.toLowerCase();
+    c.fillText(text, e.align === 'Left' ? e.x : e.align === 'Right' ? e.x + e.w : e.x + e.w / 2, y + e.h / 2 + size * 0.05);
+  }
+}
+/** A painted sheet in the world, one unit to the millimetre. */
+class Panel {
+  constructor(order) {
+    this.group = new THREE.Group();
+    this.canvas = document.createElement('canvas');
+    this.behind = document.createElement('canvas');
+    const mesh = () => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, fog: false, toneMapped: false }));
+      m.renderOrder = order;
+      this.group.add(m);
+      return m;
+    };
+    this.front = mesh(); this.back = mesh();
+    this.back.rotation.y = Math.PI;
+    this.back.position.z = -1;
+    scene.add(this.group);
+  }
+  draw(sheet, skip, shift) {
+    const w = sheet.width * DENSE, h = sheet.height * DENSE;
+    if (this.canvas.width !== w || this.canvas.height !== h || !this.front.material.map) {
+      Object.assign(this.canvas, { width: w, height: h });
+      Object.assign(this.behind, { width: w / DENSE, height: h / DENSE });
+      for (const [mesh, canvas] of [[this.front, this.canvas], [this.back, this.behind]]) {
+        mesh.material.map?.dispose();
+        mesh.material.map = new THREE.CanvasTexture(canvas);
+        mesh.material.map.colorSpace = THREE.SRGBColorSpace;
+        mesh.material.map.anisotropy = 8;
+        mesh.material.needsUpdate = true;
+        mesh.scale.set(sheet.width, sheet.height, 1);
+      }
+    }
+    paint(this.canvas.getContext('2d'), sheet, skip, shift);
+    const b = this.behind.getContext('2d');
+    b.clearRect(0, 0, w, h);
+    b.fillStyle = theme().Rail;
+    for (const e of sheet.elements) if (e.layer === 0) { b.beginPath(); b.roundRect(e.x, e.y, e.w, e.h, e.radius); b.fill(); }
+    this.front.material.map.needsUpdate = this.back.material.map.needsUpdate = true;
+  }
+  drop() { for (const m of [this.front, this.back]) { m.material.map?.dispose(); m.material.dispose(); m.geometry.dispose(); } scene.remove(this.group); }
+}
+
+const tip = ball(0.012, '#fff');
+tip.renderOrder = 12;
+const menu = {
+  // The status line changes all the time, so it is a piece of its own: redrawing the whole menu for it makes a headset stutter.
+  panel: new Panel(10), status: new Panel(11), finger: new Chud.Fingertip(), open: false, shown: 0, stale: true, slide: 1, was: false, nextPress: 0, nextRefresh: 0,
+  toggle(open) {
+    if (open === this.open) return;
+    this.open = open;
+    if (open) { this.finger.disarm(); this.rest = null; this.stale = true; }
+  },
+  tick(button) {
+    if (set.hold && inVr) this.toggle(button);
+    else if (button && !this.was) this.toggle(!this.open);
+    this.was = button;
+  },
+  late(dt, now) {
+    this.shown = clamp(this.shown + (this.open ? 1 : -1) * (set.animate ? dt / 0.16 : 1), 0, 1);
+    this.panel.group.visible = this.shown > 0;
+    tip.visible = false;
+    if (!this.shown) return;
+    if (now > this.nextRefresh) { this.nextRefresh = now + 0.5; if (view.live) this.stale = true; else this.drawStatus(); }
+    if (this.stale && this.open) {
+      this.stale = false;
+      const made = view.make();
+      this.layout = new Chud.Layout(made, set.style);
+      this.line = this.layout.elements.find(e => e.text && e.text === made.status);
+      this.drawStatus();
+      const tab = this.layout.elements.find(e => e.motion === 'tab')?.y;
+      if (set.animate && this.rest != null && tab != null && tab !== this.rest) { this.from = this.rest - tab; this.slide = 0; }
+      this.rest = tab;
+      this.dirty = true;
+    }
+    if (this.slide < 1) { this.slide = Math.min(1, this.slide + dt / 0.12); this.dirty = true; }
+    if (this.dirty) { this.dirty = false; this.panel.draw(this.layout, e => e === this.line, { tab: (this.from ?? 0) * (1 - this.slide) ** 2 }); }
+
+    const g = this.panel.group, grown = Math.max(1 - (1 - this.shown) ** 2, 1e-4) * 0.001 * set.size;
+    if (inVr) {
+      // Off the inner side of the wrist, facing away from the palm; the same place as MenuHost.Place.
+      const h = offHand(), turn = h.q.clone().multiply(set.right ? euler(0, 0, 180) : new Q4());
+      g.position.copy(h.p).add(RIGHT.clone().applyQuaternion(turn).multiplyScalar(0.053).add(v3(0, 0.02, 0)).multiplyScalar(rig.scale));
+      const up = v3(0, 1, 0).applyQuaternion(h.q), out = RIGHT.clone().applyQuaternion(turn);
+      g.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(up.clone().cross(out), up, out));
+      g.scale.setScalar(grown * rig.scale);
+    } else {
+      const away = Math.max(0.5, this.layout.width * 0.00115 * set.size / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect));
+      g.position.copy(eye.p).addScaledVector(FWD.clone().applyQuaternion(eye.q), away);
+      g.quaternion.copy(eye.q);
+      g.scale.setScalar(grown);
+    }
+    g.updateMatrixWorld();
+    if (!this.open || this.shown < 1) return;
+    let id = null;
+    if (inVr) {
+      const h = aimHand();
+      tip.visible = true;
+      tip.material.color.set(theme().Accent);
+      tip.position.copy(h.p).addScaledVector(h.aim, 0.1 * rig.scale);
+      tip.scale.setScalar(rig.scale);
+      const p = g.worldToLocal(tip.position.clone());
+      id = this.finger.update(this.layout, p.x + this.layout.width / 2, this.layout.height / 2 - p.y, p.z);
+    } else if (tapped) id = this.under(tapped);
+    if (!id || now < this.nextPress) return;
+    this.nextPress = now + 0.15;
+    aimHand().buzz(0.35, 40);
+    click();
+    tryRun(() => view.press(id));
+    this.stale = true;
+  },
+  drawStatus() {
+    this.status.group.visible = !!this.line;
+    if (!this.line) return;
+    const e = this.line, text = view.status();
+    this.status.draw({ width: e.w, height: e.h, elements: [{ ...e, text, x: 0, y: 0 }] });
+    this.status.group.position.set(e.x + e.w / 2 - this.layout.width / 2, this.layout.height / 2 - e.y - e.h / 2, 0.5);
+    this.panel.group.add(this.status.group);
+  },
+  under(at) {
+    if (!this.layout || !this.shown) return null;
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(at, camera);
+    const hit = ray.intersectObject(this.panel.front)[0];
+    if (!hit) return null;
+    const p = this.panel.group.worldToLocal(hit.point);
+    return Chud.find(this.layout.targets, p.x + this.layout.width / 2, this.layout.height / 2 - p.y);
+  }
+};
+
+const toasts = { live: [], root: new THREE.Group(), q: new Q4(), made: false };
+scene.add(toasts.root);
+function toast(title, detail = null, toneName = 'Info', badge = null) {
+  if (set.quiet) return;
+  let t = toasts.live.find(t => t.title === title);
+  if (!t) {
+    if (toasts.live.length >= 4) dropToast(toasts.live[0]);
+    toasts.live.push(t = { title, shown: 0, slot: 0 });
+  } else { t.panel?.drop(); t.timer?.removeFromParent(); t.panel = null; t.shown = Math.min(t.shown, 0.7); }
+  Object.assign(t, { detail, tone: toneName, tag: badge, life: set.seconds ?? 3, until: performance.now() / 1000 + (set.seconds ?? 3) });
+}
+function dropToast(t) { t.panel?.drop(); toasts.live.splice(toasts.live.indexOf(t), 1); }
+function lateToasts(dt, now) {
+  for (const t of [...toasts.live]) {
+    const over = now > t.until;
+    t.shown = clamp(t.shown + (over ? -1 : 1) * (set.animate ? dt / 0.22 : 1), 0, 1);
+    if (over && !t.shown) dropToast(t);
+  }
+  if (!toasts.live.length) { toasts.made = false; return; }
+  const root = toasts.root;
+  if (inVr) {
+    toasts.q.slerp(head.q, toasts.made ? 1 - Math.exp(-16 * dt) : 1);
+    root.position.copy(eye.p).add(v3(-0.2, -0.2, -0.75).multiplyScalar(rig.scale).applyQuaternion(toasts.q));
+    root.quaternion.copy(toasts.q);
+    root.scale.setScalar(0.001 * rig.scale);
+  } else {
+    const high = Math.tan(camera.fov * Math.PI / 360) * 0.45, size = high * 2 / 720;
+    root.position.copy(eye.p).add(v3(-high * camera.aspect + 138 * size, -high + 84 * size, -0.45).applyQuaternion(eye.q));
+    root.quaternion.copy(eye.q);
+    root.scale.setScalar(size);
+  }
+  toasts.made = true;
+  toasts.live.forEach((t, i) => {
+    const slot = toasts.live.length - 1 - i;
+    if (!t.panel) {
+      const card = new Chud.ToastCard(t.title, t.detail, t.tone, t.tag, set.style), bar = card.elements.find(e => e.motion === 'timer');
+      t.panel = new Panel(20);
+      t.panel.draw(card, e => e === bar);
+      root.add(t.panel.group);
+      t.timer = new THREE.Mesh(new THREE.PlaneGeometry(1, bar.h), new THREE.MeshBasicMaterial({ color: theme()[bar.color], fog: false, toneMapped: false, transparent: true }));
+      t.timer.renderOrder = 21;
+      t.bar = { x: bar.x - card.width / 2, y: card.height / 2 - bar.y - bar.h / 2, w: bar.w };
+      t.panel.group.add(t.timer);
+      t.slot = slot;
+    } else t.slot += (slot - t.slot) * (set.animate ? 1 - Math.exp(-14 * dt) : 1);
+    const eased = 1 - (1 - t.shown) ** 2, g = t.panel.group, part = Math.max(clamp((t.until - now) / t.life, 0, 1), 0.001);
+    g.position.set(-70 * (1 - eased), t.slot * 54, 0);
+    g.scale.setScalar(Math.max(0.001, 0.6 + 0.4 * eased));
+    t.timer.scale.x = t.bar.w * part;
+    t.timer.position.set(t.bar.x + t.bar.w * part / 2, t.bar.y, 1);
+  });
+}
+
+// ---- what the rows do ----
+
+const eye = { p: v3(), q: new Q4() };
+let inVr = false, tapped = null, fps = 60, clock = 0;
+const keys = new Set();
+
+const dots = [];
+/** Hold grip to aim, trigger to fire; the same rules as Gun.cs. */
+function gun({ locks, fire, unlock, tick, blocked, pose }) {
+  const dot = ball(0.12, '#fff');
+  dots.push(dot);
+  const drop = g => { if (locks && g.locked) { g.locked = null; unlock?.(g); } };
+  return {
+    blocked, pose, dot,
+    tick(g, m) {
+      if (g.locked && !others().includes(g.locked)) drop(g);
+      const h = aimHand();
+      g.aiming = h.grip && !(menu.open && !inVr);
+      dot.visible = g.aiming;
+      if (!g.aiming) { drop(g); tick?.(g, m); return; }
+      const from = h.p.clone(), dir = h.aim, wall = sweep(from, dir.clone().multiplyScalar(120), 0.01, solids);
+      let reach = wall ? wall.t : 120, best = null, closest = reach + 0.3;
+      for (const b of others()) {
+        const to = b.pose.p.clone().sub(from), along = to.dot(dir);
+        if (along <= 0 || along > closest || to.cross(dir).length() > 0.35 + along * 0.01) continue;
+        closest = along;
+        best = b;
+      }
+      const who = g.locked ?? best;
+      g.hit = !!(wall || who);
+      g.point = who ? who.pose.p.clone() : from.clone().addScaledVector(dir, reach);
+      const color = h.trigger || g.locked ? theme().Accent : theme().Muted;
+      line(from, g.point, 0.012 * rig.scale, color);
+      dot.material.color.set(color);
+      dot.position.copy(g.point);
+      if (h.triggerDown) { if (locks && who) g.locked = who; fire?.(g, who, m); }
+      tick?.(g, m);
+    },
+    disable(g) { drop(g); dot.visible = false; }
+  };
+}
+
+const num = f => v => f(+v);
+Object.assign(picks, {
+  'Theme': (_, i) => { set.theme = i; for (const t of toasts.live) t.until = 0; },
+  'Menu layout': v => { set.style = v; for (const t of [...toasts.live]) dropToast(t); },
+  'Menu hand': (_, i) => set.right = i === 1,
+  'Open menu by': (_, i) => set.hold = i === 0,
+  'Menu size': num(v => set.size = v),
+  'Click sound': (_, i) => { if (typeof CLICKS[i] === 'string') load(CLICKS[i]); },
+  'Click volume': num(v => set.volume = v),
+  'Notification time': num(v => set.seconds = v),
+  'Fly speed': num(v => set.fly = v),
+  'WASD sense': num(v => set.sense = v),
+  'Boost amount': (_, i) => { set.boost = i; },
+  'Gravity': (_, i) => { clearGravity('row'); if (i) setGravity('row', () => EARTH.clone().multiplyScalar([1, 0.3, 0, 2, -0.5][i])); },
+  'Arm length': num(v => set.arms = v),
+  'Platform type': (_, i) => set.sticky = i === 1,
+  'Pull strength': num(v => set.pull = v),
+  'Splash delay': num(v => set.splash = v),
+  'Spoofed FPS': num(v => set.spoof = v),
+  'Flip direction': (_, i) => set.flip = [v3(1, 0, 0), v3(-1, 0, 0), v3(0, 0, -1)][i],
+  'Hand lead amount': num(v => set.lead = v),
+  'Aura range': num(v => set.aura = v),
+  'Time of day': (_, i) => light(i),
+  'Weather': (_, i) => rain.visible = i === 2
+});
+function light(i) {
+  const [back, sunColor, sunPower, skyPower] = [
+    ['#9ed3ea', '#fff4dc', 2.1, 1.9], ['#0d1730', '#7f95d8', 0.5, 0.5], ['#e7a58c', '#ffbf91', 1.4, 1.2],
+    ['#bfe0e8', '#ffeccb', 1.9, 1.7], ['#8fcdf0', '#ffffff', 2.4, 2], ['#d9805a', '#ff9a5c', 1.5, 1.1]
+  ][i];
+  scene.background = new Color(back);
+  scene.fog.color.set(back);
+  sun.color.set(sunColor); sun.intensity = sunPower;
+  sky.color.set(back).lerp(new Color('#ffffff'), 0.5); sky.intensity = skyPower;
+}
+const rain = (() => {
+  const p = [];
+  for (let i = 0; i < 700; i++) { const x = rand(-9, 9), y = rand(0, 9), z = rand(-9, 9); p.push(x, y, z, x, y + 0.28, z); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#cfe4f2', transparent: true, opacity: 0.5 }));
+  m.frustumCulled = false;
+  scene.add(m);
+  return m;
+})();
+
+const flag = key => ({ enable: () => set[key] = true, disable: () => set[key] = false });
+const tapNear = { l: false, r: false };
+const drops = [], drawing = [], trails = { l: [], r: [] };
+let drawingNow = null, checkpoint = null, preset = 0;
+picks['Preset'] = (_, i) => preset = i;
+
+// Move
+mods['Fly'] = {
+  tick() {
+    if (!aimHand().secondary) return clearGravity('Fly');
+    setGravity('Fly', () => v3());
+    moveBy(FWD.clone().applyQuaternion(head.q).multiplyScalar(set.fly * dtNow));
+  },
+  disable: () => clearGravity('Fly')
+};
+const level = () => { const up = nowUp(); return [flat(FWD.clone().applyQuaternion(head.q), up), flat(RIGHT.clone().applyQuaternion(head.q), up), up]; };
+mods['Stick fly'] = {
+  enable: () => setGravity('Stick fly', () => v3()), disable: () => clearGravity('Stick fly'),
+  tick() {
+    const [f, r, up] = level(), dead = v => Math.abs(v) < 0.12 ? 0 : v;
+    moveBy(f.multiplyScalar(dead(L.stick.y)).addScaledVector(r, dead(L.stick.x)).addScaledVector(up, dead(R.stick.y)).clampLength(0, 1).multiplyScalar(set.fly * dtNow));
+  }
+};
+mods['Keyboard fly'] = {
+  enable: () => setGravity('Keyboard fly', () => v3()), disable: () => clearGravity('Keyboard fly'),
+  tick() {
+    const [f, r, up] = level(), axis = (a, b) => keys.has(a) - keys.has(b);
+    moveBy(f.multiplyScalar(axis('KeyW', 'KeyS')).addScaledVector(r, axis('KeyD', 'KeyA')).addScaledVector(up, axis('Space', 'ControlLeft')).clampLength(0, 1).multiplyScalar(set.fly * dtNow));
+  }
+};
+mods['Speed boost'] = { tick() { set.maxSpeed = [7.5, 8, 9, 12, 15, 20, 30, 50, 100, 200][set.boost]; set.push = [1.1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10][set.boost]; }, disable() { set.maxSpeed = 6.5; set.push = 1.1; } };
+mods['Long arms'] = { tick: () => rig.scale = set.arms, disable: () => rig.scale = 1 };
+mods['Platforms'] = {
+  held: {},
+  tick(m) {
+    for (const h of [L, R]) {
+      const k = h.left ? 'l' : 'r';
+      if (h.grip && !m.held[k]) {
+        const p = h.p.clone().add(v3(h.left ? 0.075 : -0.075, 0, 0).multiplyScalar(rig.scale).applyQuaternion(h.q));
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.38, 0.28), new THREE.MeshBasicMaterial({ color: theme().Accent }));
+        mesh.position.copy(p); mesh.quaternion.copy(h.q); mesh.scale.setScalar(rig.scale);
+        scene.add(mesh);
+        m.held[k] = { mesh, solid: solid('box', p, [0.0125, 0.19, 0.14].map(x => x * rig.scale), h.q) };
+        if (set.sticky) h.stuck = h.p.clone();
+        else h.last.copy(h.p);
+      } else if (!h.grip && m.held[k]) this.remove(m, h, k);
+    }
+  },
+  remove(m, h, k) {
+    if (!m.held[k]) return;
+    m.held[k].mesh.removeFromParent();
+    solids.splice(solids.indexOf(m.held[k].solid), 1);
+    m.held[k] = h.stuck = null;
+  },
+  disable(m) { this.remove(m, L, 'l'); this.remove(m, R, 'r'); }
+};
+mods['Noclip'] = { tick: () => set.through = aimHand().primary, disable: () => set.through = false };
+mods['Pull'] = {
+  was: {},
+  tick(m) {
+    for (const h of [L, R]) {
+      if (h.grip && m.was[h.left] && !h.touch) moveKeeping(rig.v.clone().setY(0).multiplyScalar(set.pull / Math.max(set.maxSpeed, 1)));
+      m.was[h.left] = h.touch;
+    }
+  }
+};
+function moveKeeping(d) { const v = rig.v.clone(); moveBy(d); rig.v.copy(v); }
+mods['Spider monke'] = {
+  enable(m) { m.tilt = new Q4(); m.target = new Q4(); setGravity('Spider monke', () => EARTH.clone().applyQuaternion(m.tilt)); },
+  tick(m) {
+    const h = [L, R].find(h => h.touch && h.normal);
+    if (h) m.target.copy(m.tilt).premultiply(new Q4().setFromUnitVectors(UP.clone().applyQuaternion(m.tilt), h.normal));
+    const next = m.tilt.clone().slerp(m.target, 1 - Math.exp(-5 * dtNow));
+    turnRig(next.clone().multiply(m.tilt.clone().invert()));
+    m.tilt.copy(next);
+  },
+  disable(m) {
+    clearGravity('Spider monke');
+    turnRig(new Q4().setFromUnitVectors(nowUp(), UP));
+  }
+};
+mods['Thrusters'] = {
+  tick() {
+    for (const h of [L, R]) if (h.grip) { rig.v.addScaledVector(v3(h.left ? -1 : 1, 0, 0).applyQuaternion(h.q), 18 * dtNow); h.buzz(0.12, 20); }
+  }
+};
+mods['Grapple gun'] = gun({
+  fire(g) { g.hook = g.hit ? g.point.clone() : null; },
+  tick(g) {
+    if (!g.aiming || !aimHand().trigger) g.hook = null;
+    if (!g.hook) return;
+    const to = g.hook.clone().sub(aimHand().p);
+    if (to.length() > 1) rig.v.addScaledVector(to.normalize(), 26 * dtNow);
+  }
+});
+mods['Minos Prime'] = {
+  enable() { load('CRUSH !.mp3'); load('slam sound.mp3'); },
+  tick(m) {
+    const h = aimHand();
+    if (h.secondaryDown) { rig.v.y = 20; m.ready = true; m.falling = false; play('CRUSH !.mp3'); }
+    else if (h.primaryDown && m.ready) { rig.v.copy(FWD).applyQuaternion(head.q).multiplyScalar(35); m.ready = false; m.falling = true; }
+    else if (m.falling && rig.v.length() < 5) { m.falling = false; play('slam sound.mp3'); }
+  },
+  disable(m) { m.ready = m.falling = false; }
+};
+mods['Teleport gun'] = gun({ fire(g) { if (g.hit) teleport(g.point.clone().add(v3(0, 0.6, 0))); } });
+runs['Set checkpoint'] = () => { checkpoint = head.p.clone().addScaledVector(nowUp(), -0.35); toast('Checkpoint set', null, 'Done'); };
+runs['Go to checkpoint'] = () => checkpoint ? teleport(checkpoint) : toast('No checkpoint yet', 'Set one first', 'Warn');
+runs['Go to stump'] = () => teleport(SPAWN);
+
+// Visual
+mods['Tracers'] = { late() { for (const b of others()) line(aimHand().p, b.pose.p, 0.01, colorOf(b), true); } };
+mods['Boxes'] = {
+  late() {
+    for (const b of others()) {
+      const c = b.pose.p, q = lookAt(c.clone().sub(head.p)), r = v3(0.38, 0, 0).applyQuaternion(q), u = v3(0, 0.5, 0).applyQuaternion(q);
+      const k = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => c.clone().addScaledVector(r, x).addScaledVector(u, y));
+      k.forEach((p, i) => line(p, k[(i + 1) % 4], 0.015, colorOf(b), true));
+    }
+  }
+};
+mods['Skeletons'] = {
+  late() {
+    for (const b of others()) {
+      const [lu, le, lh, ru, re, rh] = b.body.bones, chain = [lh, le, lu, b.pose.hp, b.pose.p.clone().add(v3(0, -0.2, 0)), b.pose.hp, ru, re, rh];
+      for (let i = 1; i < chain.length; i++) if (i !== 5) line(chain[i - 1], chain[i], 0.02, colorOf(b), true);
+    }
+  }
+};
+mods['See through walls'] = { late() { for (const b of bots) { b.body.through(true); b.body.flat.color.set(colorOf(b)); } }, disable() { for (const b of bots) b.body.through(false); } };
+const tagLines = [
+  ['Tag shows ARS', b => b.ars ? 'ON ARS' : ''], ['Tag shows ID', b => b.id], ['Tag shows cosmetics', b => b.rare], ['Tag shows platform', b => b.platform],
+  ['Tag shows FPS', b => b.fps + ' fps'], ['Tag shows distance', b => Math.round(headOf(b).distanceTo(head.p)) + ' m'], ['Tag shows name', b => b.name]
+];
+for (const [n] of tagLines) mods[n] = {};
+const writeLines = (c, w, h, lines, color, size) => {
+  c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillStyle = color; c.font = font(size, true);
+  lines.forEach((t, i) => c.fillText(t, w / 2, h - (lines.length - 1 - i) * size * 1.05, w));
+};
+mods['Name tags'] = {
+  late(m) {
+    const fresh = clock > (m.next ?? 0);
+    if (fresh) m.next = clock + 0.25;
+    for (const b of others()) {
+      const s = b.tag, p = headOf(b).clone().add(v3(0, 0.35, 0)), far = p.distanceTo(eye.p), grow = Math.max(1, far / 3);
+      s.mesh.visible = true;
+      s.mesh.scale.setScalar(grow);
+      s.mesh.quaternion.copy(lookAt(p.clone().sub(eye.p)));
+      s.mesh.position.copy(p).add(v3(0, 0.25 * grow, 0));
+      if (!fresh) continue;
+      const lines = tagLines.filter(([n]) => isOn(n)).map(([, f]) => f(b)).filter(Boolean), color = colorOf(b);
+      s.draw(lines.join('|') + color + set.style, (c, w, h) => writeLines(c, w, h, lines, color, 34));
+    }
+  }
+};
+mods['Third person'] = { enable: () => set.behind = true, tick() { if (offHand().primaryDown) set.behind = !set.behind; }, disable: () => set.behind = false };
+
+// Fun
+mods['Unlock all cosmetics'] = { enable: () => { me.hat ??= 3; }, disable: () => me.hat = null };
+mods['SS tryon all cosmetics'] = { enable: m => { m.n = 0; m.next = 0; }, tick(m) { if (clock < m.next) return; m.next = clock + 0.4; if (m.n > 7) return switchTo(item['SS tryon all cosmetics'], false); me.hat = m.n++ % 4; }, disable: () => me.hat = isOn('Unlock all cosmetics') ? 3 : null };
+mods['Remove all cosmetics'] = { tick() { me.hat = null; switchTo(item['Remove all cosmetics'], false); } };
+mods['Boop'] = {
+  tick() {
+    for (const [k, h] of [['l', L], ['r', R]]) {
+      const close = others().some(b => headOf(b).distanceTo(h.p) < 0.275);
+      if (close && !tapNear[k]) { tone(500, 1100, 16, 0.16, 0.3); h.buzz(0.5, 60); }
+      tapNear[k] = close;
+    }
+  }
+};
+const gripping = () => aimHand().grip ? aimHand() : offHand().grip ? offHand() : null;
+mods['Water splash'] = {
+  tick(m) {
+    const h = gripping();
+    if (!h || clock < (m.next ?? 0)) return;
+    m.next = clock + set.splash;
+    for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28; drops.push({ p: h.p.clone(), v: v3(Math.cos(a) * 1.4, 2 + Math.random() * 1.6, Math.sin(a) * 1.4), t: 0.7 }); }
+    tone(900, 250, 18, 0.14, 0.12, 'triangle');
+  }
+};
+const bugs = [['#58b947', 'green'], ['#7a4b2a', 'doug'], ['#d94f6a', 'other']].map(([color, kind], i) => {
+  const b = new Builder().add(new THREE.IcosahedronGeometry(0.06, 1).scale(1, 0.8, 1.35), v3(), null, color).add(new THREE.IcosahedronGeometry(0.035, 1), v3(0, 0.005, -0.09), null, 0x2a2320);
+  for (const x of [-1, 1]) b.add(new THREE.CircleGeometry(0.06, 6).scale(1, 0.5, 1), v3(x * 0.07, 0.05, 0.02), euler(-70, x * 20, 0), 0xdfeaf2);
+  const mesh = new THREE.Mesh(b.geometry(), lambert({ vertexColors: true, side: THREE.DoubleSide }));
+  scene.add(mesh);
+  return { mesh, kind, home: v3([2.6, -2.4, 1.4][i], 1.9, [-0.6, 0.2, 2.8][i]), held: false };
+});
+const grabBugs = kind => ({
+  tick() {
+    const h = gripping();
+    if (h) bugs.forEach((b, i) => { if (!kind || b.kind === kind) { b.mesh.position.copy(h.p).add(v3((i - 1) * 0.05, 0.04, 0)); b.held = true; } });
+  }
+});
+mods['Grab all bugs'] = grabBugs(null);
+mods['Grab green bug'] = grabBugs('green');
+mods['Grab Doug'] = grabBugs('doug');
+mods['Spaz bugs'] = { tick() { bugs.forEach((b, i) => { b.mesh.position.lerpVectors(L.p, R.p, (Math.sin(clock * 6 + i * 2) + 1) / 2); b.held = true; }); } };
+mods['Draw in the air'] = {
+  tick() {
+    const h = aimHand();
+    if (!h.trigger || menu.open) { drawingNow = null; return; }
+    if (!drawingNow) drawing.push(drawingNow = { color: theme().Accent, p: [h.p.clone()] });
+    else if (drawingNow.p[drawingNow.p.length - 1].distanceTo(h.p) > 0.015) drawingNow.p.push(h.p.clone());
+    while (drawing.reduce((n, d) => n + d.p.length, 0) > 2200) drawing.shift();
+  },
+  late() { for (const d of drawing) for (let i = 1; i < d.p.length; i++) line(d.p[i - 1], d.p[i], 0.02, d.color); },
+  disable() { drawing.length = 0; drawingNow = null; }
+};
+runs['Clear drawing'] = () => { drawing.length = 0; drawingNow = null; };
+mods['Hand trails'] = {
+  late() {
+    for (const [k, h] of [['l', L], ['r', R]]) {
+      const t = trails[k];
+      t.push({ p: h.p.clone(), at: clock });
+      while (clock - t[0].at > 0.5) t.shift();
+      for (let i = 1; i < t.length; i++) line(t[i - 1].p, t[i].p, 0.05 * (1 - (clock - t[i].at) * 2), theme().Accent);
+    }
+  },
+  disable() { trails.l.length = trails.r.length = 0; }
+};
+const COLOR = me.color;
+const paintMe = next => ({ tick(m) { if (clock < (m.next ?? 0)) return; m.next = clock + 0.2; me.color = next(); }, disable: () => me.color = COLOR });
+mods['Rainbow monke'] = paintMe(() => '#' + new Color().setHSL(clock * 0.25 % 1, 1, 0.55).getHexString());
+mods['Random color spaz'] = paintMe(() => '#' + new Color().setHSL(Math.random(), 1, 0.5).getHexString());
+mods['Random FPS'] = {};
+mods['FPS spoofer'] = {
+  tick(m) { if (!isOn('Random FPS')) me.fps = set.spoof; else if (clock > (m.next ?? 0)) { m.next = clock + 3; me.fps = Math.floor(Math.random() * 256); } },
+  disable: () => me.fps = null
+};
+const rename = f => { me.name = f(me.name); toast('You are now', me.name, 'Done'); };
+runs['Lowercase name'] = () => rename(n => n.toLowerCase());
+runs['AlTeRnAtInG name'] = () => rename(n => [...n].map((c, i) => i % 2 ? c.toLowerCase() : c.toUpperCase()).join(''));
+const copy = (what, text) => {
+  if (!text) return toast('Nothing to copy', null, 'Warn');
+  navigator.clipboard?.writeText(text).catch(() => { });
+  toast(what + ' copied', text, 'Done');
+};
+runs['Copy my ID'] = () => copy('Your ID', me.id);
+mods['ID gun'] = gun({ fire(g, b) { if (b) copy(b.name + "'s ID", b.id); } });
+
+// Body. "pose" changes how your monke stands; "claim" takes it over completely and leaves a ghost where you are.
+const spin = (p, q) => { p.q.copy(q); };
+mods['Ghost monke'] = { tick(m) { if (!aimHand().secondaryDown) return; if (driver?.owner === m) return release(m); const kept = copyPose(newPose(), me.pose); claim(m, p => copyPose(p, kept)); }, disable: release };
+mods['Invisible monke'] = { tick(m) { if (!aimHand().primaryDown) return; if (driver?.owner === m) release(m); else claim(m, p => { for (const k of ['p', 'hp', 'lp', 'rp']) p[k].y -= 500; }); }, disable: release };
+/** Puts the whole monke somewhere, with the head and hands where they belong on it. */
+function stand(p, at, q) {
+  p.p.copy(at); p.q.copy(q);
+  p.hp.set(0, 0.36, -0.06).applyQuaternion(q).add(at); p.hq.copy(q);
+  for (const [s, hp, hq] of [[-1, p.lp, p.lq], [1, p.rp, p.rq]]) { hp.set(s * 0.33, -0.3, -0.15).applyQuaternion(q).add(at); hq.copy(q); }
+}
+mods['Grab rig'] = { tick(m) { if (aimHand().grip) claim(m, p => stand(p, aimHand().p, aimHand().q)); else release(m); }, disable: release };
+const locked = (move) => { const g = gun({ locks: true, fire(g) { const b = g.locked; if (b) claim(g, p => move(p, b)); }, unlock: release }); return g; };
+mods['Copy gun'] = locked((p, b) => copyPose(p, b.pose));
+const stare = (p, b) => p.hq.copy(lookAt(headOf(b).clone().sub(p.hp)));
+const tpose = p => { for (const [s, hp, hq] of [[-1, p.lp, p.lq], [1, p.rp, p.rq]]) { hp.set(s * 0.9, 0.12, 0).applyQuaternion(p.q).add(p.p); hq.copy(p.q).multiply(euler(0, s * -90, 0)); } };
+mods['Orbit gun'] = locked((p, b) => {
+  const c = b.pose.p, a = clock * 165 * Math.PI / 180, at = c.clone().add(v3(Math.cos(a) * 1.5, 0.9, Math.sin(a) * 1.5));
+  stand(p, at, lookAt(c.clone().sub(at)));
+  stare(p, b);
+  tpose(p);
+});
+mods['Stare gun'] = gun({ locks: true, pose(p, g) { if (g.locked) stare(p, g.locked); } });
+mods['Stare at closest'] = { pose(p) { const b = [...others()].sort((x, y) => x.pose.p.distanceTo(p.p) - y.pose.p.distanceTo(p.p))[0]; if (b) stare(p, b); } };
+mods['Flip'] = {
+  turned: 360,
+  tick(m) { if (aimHand().secondaryDown && m.turned >= 360) m.turned = 0; },
+  pose(p, m) {
+    if (m.turned >= 360) return;
+    m.turned += dtNow * 540;
+    whole(p, p.q.clone().multiply(new Q4().setFromAxisAngle(set.flip, m.turned * Math.PI / 180)));
+  }
+};
+/** Turns the body and takes the head and hands along. */
+function whole(p, q) {
+  const by = q.clone().multiply(p.q.clone().invert());
+  for (const [a, b] of [['hp', 'hq'], ['lp', 'lq'], ['rp', 'rq']]) { p[a].sub(p.p).applyQuaternion(by).add(p.p); p[b].premultiply(by); }
+  p.q.copy(q);
+}
+mods['Spinning torso'] = { pose: p => spin(p, new Q4().setFromAxisAngle(UP, clock * Math.PI * 2).multiply(euler(-90, 0, 0))) };
+mods['Fake full body'] = { pose: p => spin(p, head.q) };
+mods['Upside down'] = { pose(p) { whole(p, p.q.clone().multiply(euler(0, 0, 180))); } };
+const twist = f => ({ pose: p => p.hq.copy(head.q).multiply(f()) });
+mods['Natsuki neck'] = twist(() => euler(0, 0, -90));
+mods['Head spin'] = twist(() => euler(0, clock * 540 % 360, 0));
+mods['Backwards head'] = twist(() => euler(0, 180, 0));
+mods['T-pose'] = { pose: tpose };
+mods['Swap hands'] = { pose(p) { const a = p.lp.clone(), b = p.lq.clone(); p.lp.copy(p.rp); p.lq.copy(p.rq); p.rp.copy(a); p.rq.copy(b); } };
+mods['Controller predictions'] = {
+  pose(p, m) {
+    for (const k of ['lp', 'rp']) {
+      const t = m[k] ??= { last: v3(), speed: v3() }, now = p[k].clone().sub(p.p);
+      t.speed.lerp(now.clone().sub(t.last).divideScalar(dtNow), 0.5);
+      t.last.copy(now);
+      p[k].add(t.speed.clone().multiplyScalar(set.lead).clampLength(0, 0.6));
+    }
+  }
+};
+
+// Tag. The demo's room is always playing infection, and you are its master.
+const canTag = b => inRoom && me.tagged && others().includes(b) && !b.tagged;
+const whyNot = () => inRoom ? null : 'Join a room first';
+const needTagged = () => whyNot() ?? (me.tagged ? null : 'You have to be tagged yourself');
+/** Takes your monke to someone, waits until the room has seen it there, then tags. */
+function reach(owner, m, b) {
+  if (!canTag(b)) { m.target = null; release(owner); return false; }
+  if (m.target !== b) { m.target = b; m.at = clock + 0.2; claim(owner, p => { const d = b.pose.p.clone().sub(p.p); for (const k of ['p', 'hp', 'lp', 'rp']) p[k].add(d); }); }
+  if (clock >= m.at) { m.at = clock + 0.25; tag(b); }
+  return true;
+}
+mods['Tag gun'] = gun({
+  locks: true,
+  fire(g, b) { if (!canTag(b) && needTagged()) toast('Tag gun', needTagged(), 'Warn'); },
+  tick(g) { if (g.locked && !reach(g, g, g.locked)) g.locked = null; },
+  unlock(g) { g.target = null; release(g); }
+});
+mods['Tag everyone'] = {
+  blocked: needTagged,
+  tick(m) {
+    if (m.now && clock < m.until && reach(m, m, m.now)) return;
+    const left = others().filter(canTag);
+    if (!left.length) { switchTo(item['Tag everyone'], false, false); return toast('Tag everyone', 'Everyone is tagged', 'Done'); }
+    m.now = left[(left.indexOf(m.now) + 1) % left.length];
+    m.until = clock + 1.5;
+    release(m);
+  },
+  disable(m) { m.now = m.target = null; release(m); }
+};
+mods['Tag aura'] = { tick(m) { if (clock < (m.next ?? 0)) return; m.next = clock + 0.1; const b = others().find(b => canTag(b) && b.pose.p.distanceTo(me.pose.p) < set.aura); if (b) tag(b); } };
+mods['Show aura range'] = {
+  late() {
+    const c = me.pose.p.clone().add(v3(0, -0.3, 0)), p = i => c.clone().add(v3(Math.cos(i / 24 * Math.PI), 0, Math.sin(i / 24 * Math.PI)).multiplyScalar(set.aura));
+    for (let i = 0; i < 48; i++) line(p(i), p(i + 1), 0.02, theme().Accent);
+  }
+};
+mods['Tagger alarm'] = {
+  tick(m) {
+    if (clock < (m.next ?? 0) || !inRoom || me.tagged) return;
+    const d = Math.min(...others().filter(b => b.tagged).map(b => b.pose.p.distanceTo(me.pose.p)), 99);
+    if (d > 12) return;
+    m.next = clock + 0.12 + 0.78 * d / 12;
+    L.buzz(0.3, 50); R.buzz(0.3, 50);
+  }
+};
+mods['No tag freeze'] = { tick: () => me.frozen = 0 };
+
+// Master
+infos['Master status'] = () => inRoom ? 'You are master' : 'Not in a room';
+const notMaster = () => inRoom ? null : 'You are not master';
+const mark = (who, on) => { if (notMaster()) return toast("Can't do that", notMaster(), 'Warn'); if (who === me && on && !me.tagged) me.frozen = 2; who.tagged = on; };
+runs['Tag me'] = () => mark(me, true);
+runs['Untag me'] = () => mark(me, false);
+mods['Master tag gun'] = gun({ blocked: notMaster, fire(g, b) { if (b) tag(b); } });
+mods['Untag gun'] = gun({ blocked: notMaster, fire(g, b) { if (b) mark(b, false); } });
+const flicker = who => ({ blocked: notMaster, tick(m) { if (clock < (m.next ?? 0)) return; m.next = clock + 0.3; for (const w of who()) w.tagged = !w.tagged; } });
+mods['Spaz self'] = flicker(() => [me]);
+mods['Spaz all'] = flicker(() => [...others(), me]);
+mods['Paintbrawl gun'] = { blocked: () => notMaster() ?? 'This room is not playing paintbrawl' };
+runs['Paintbrawl kill all'] = () => toast("Can't do that", mods['Paintbrawl gun'].blocked(), 'Warn');
+
+// Room
+infos['Room status'] = () => inRoom ? (room.open ? 'Public ' : 'Private ') + room.code + ', ' + count() + ' of 10 players' : 'Not in a room';
+runs['Join code'] = () => join(choice('Room code').o[choice('Room code').index]);
+runs['Join last room'] = () => join(room.last);
+runs['Join random public'] = () => join(Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join(''), true);
+runs['Copy room code'] = () => copy('Room code', inRoom && room.code);
+mods['Mute gun'] = gun({ fire(g, b) { if (!b) return; b.muted = !b.muted; toast(b.name, b.muted ? 'Muted' : 'Unmuted', b.muted ? 'Off' : 'Done'); } });
+for (const [n, on] of [['Mute everyone', true], ['Unmute everyone', false]]) runs[n] = () => { for (const b of others()) b.muted = on; toast(on ? 'Everyone is muted' : 'Everyone is unmuted', null, on ? 'Off' : 'Done'); };
+mods['Join and leave alerts'] = {};
+
+// Sounds
+runs['Stop sound'] = () => { for (const s of playing) tryRun(() => s.stop()); playing = []; };
+for (const n of ['CRUSH !.mp3', 'slam sound.mp3']) runs[n] = () => play(n);
+
+// Settings
+mods['Animations'] = flag('animate');
+mods['Haptics'] = flag('haptics');
+mods['Notifications'] = { enable: () => set.quiet = false, disable: () => { set.quiet = true; runs['Clear notifications'](); } };
+runs['Clear notifications'] = () => { for (const t of [...toasts.live]) dropToast(t); };
+mods['Show FPS'] = {}; mods['Show session time'] = {}; mods['No mouse lock'] = {};
+mods['Custom boards'] = { enable: () => boards(true), disable: () => boards(false) };
+runs['Turn everything off'] = () => { for (const m of items) if (m.isOn && !m.on) switchTo(m, false, false); toast('Everything is off', null, 'Off'); };
+runs['Save preset'] = () => { const ok = store.set('preset ' + preset, state()); toast(ok ? 'Saved preset ' + (preset + 1) : "Couldn't save the preset", null, ok ? 'Done' : 'Alert'); };
+runs['Load preset'] = () => { const n = preset, d = store.get('preset ' + n); if (d) apply(d); toast(d ? 'Loaded preset ' + (n + 1) : 'Preset ' + (n + 1) + ' is empty', null, d ? 'Done' : 'Warn'); };
+runs['Reset everything'] = () => { apply(null); toast('Everything is reset', null, 'Done'); };
+infos['Credit ARS'] = () => 'ARS system by Industry';
+infos['Credit AI'] = () => 'Made with Claude';
+infos['About'] = () => 'Chud Menu 1.0.0';
+
+// The two stump boards, with the text from Boards.cs.
+const signs = [-1, 1].map(s => {
+  const sign = new Sign(1.7, 1.25, 1024);
+  sign.mesh.position.set(s * 2.72, 1.95, -2.35);
+  sign.mesh.rotation.y = -s * 0.8;
+  return sign;
+});
+function boards(on) {
+  const text = on ? [['CHUD MENU', 'VERSION 1.0.0\n\nPIN A MOD WITH THE DOT ON ITS LEFT AND IT SHOWS UP UNDER PINNED.\n\nCHANGE THE COLORS IN SETTINGS.'],
+    ['HEADS UP', 'MODDING CAN GET YOUR ACCOUNT BANNED. THAT IS ON YOU.\n\nBE DECENT TO PEOPLE.']]
+    : [['NEWS', "THE GAME'S OWN NEWS IS ON THIS BOARD."], ['RULES', "THE GAME'S OWN RULES ARE ON THIS BOARD."]];
+  signs.forEach((s, i) => s.draw(text[i][0], (c, w, h) => {
+    c.fillStyle = '#3a271c'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#1f3a34'; c.fillRect(24, 24, w - 48, h - 48);
+    c.fillStyle = '#f2efe2'; c.textAlign = 'center'; c.textBaseline = 'top';
+    c.font = '700 92px Barlow, Arial, sans-serif'; c.fillText(text[i][0], w / 2, 66);
+    c.font = '500 46px Barlow, Arial, sans-serif';
+    let y = 200;
+    for (const paragraph of text[i][1].split('\n')) {
+      let row = '';
+      for (const word of paragraph.split(' ')) {
+        if (c.measureText(row + word).width > w - 150) { c.fillText(row.trim(), w / 2, y); y += 56; row = ''; }
+        row += word + ' ';
+      }
+      c.fillText(row.trim(), w / 2, y);
+      y += paragraph ? 56 : 30;
+    }
+  }));
+}
+
+// ---- input ----
+
+let yaw = 0, pitch = 0, snapped = false, warned = false;
+const mouse = { left: false, right: false, drag: null };
+const pointer = e => ({ x: e.clientX / innerWidth * 2 - 1, y: 1 - e.clientY / innerHeight * 2 });
+let aimAt = { x: 0, y: 0 };
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+renderer.domElement.addEventListener('pointerdown', e => {
+  wakeAudio();
+  aimAt = pointer(e);
+  if (e.button === 2) { mouse.right = true; return; }
+  if (menu.open && menu.under(aimAt)) { tapped = aimAt; return; }
+  mouse.left = true;
+  if (!mouse.right) { mouse.drag = [e.clientX, e.clientY]; renderer.domElement.setPointerCapture(e.pointerId); }
+});
+addEventListener('pointermove', e => {
+  aimAt = pointer(e);
+  if (!mouse.drag) return;
+  const k = 0.0035 * (set.sense ?? 1);
+  yaw += (e.clientX - mouse.drag[0]) * k;
+  pitch = clamp(pitch + (e.clientY - mouse.drag[1]) * k, -1.5, 1.5);
+  mouse.drag = [e.clientX, e.clientY];
+});
+addEventListener('pointerup', e => { if (e.button === 2) mouse.right = false; else { mouse.left = false; mouse.drag = null; } });
+addEventListener('keydown', e => { if (e.code === 'Space') e.preventDefault(); keys.add(e.code); });
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+let menuButton = false;
+
+const idle = { grip: false, trigger: false, primary: false, secondary: false, stick: { x: 0, y: 0 } };
+function poll(frame) {
+  const session = renderer.xr.getSession();
+  inVr = !!(session && frame);
+  if (inVr) {
+    const space = renderer.xr.getReferenceSpace(), viewer = frame.getViewerPose(space)?.transform;
+    if (viewer) { local.hp.copy(viewer.position); local.hq.copy(viewer.orientation); }
+    const seen = new Set();
+    for (const s of session.inputSources) {
+      if (s.handedness === 'none') continue;
+      const h = s.handedness === 'left' ? L : R, pad = s.gamepad;
+      if (s.hand || !pad || !s.gripSpace) { if (!warned) { warned = true; toast('Pick up your controllers', 'The menu needs their buttons', 'Warn'); } continue; }
+      const grip = frame.getPose(s.gripSpace, space)?.transform, ray = frame.getPose(s.targetRaySpace, space)?.transform;
+      if (grip && ray) { h.lp.copy(grip.position); h.lq.copy(ray.orientation); }
+      const on = i => !!pad.buttons[i]?.pressed;
+      seen.add(h);
+      h.pad = pad;
+      h.read({ trigger: (pad.buttons[0]?.value ?? 0) > 0.7, grip: (pad.buttons[1]?.value ?? 0) > 0.5, primary: on(4), secondary: on(5), stick: { x: pad.axes[2] ?? 0, y: -(pad.axes[3] ?? 0) } });
+    }
+    for (const h of [L, R]) if (!seen.has(h)) h.read(idle);
+    menuButton = offHand().secondary;
+    const x = R.stick.x;
+    if (Math.abs(x) > 0.7 && !snapped) { snapped = true; turnRig(new Q4().setFromAxisAngle(nowUp(), -Math.sign(x) * Math.PI / 6)); }
+    else if (Math.abs(x) < 0.4) snapped = false;
+    return;
+  }
+  local.hp.set(0, 1.5, 0);
+  local.hq.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+  const body = new Q4().setFromAxisAngle(UP, yaw);
+  for (const h of [L, R]) { h.lp.set(h.left ? -0.24 : 0.24, -0.3, -0.38).applyQuaternion(body).add(local.hp); h.lq.copy(local.hq); }
+  menuButton = keys.has('KeyQ') || tapMenu;
+  tapMenu = false;
+  const free = !menu.open;
+  offHand().read({ ...idle, primary: keys.has('KeyX') });
+  aimHand().read({ ...idle, grip: free && mouse.right, trigger: free && mouse.left, primary: keys.has('KeyG'), secondary: keys.has('KeyF') });
+  if (mouse.right && free) {
+    // The gun points at the mouse.
+    worlds();
+    const h = aimHand(), ray = new THREE.Raycaster();
+    ray.setFromCamera(aimAt, camera);
+    const wall = sweep(ray.ray.origin, ray.ray.direction.clone().multiplyScalar(100), 0.01, solids), to = wall ? wall.p : ray.ray.at(100, v3());
+    h.lq.copy(rig.q).invert().multiply(lookAt(to.sub(h.p)));
+  }
+}
+let tapMenu = false;
+
+// ---- every frame ----
+
+let dtNow = 0.016, before = 0;
+function tick(ms, frame) {
+  const now = ms / 1000, dt = dtNow = clamp(now - before, 0.001, 0.05);
+  before = now;
+  clock += dt;
+  fps += (1 / dt - fps) * 0.05;
+  solidLines.begin(); throughLines.begin();
+  poll(frame);
+  worlds();
+  menu.tick(menuButton);
+  eachOn((m, i) => m.tick?.(m, i));
+  // Long steps are cut up, so a slow frame does not put a hand through the floor.
+  const parts = Math.ceil(dt / 0.0125);
+  for (let i = 0; i < parts; i++) physics(dt / parts);
+  moveBots(dt, clock);
+  comeAndGo(dt);
+
+  realPose(pose);
+  copyPose(me.pose, pose);
+  if (driver) driver.f(me.pose);
+  else eachOn(m => m.pose?.(me.pose, m));
+  const mine = me.tagged ? LAVA : me.color;
+  me.body.set(me.pose, mine);
+  me.body.wear(me.hat);
+  me.body.head.visible = !!(driver || set.behind);
+  me.mirror.set(me.pose, mine);
+  me.mirror.wear(me.hat);
+  me.mirror.group.visible = me.pose.p.z > MIRROR - 0.3 && me.pose.p.z < 3 && me.pose.p.y < 6;
+  me.ghost.group.visible = !!driver;
+  if (driver) { me.ghost.set(pose, me.color); me.ghost.head.visible = !!set.behind; }
+  me.label.mesh.visible = me.mirror.group.visible;
+  me.label.mesh.position.copy(me.pose.hp).add(v3(0, 0.42, 0)).setZ(MIRROR * 2 - me.pose.hp.z);
+  const shownFps = me.fps ?? Math.round(fps / 5) * 5;
+  me.label.draw(me.name + shownFps + set.style, (c, w, h) => writeLines(c, w, h, [me.name, shownFps + ' fps'], '#ffffff', 54));
+
+  for (const b of bots) {
+    const here = inRoom && b.here;
+    b.body.group.visible = here;
+    b.tag.mesh.visible = false;
+    if (!here) continue;
+    b.body.set(b.pose, b.tagged ? LAVA : b.color);
+    b.body.wear(b.owned || isOn('Unlock all cosmetics') ? b.hat : null);
+  }
+  bugs.forEach((b, i) => {
+    if (!b.held) b.mesh.position.lerp(b.home.clone().add(v3(Math.sin(clock * 0.9 + i * 2) * 0.4, Math.sin(clock * 2.1 + i) * 0.12, Math.cos(clock * 0.7 + i) * 0.4)), 1 - Math.exp(-2 * dt));
+    b.held = false;
+    b.mesh.rotation.y = clock * 0.9 + i;
+  });
+  for (let i = drops.length - 1; i >= 0; i--) {
+    const d = drops[i], from = d.p.clone();
+    d.v.addScaledVector(EARTH, dt);
+    d.p.addScaledVector(d.v, dt);
+    if ((d.t -= dt) < 0) { drops.splice(i, 1); continue; }
+    line(from.addScaledVector(d.v, -0.02), d.p, 0.018, '#9fdcff');
+  }
+  rain.position.set(head.p.x, -((clock * 9) % 2.5), head.p.z);
+  eachOn(m => m.late?.(m));
+
+  dolly.position.copy(rig.p);
+  dolly.quaternion.copy(rig.q);
+  dolly.scale.setScalar(rig.scale);
+  if (set.behind) dolly.position.add(v3(0, 0.5, 1.5).applyQuaternion(pose.q));
+  if (!inVr) { camera.position.copy(local.hp); camera.quaternion.copy(local.hq); }
+  dolly.updateMatrixWorld(true);
+  eye.p.copy(local.hp).multiplyScalar(rig.scale).applyQuaternion(rig.q).add(dolly.position);
+  eye.q.copy(head.q);
+  menu.late(dt, now);
+  lateToasts(dt, now);
+  tapped = null;
+  solidLines.end(); throughLines.end();
+  renderer.render(scene, camera);
+}
+
+function resize() {
+  if (renderer.xr.isPresenting) return;
+  camera.aspect = innerWidth / innerHeight;
+  camera.fov = camera.aspect < 0.8 ? 80 : 65;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', resize);
+resize();
+apply(store.get('menu'));
+worlds();
+teleport(SPAWN);
+document.fonts.load('700 20px Barlow').then(() => { boards(isOn('Custom boards')); for (const s of signs) s.key = null; boards(isOn('Custom boards')); menu.stale = true; }, () => { });
+document.fonts.load('700 20px "Comic Neue"').then(() => menu.stale = true, () => { });
+renderer.setAnimationLoop(tick);
+
+// ---- the page around it ----
+
+const $ = id => document.getElementById(id);
+const says = t => $('says').textContent = t;
+$('menu').onclick = () => { wakeAudio(); tapMenu = true; };
+const supported = await navigator.xr?.isSessionSupported('immersive-vr').catch(() => false);
+$('vr').hidden = !supported;
+$('flat').textContent = supported ? 'Try it on this screen' : 'Try it without VR';
+if (!supported) says(navigator.xr ? 'No headset found. Open this page in the browser inside your headset.' : 'This browser has no VR. Open this page in the browser inside your headset.');
+$('flat').onclick = () => { wakeAudio(); document.body.className = 'playing'; hello(matchMedia('(pointer: coarse)').matches ? 'Menu' : 'Q'); };
+$('vr').onclick = async () => {
+  wakeAudio();
+  try {
+    const session = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] });
+    session.addEventListener('end', () => { document.body.className = ''; menu.toggle(false); resize(); });
+    await renderer.xr.setSession(session);
+    document.body.className = 'playing vr';
+    menu.toggle(false);
+    teleport(SPAWN);
+    hello(set.right ? 'B' : 'Y');
+  } catch (e) { says('VR did not start: ' + e.message); }
+};
+const hello = key => { load(CLICKS[0]); toast('Chud Menu 1.0.0', 'Press ' + key + ' to open'); };
+globalThis.demo = { camera, rig, head, L, R, me, bots, item, set, view, menu, toasts, mods, runs, others, switchTo, teleport, step: tick, get driver() { return driver; }, get inVr() { return inVr; }, get inRoom() { return inRoom; } };
+</script>
+</body>
+</html>

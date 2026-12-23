@@ -8,6 +8,7 @@ using Chud.UI;
 
 // Run with: dotnet run --project .github/tests            checks the panel
 //           dotnet run --project .github/tests out.html   also draws it, one panel per theme
+//           dotnet run --project .github/tests out.json   writes the panels down for demo.mjs
 void Check(bool ok, string what)
 {
     if (ok) return;
@@ -116,7 +117,37 @@ foreach (Theme t in Theme.All)
 }
 Console.WriteLine("All good");
 
-if (args.Length > 0)
+if (args.Length > 0 && args[0].EndsWith(".json"))
+{
+    MenuView Other() => new()
+    {
+        Tabs = tabs, Tab = 8, Page = 1, Pages = 2, Tip = "",
+        Rows = { new RowView { Id = "Room status", Label = "Not in a room", Kind = RowKind.Info }, Choice("Room code", "chud"), new RowView { Id = "home", Label = "Exit Room", Kind = RowKind.Command, Go = "home" } }
+    };
+    MenuView Empty() => new() { Tabs = tabs, Tab = 1, Pages = 1, CanLeave = true, Tip = "Nothing is on." };
+    var styles = Enum.GetValues<Style>();
+    var data = new
+    {
+        Menus = styles.SelectMany(style => (style == Style.New ? new[] { Move(), Other(), Empty() } : new[] { Move(), Home(), Other(), Empty() }).Select(view =>
+        {
+            Layout.Style = style;
+            var made = new Layout(view);
+            return new { style, view, layout = made, targets = made.Targets.Select(t => new { t.Id, t.X, t.Y, t.W, t.H }) };
+        })).ToList(),
+        Toasts = styles.SelectMany(style => notes.Select(n =>
+        {
+            Layout.Style = style;
+            return new { style, n.Title, n.Detail, n.Tone, n.Tag, card = new ToastCard(n.Title, n.Detail, n.Tone, n.Tag) };
+        })).ToList(),
+        Themes = Theme.All.Select(t => Enum.GetValues<Role>().ToDictionary(r => r.ToString(), r => "#" + t[r].Hex.ToString("X6")))
+    };
+    File.WriteAllText(args[0], System.Text.Json.JsonSerializer.Serialize(data, new System.Text.Json.JsonSerializerOptions
+    {
+        IncludeFields = true, PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+    }));
+}
+else if (args.Length > 0)
 {
     var html = new StringBuilder("<body style='margin:20px;background:#6d8a72;display:flex;flex-wrap:wrap;gap:20px;width:1340px'>");
     string N(float v) => v.ToString(CultureInfo.InvariantCulture);
