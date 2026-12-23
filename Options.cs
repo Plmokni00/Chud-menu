@@ -4,6 +4,7 @@ using Chud.Core;
 using Chud.Menu;
 using Chud.UI;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Chud.Mods;
 
@@ -34,13 +35,15 @@ internal static class Options
             Name = "Open menu by", Tip = "Hold the button, or press it once to open and once to close", Options = new[] { "Holding", "Pressing" },
             Changed = i => MenuHost.HoldToOpen = i == 0
         };
+        yield return Switch("PC guns", "Right mouse aims guns and left mouse fires, without a headset", on => Controls.MouseGuns = on);
+        yield return new MouseButtons();
         yield return Movement.Numbers("Menu size", "1 is normal", 2, v => MenuHost.Size = v, 0.8f, 0.9f, 1f, 1.15f, 1.3f);
         yield return Switch("Animations", "Opening, and things that slide", on => MenuHost.Animate = on);
         yield return Switch("Haptics", "A small buzz when you press", on => MenuHost.Haptics = on);
         yield return new Choice { Name = "Click sound", Tip = "What pressing sounds like", Options = Clicks.Names, Changed = Clicks.Select };
         yield return Movement.Numbers("Click volume", "1 is loudest", 2, v => Clicks.Volume = v, 0.1f, 0.25f, 0.5f, 1f);
         yield return Switch("Notifications", "The messages at the lower left", on => { Toasts.Enabled = on; if (!on) Toasts.Clear(); });
-        yield return Movement.Numbers("Notification time", "Seconds each one stays", 3, v => Toasts.Seconds = v, 1f, 1.5f, 2f, 3f, 4f, 5f, 6f, 8f, 10f);
+        yield return Movement.Numbers("Notification time", "Seconds each one stays", 4, v => Toasts.Seconds = v, 1f, 1.5f, 2f, 2.5f, 3f, 4f, 5f, 6f, 8f, 10f);
         yield return new Command { Name = "Clear notifications", Tip = "Removes the ones on screen", Run = Toasts.Clear };
         yield return Switch("Show FPS", "At the top of the menu", on => Catalog.ShowFps = on);
         yield return Switch("Show session time", "How long you have been playing, at the top of the menu", on => Catalog.ShowTime = on);
@@ -77,5 +80,46 @@ internal static class Options
     {
         Config.Reset();
         Toasts.Show("Everything is reset", null, Tone.Done);
+    }
+}
+
+/// <summary>Holds your right hand's button presser where you click, so the game's own buttons work with a mouse.</summary>
+internal sealed class MouseButtons : Mod
+{
+    private Vector3? rest;
+
+    public MouseButtons() { Name = "PC button click"; Tip = "Click the game's own buttons with your mouse"; }
+
+    public override void Tick()
+    {
+        Mouse mouse = Mouse.current;
+        // The menu gets the click while it is open.
+        if (Controls.IsVr || MenuHost.IsOpen || Controls.FlatCamera == null || mouse == null || !mouse.leftButton.isPressed) { Disable(); return; }
+        Ray ray = Controls.FlatCamera.ScreenPointToRay(mouse.position.ReadValue());
+        if (!Physics.Raycast(ray, out RaycastHit hit, 512f, Controls.AimMask)) return;
+
+        Transform presser = Presser;
+        if (rest == null)
+        {
+            rest = presser.localPosition;
+            Follow(presser, false);
+        }
+        presser.position = hit.point;
+    }
+
+    public override void Disable()
+    {
+        if (rest == null) return;
+        Transform presser = Presser;
+        presser.localPosition = rest.Value;
+        Follow(presser, true);
+        rest = null;
+    }
+
+    private static Transform Presser => Game.Tagger.rightHandTriggerCollider.transform;
+
+    private static void Follow(Transform presser, bool on)
+    {
+        if (presser.TryGetComponent(out TransformFollow follow)) follow.enabled = on;
     }
 }

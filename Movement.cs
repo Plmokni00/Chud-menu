@@ -20,11 +20,11 @@ internal static class Movement
         yield return new Fly();
         yield return new StickFly();
         yield return new KeyboardFly();
-        yield return Numbers("Fly speed", "For every kind of flying", 3, v => FlySpeed = v, 2f, 4f, 6f, 8f, 10f, 12f, 15f, 20f, 35f, 60f);
-        yield return Numbers("WASD sense", "Mouse speed for Keyboard fly", 4, v => KeyboardFly.Sense = v, 0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 2.5f, 3f);
+        yield return Numbers("Fly speed", "For every kind of flying", 6, v => FlySpeed = v, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f, 10f, 11f, 12f, 13f, 14f, 15f, 16f, 17f, 18f, 19f, 20f, 35f, 60f);
+        yield return Numbers("WASD sense", "Mouse speed for Keyboard fly", 4, v => KeyboardFly.Sense = v, 0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.25f, 2.5f, 2.75f, 3f);
         yield return Safety.Switch("No mouse lock", "Keyboard fly leaves your mouse free while you look around", false, on => KeyboardFly.FreeMouse = on);
         yield return new SpeedBoost();
-        yield return Numbers("Boost amount", "How much faster Speed boost makes you", 1, v => SpeedBoost.Amount = v, 1.1f, 1.25f, 1.5f, 2f, 3f);
+        yield return Numbers("Boost amount", "Top speed with Speed boost. Normal is 6.5.", 1, SpeedBoost.Select, SpeedBoost.Speeds);
         yield return new Choice
         {
             Name = "Gravity", Tip = "How hard you get pulled down",
@@ -40,7 +40,7 @@ internal static class Movement
         };
         yield return new Noclip();
         yield return new Pull();
-        yield return Numbers("Pull strength", "How far each Pull step goes", 1, v => Pull.Amount = v, 0.1f, 0.25f, 0.5f, 1f);
+        yield return Numbers("Pull strength", "How far each Pull step goes", 3, v => Pull.Amount = v, 0.1f, 0.15f, 0.25f, 0.4f, 0.5f, 0.75f, 1f, 1.5f, 2f, 2.5f);
         yield return new WallWalk();
         yield return new Thrusters();
         yield return new Grapple();
@@ -176,10 +176,18 @@ internal sealed class KeyboardFly : Mod
 
 internal sealed class SpeedBoost : Mod
 {
-    public static float Amount = 1.25f;
+    public static readonly float[] Speeds = { 7.5f, 8f, 9f, 12f, 15f, 20f, 30f, 50f, 100f, 200f };
+    private static readonly float[] Pushes = { 1.1f, 1.5f, 2f, 2.5f, 3f, 4f, 5f, 6f, 8f, 10f };
+
+    // What the game uses when you are not tagged.
+    private const float NormalSpeed = 6.5f, NormalPush = 1.1f;
+
+    private static int level = 1;
     private static bool active;
 
     public SpeedBoost() { Name = "Speed boost"; Tip = "Every push throws you further"; }
+
+    public static void Select(float speed) => level = System.Array.IndexOf(Speeds, speed);
 
     public override void Enable() => active = true;
 
@@ -189,8 +197,8 @@ internal sealed class SpeedBoost : Mod
     public static void Apply()
     {
         if (!active) return;
-        Game.Player.maxJumpSpeed *= Amount;
-        Game.Player.jumpMultiplier *= Amount;
+        Game.Player.maxJumpSpeed *= Speeds[level] / NormalSpeed;
+        Game.Player.jumpMultiplier *= Pushes[level] / NormalPush;
     }
 }
 
@@ -303,7 +311,7 @@ internal sealed class Noclip : Mod
 
 internal sealed class Pull : Mod
 {
-    public static float Amount = 0.25f;
+    public static float Amount = 0.4f;
     private bool leftTouched, rightTouched;
 
     public Pull() { Name = "Pull"; Tip = "Hold grip while running for longer strides"; }

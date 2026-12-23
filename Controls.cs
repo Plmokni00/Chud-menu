@@ -43,6 +43,7 @@ internal static class Controls
     public static readonly Hand Right = new();
 
     public static bool MenuOnRight;
+    public static bool MouseGuns = true;
     public static Hand Aim => MenuOnRight ? Left : Right;
     public static Hand Off => MenuOnRight ? Right : Left;
 
@@ -84,8 +85,8 @@ internal static class Controls
 
         // Flat-screen stand-ins: right mouse aims, left mouse fires, G and F are the two face buttons.
         MenuButton = keys.qKey.isPressed;
-        bool menuHasMouse = UI.MenuHost.IsOpen;
-        Aim.Set(!menuHasMouse && mouse.rightButton.isPressed, !menuHasMouse && mouse.leftButton.isPressed,
+        bool guns = MouseGuns && !UI.MenuHost.IsOpen;
+        Aim.Set(guns && mouse.rightButton.isPressed, guns && mouse.leftButton.isPressed,
             keys.gKey.isPressed, keys.fKey.isPressed, Vector2.zero);
     }
 
