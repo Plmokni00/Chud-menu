@@ -16,7 +16,7 @@ internal static class Cosmetics
     public static IEnumerable<Item> Items()
     {
         yield return new UnlockCosmetics();
-        yield return Safety.Switch("Unlock VIM/Subscription", "Unlocks the VIM features. Stay out of VIM-only rooms with it on.", false, on => Subscribed = on);
+        yield return Safety.Switch("Unlock VIM/Subscription", "Only on your side. Stay out of VIM-only rooms with it on.", false, on => Subscribed = on);
         yield return new MirrorCycle("SS tryon all cosmetics", "At the mirror: goes through every cosmetic one by one", true);
         yield return new MirrorCycle("Remove all cosmetics", "At the mirror: takes off everything you wear", false);
     }
@@ -51,21 +51,48 @@ internal sealed class UnlockCosmetics : Mod
 {
     private bool done;
 
-    public UnlockCosmetics() { Name = "Unlock all cosmetics"; Tip = "Also shows you other people's Cosmetx cosmetics"; }
+    public UnlockCosmetics() { Name = "Unlock all cosmetics"; Tip = "Wear any cosmetic, and see the ones other people don't own"; }
 
     public override void Enable()
     {
         Cosmetics.Allowed = true;
         done = false;
+        RedrawOthers();
     }
 
     public override void Tick()
     {
-        if (done || Cosmetics.Loaded is not { } shop) return;
+        if (done || Cosmetics.Loaded is not { allCosmeticsDict_isInitialized: true } shop) return;
         done = true;
+        Unlock(shop);
+        shop.RefreshWardrobesAfterUnlockChange();
+    }
+
+    public override void Disable()
+    {
+        Cosmetics.Allowed = false;
+        RedrawOthers();
+    }
+
+    /// <summary>The game only asks what someone may wear when they change clothes, so ask again for everyone already here.</summary>
+    private static void RedrawOthers()
+    {
+        foreach (VRRig rig in Game.Others())
+        {
+            Log.Try("Redrawing cosmetics", () =>
+            {
+                rig.RefreshCosmetics();
+                rig.myBodyDockPositions.RefreshTransferrableItems();
+            });
+        }
+    }
+
+    private static void Unlock(CosmeticsController shop)
+    {
         // Listed first, because unlocking a bundle also unlocks what is in it.
+        var owned = new HashSet<string>(shop.unlockedCosmetics.Select(i => i.itemName));
         foreach (CosmeticsController.CosmeticItem item in shop.allCosmetics
-                     .Where(i => !string.IsNullOrEmpty(i.itemName) && !shop.IsOwnedByPlayFabID(i.itemName)).ToList())
+                     .Where(i => !string.IsNullOrEmpty(i.itemName) && !owned.Contains(i.itemName)).ToList())
         {
             // Not ProcessExternalUnlock: that one asks the game's server to go over your inventory, once per cosmetic.
             Log.Try("Unlocking " + item.itemName, () =>
@@ -74,10 +101,20 @@ internal sealed class UnlockCosmetics : Mod
                 Cosmetics.Own?.Invoke(Game.Me, new object[] { item.itemName, 0 });
             });
         }
-        shop.RefreshWardrobesAfterUnlockChange();
     }
 
-    public override void Disable() => Cosmetics.Allowed = false;
+    /// <summary>
+    /// Every time your inventory loads, the game empties the unlocked list and then drops what you wear if it is not on it.
+    /// This is right in between.
+    /// </summary>
+    [HarmonyPatch(typeof(CosmeticsController.CosmeticSet), "LoadFromPlayerPreferences")]
+    private static class InventoryLoaded
+    {
+        private static void Prefix(CosmeticsController controller)
+        {
+            if (Cosmetics.Allowed && controller.allCosmeticsDict_isInitialized) Unlock(controller);
+        }
+    }
 }
 
 /// <summary>Puts every cosmetic on the mirror's try-on set in turn, then switches itself off.</summary>

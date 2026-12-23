@@ -17,6 +17,7 @@ public class BetterDayNightManager : global::UnityEngine.MonoBehaviour
 }
 public class BodyDockPositions : global::UnityEngine.MonoBehaviour
 {
+    public void RefreshTransferrableItems() => throw null;
 }
 public class BuilderPiece : global::UnityEngine.MonoBehaviour
 {
@@ -214,6 +215,8 @@ public class VRRig : global::UnityEngine.MonoBehaviour
     public void InitializeNoobMaterialLocal(float red, float green, float blue) => throw null;
     public global::UnityEngine.Vector3 LatestVelocity() => throw null;
     public static global::VRRig LocalRig { get => throw null; }
+    public void RefreshCosmetics() => throw null;
+    public global::BodyDockPositions myBodyDockPositions;
     public void PlayHandTapLocal(int audioClipIndex, bool isLeftHand, float tapVolume) => throw null;
     public void UpdateName() => throw null;
     public global::GorillaNetworking.CosmeticsController.CosmeticSet cosmeticSet;
@@ -312,7 +315,6 @@ namespace GorillaNetworking
     {
         public void ApplyCosmeticItemToSet(global::GorillaNetworking.CosmeticsController.CosmeticSet set, global::GorillaNetworking.CosmeticsController.CosmeticItem newItem, bool isLeftHand, bool applyToPlayerPrefs) => throw null;
         public global::GorillaNetworking.CosmeticsController.CosmeticItem GetItemFromDict(string itemID) => throw null;
-        public bool IsOwnedByPlayFabID(string playFabID) => throw null;
         public void RefreshWardrobesAfterUnlockChange() => throw null;
         public void UnlockItem(string itemIdToUnlock, bool relock = false) => throw null;
         public void UpdateWornCosmetics(bool sync) => throw null;
@@ -321,6 +323,8 @@ namespace GorillaNetworking
         public static global::GorillaNetworking.CosmeticsController instance;
         public global::GorillaNetworking.CosmeticsController.CosmeticItem nullItem;
         public global::GorillaNetworking.CosmeticsController.CosmeticSet tryOnSet;
+        public global::System.Collections.Generic.List<global::GorillaNetworking.CosmeticsController.CosmeticItem> unlockedCosmetics;
+        public bool allCosmeticsDict_isInitialized { get => throw null; }
         public bool v2_allCosmeticsInfoAssetRef_isLoaded { get => throw null; }
         public enum CosmeticCategory : int
         {

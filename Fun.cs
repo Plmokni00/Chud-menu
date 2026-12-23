@@ -32,10 +32,10 @@ internal static class Fun
         yield return Movement.Numbers("Spoofed FPS", "What FPS spoofer shows", 3, v => FpsSpoof.Value = (int)v, 0f, 20f, 45f, 60f, 67f, 72f, 80f, 85f, 120f, 200f, 225f);
         yield return Safety.Switch("Random FPS", "FPS spoofer picks a new number every 3 seconds", false, on => FpsSpoof.Random = on);
         yield return new CrunchyMic();
-        yield return new Command { Name = "Lowercase name", Tip = "Until you restart the game", Run = () => Rename(n => n.ToLowerInvariant()) };
+        yield return new Command { Name = "Lowercase name", Tip = "Only Chud Menu users see it. The game shows everyone capitals.", Run = () => Rename(n => n.ToLowerInvariant()) };
         yield return new Command
         {
-            Name = "AlTeRnAtInG name", Tip = "Until you restart the game",
+            Name = "AlTeRnAtInG name", Tip = "Only Chud Menu users see it. The game shows everyone capitals.",
             Run = () => Rename(n => string.Concat(n.Select((c, i) => i % 2 == 0 ? char.ToUpperInvariant(c) : char.ToLowerInvariant(c))))
         };
         yield return new Command { Name = "Copy my ID", Tip = "Puts your player ID on the clipboard", Run = () => Copy("Your ID", PhotonNetwork.LocalPlayer?.UserId) };
