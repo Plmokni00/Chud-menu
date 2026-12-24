@@ -89,12 +89,10 @@ public class GorillaQuitBox : global::GorillaTriggerBox
 }
 public class GorillaScoreBoard : global::UnityEngine.MonoBehaviour
 {
-    public global::TMPro.TextMeshPro boardText;
 }
 public class GorillaScoreboardTotalUpdater : global::UnityEngine.MonoBehaviour
 {
     public static readonly global::System.Collections.Generic.List<global::GorillaPlayerScoreboardLine> allScoreboardLines;
-    public static global::System.Collections.Generic.List<global::GorillaScoreBoard> allScoreboards;
     public static void SetScoreboardsDirty() => throw null;
 }
 public class GorillaSurfaceOverride : global::UnityEngine.MonoBehaviour

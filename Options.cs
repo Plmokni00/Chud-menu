@@ -55,7 +55,7 @@ internal static class Options
         yield return new MouseButtons();
         yield return Switch("Toggle Notifications", "The messages at the lower left", on => { Toasts.Enabled = on; if (!on) Toasts.Clear(); });
         yield return new Command { Name = "Clear Notifications", Tip = "Removes the ones on screen", Run = Toasts.Clear };
-        yield return Switch("Custom Boards", "Chud Menu text and colors on the boards and leaderboards", Boards.Set);
+        yield return Switch("Custom Boards", "Chud Menu text on the stump boards and leaderboards", Boards.Set);
         yield return Safety.Switch("see anti cheat reports", "Shows what the anti cheat reports and for who", false, ReportLog.Set);
         yield return Movement.Numbers("Menu Size", "1 is normal", 2, v => MenuHost.Size = v, 0.8f, 0.9f, 1f, 1.15f, 1.3f);
         yield return Switch("Haptics", "A small buzz when you press", on => MenuHost.Haptics = on);

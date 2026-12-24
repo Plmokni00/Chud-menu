@@ -119,7 +119,6 @@ foreach (Theme t in Theme.All)
     Check(Worst(t, Role.OnDanger, Role.Danger) >= 4.5, t.Name + ": text on red");
     Check(Contrast(t[Role.OnWarn], t[Role.Warn]) >= 4.5 && Contrast(t[Role.Text], t[Role.Track]) >= 4.5, t.Name + ": notification icons");
     Check(Worst(t, Role.Accent, Role.Row) >= 3 && Worst(t, Role.Accent, Role.Panel) >= 3, t.Name + ": arrows, the name and lit buttons stand out");
-    Check(Contrast(0xFFFFFF, t.Board) >= 4.5, t.Name + ": white text on the boards");
     Check(Light(t[Role.Panel]) < 0.05, t.Name + ": no light themes");
 }
 Console.WriteLine("All good");
