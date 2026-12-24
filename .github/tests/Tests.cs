@@ -83,6 +83,8 @@ void Verify(Layout made, Style style, System.Collections.Generic.IEnumerable<str
     // Ordinary letters are at most about 0.52 wide, bold ones 0.58.
     foreach (Element e in made.Elements.Where(e => e.Text != null))
         Check(e.Text.Length * e.Size * (e.Bold ? 0.58f : 0.52f) * Sheet.MinText <= e.W, style + ": shrinks to fit: " + e.Text);
+    foreach (Target button in made.Targets.Where(t => t.Id.StartsWith("row:") || t.Id == "leave"))
+        Check(made.Elements.Any(e => e.Grow && button.Contains(e.X + e.W / 2, e.Y + e.H / 2)), style + ": fills its button: " + button.Id);
     foreach (string id in needed) Check(made.Targets.Any(t => t.Id == id), style + ": can press " + id);
 }
 
@@ -138,8 +140,8 @@ if (args.Length > 0)
         foreach (Theme t in Theme.All)
             foreach (var note in notes) Picture(new ToastCard(note.Title, note.Detail, note.Tone, note.Tag), t, "toast " + style + t.Name);
     }
-    // Shrinks text to fit, like the game does.
-    html.Append("<script>for (const t of document.querySelectorAll('text')) { const over = t.getComputedTextLength() / t.dataset.w; if (over > 1) t.setAttribute('font-size', t.getAttribute('font-size') / over); }</script>");
+    // Sizes text to fit, like the game does.
+    html.Append("<script>for (const t of document.querySelectorAll('text')) { const size = +t.getAttribute('font-size'); t.setAttribute('font-size', Math.min(size * t.dataset.max, size * t.dataset.w / t.getComputedTextLength(), Math.max(size, t.dataset.h / 1.3))); }</script>");
     File.WriteAllText(args[0], html.ToString());
 
     void Picture(Sheet made, Theme t, string kind = null)
@@ -161,7 +163,7 @@ if (args.Length > 0)
             {
                 float at = e.Align == Align.Left ? e.X : e.Align == Align.Right ? e.X + e.W : e.X + e.W / 2;
                 string anchor = e.Align == Align.Left ? "start" : e.Align == Align.Right ? "end" : "middle";
-                html.Append($"<text data-layer='{N(e.Layer)}' data-w='{N(e.W)}' x='{N(at)}' y='{N(e.Y + e.H / 2)}' dominant-baseline='central' text-anchor='{anchor}' font-size='{N(e.Size)}' font-weight='{(e.Bold ? 700 : 400)}' fill='{color}'>{WebUtility.HtmlEncode(e.Text)}</text>");
+                html.Append($"<text data-layer='{N(e.Layer)}' data-w='{N(e.W)}' data-h='{N(e.H)}' data-max='{N(e.Grow ? Sheet.MaxText : 1)}' x='{N(at)}' y='{N(e.Y + e.H / 2)}' dominant-baseline='central' text-anchor='{anchor}' font-size='{N(e.Size)}' font-weight='{(e.Bold ? 700 : 400)}' fill='{color}'>{WebUtility.HtmlEncode(e.Text)}</text>");
             }
         }
         html.Append("</svg>");

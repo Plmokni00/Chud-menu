@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using Chud.Core;
 using Chud.Menu;
@@ -137,6 +138,7 @@ internal sealed class KeyboardFly : Mod
     public static float Sense = 1.25f;
     public static bool FreeMouse;
     private float yaw, pitch;
+    private bool wasLooking;
 
     public KeyboardFly() { Name = "WASD Fly"; Tip = "WASD, Space and Ctrl. Hold right mouse to look."; Group = "fly"; }
 
@@ -158,9 +160,12 @@ internal sealed class KeyboardFly : Mod
 
         Transform neck = Controls.Right.Controller.parent;
         bool looking = neck != null && mouse.rightButton.isPressed && !MenuHost.IsOpen;
-        Lock(looking && !FreeMouse);
+        // The same button aims guns, and a locked mouse cannot point at anything.
+        Lock(looking && !FreeMouse && !(Controls.MouseGuns && Catalog.Items.Any(i => i is Gun { On: true })));
+        bool started = looking && !wasLooking;
+        wasLooking = looking;
         if (!looking) return;
-        if (mouse.rightButton.wasPressedThisFrame)
+        if (started)
         {
             Vector3 now = neck.eulerAngles;
             yaw = now.y;
@@ -184,6 +189,7 @@ internal sealed class KeyboardFly : Mod
     {
         Gravity.Clear(this);
         Lock(false);
+        wasLooking = false;
     }
 }
 

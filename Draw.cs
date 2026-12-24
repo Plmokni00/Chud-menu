@@ -89,7 +89,7 @@ internal static class Draw
         {
             TextAlignmentOptions align = e.Align == Align.Left ? TextAlignmentOptions.MidlineLeft
                 : e.Align == Align.Right ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.Midline;
-            return Label(parent, center + Vector3.back * 0.8f, e.W, e.H, e.Text, e.Size, theme[e.Color].ToColor(), align, e.Bold).gameObject;
+            return Label(parent, center + Vector3.back * 0.8f, e.W, e.H, e.Text, e.Size, theme[e.Color].ToColor(), align, e.Bold, e.Grow).gameObject;
         }
 
         Rgb color = theme[e.Color];
@@ -103,7 +103,7 @@ internal static class Draw
     }
 
     /// <param name="size">Letter height in the parent's units.</param>
-    public static TextMeshPro Label(Transform parent, Vector3 center, float width, float height, string text, float size, Color color, TextAlignmentOptions align, bool bold)
+    public static TextMeshPro Label(Transform parent, Vector3 center, float width, float height, string text, float size, Color color, TextAlignmentOptions align, bool bold, bool grow = false)
     {
         var go = new GameObject("Label");
         go.transform.SetParent(parent, false);
@@ -113,7 +113,7 @@ internal static class Draw
         go.transform.localPosition = center;
         label.richText = false;
         label.enableAutoSizing = true;
-        label.fontSizeMax = size * 10f;
+        label.fontSizeMax = size * 10f * (grow ? Sheet.MaxText : 1f);
         label.fontSizeMin = size * 10f * Sheet.MinText;
         label.textWrappingMode = TextWrappingModes.NoWrap;
         label.overflowMode = TextOverflowModes.Ellipsis;

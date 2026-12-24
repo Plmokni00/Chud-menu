@@ -41,6 +41,8 @@ internal sealed class Element
     public string Text, Motion;
     public Align Align;
     public bool Bold;
+    /// <summary>Gets bigger than <see cref="Size"/> when its button has room for it.</summary>
+    public bool Grow;
     /// <summary>The button it belongs to, counted from 1 in the order they pop up. 0 opens with the panel.</summary>
     public int Item;
 }
@@ -64,6 +66,8 @@ internal abstract class Sheet
     public float Height { get; protected set; }
     /// <summary>Text shrinks to fit its button, down to this much of its size. After that it is cut off.</summary>
     public const float MinText = 0.5f;
+    /// <summary>How much bigger than its size text on a button gets.</summary>
+    public const float MaxText = 1.8f;
 
     public readonly List<Element> Elements = new();
 
@@ -79,14 +83,14 @@ internal abstract class Sheet
     protected void Box(float x, float y, float w, float h, float radius, float layer, Role color, string motion = null) =>
         Elements.Add(new Element { X = x, Y = y, W = w, H = h, Radius = radius, Layer = layer, Color = color, Motion = motion, Item = Item });
 
-    protected void Label(string text, float x, float y, float w, float h, float size, Role color, Align align = Align.Left, bool bold = false)
+    protected void Label(string text, float x, float y, float w, float h, float size, Role color, Align align = Align.Left, bool bold = false, bool grow = false)
     {
         if (string.IsNullOrEmpty(text)) return;
         // On whatever it is written on.
         float layer = 0;
         foreach (Element e in Elements)
             if (e.Text == null && e.Layer > layer && x + w / 2 >= e.X && x + w / 2 < e.X + e.W && y + h / 2 >= e.Y && y + h / 2 < e.Y + e.H) layer = e.Layer;
-        Elements.Add(new Element { Text = text, X = x, Y = y, W = w, H = h, Size = size, Layer = layer, Color = color, Align = align, Bold = bold, Item = Item });
+        Elements.Add(new Element { Text = text, X = x, Y = y, W = w, H = h, Size = size, Layer = layer, Color = color, Align = align, Bold = bold, Grow = grow, Item = Item });
     }
 }
 
@@ -167,14 +171,14 @@ internal sealed class Layout : Sheet
         Box(x, y, w, h, 10, 2, row.On ? Role.Accent : Role.Row);
         if (row.Kind != RowKind.Choice)
         {
-            Label(row.Label, x + 7, y, w - 14, h, row.Go != null ? 11 : 13, row.On ? Role.OnAccent : Role.Text, Align.Center, true);
+            Label(row.Label, x + 9, y, w - 18, h, row.Go != null ? 11 : 13, row.On ? Role.OnAccent : Role.Text, Align.Center, true, true);
             Hit(row.Go ?? "row:" + row.Id, x, y, w, h);
             return;
         }
 
-        Label(row.Label, x + 7, y + 3, w - 14, 18, 11, Role.Muted, Align.Center, true);
+        Label(row.Label, x + 7, y + 3, w - 14, 18, 11, Role.Muted, Align.Center, true, true);
         Label("<", x + 6, y + 19, 22, 23, 17, Role.Accent, Align.Center, true);
-        Label(row.Value, x + 30, y + 19, w - 60, 23, 13, Role.Text, Align.Center, true);
+        Label(row.Value, x + 30, y + 19, w - 60, 23, 13, Role.Text, Align.Center, true, true);
         Label(">", x + w - 28, y + 19, 22, 23, 17, Role.Accent, Align.Center, true);
         Hit("prev:" + row.Id, x, y, w / 2, h);
         Hit("next:" + row.Id, x + w / 2, y, w / 2, h);
@@ -236,13 +240,13 @@ internal sealed class Layout : Sheet
         {
             Label("<", x + 6, y, 18, h, 14, Role.Accent, Align.Center, true);
             Label(">", x + w - 24, y, 18, h, 14, Role.Accent, Align.Center, true);
-            Label(row.Label + ": " + row.Value, x + 24, y, w - 48, h, 12, ink, Align.Center, true);
+            Label(row.Label + ": " + row.Value, x + 24, y, w - 48, h, 12, ink, Align.Center, true, true);
             Hit("prev:" + row.Id, x, y, w / 2, h);
             Hit("next:" + row.Id, x + w / 2, y, w / 2, h);
             return;
         }
 
-        Label(row.Label, x + 6, y, w - 12, h, 13, ink, Align.Center, true);
+        Label(row.Label, x + 9, y, w - 18, h, 13, ink, Align.Center, true, true);
         if (row.Kind != RowKind.Info) Hit(row.Go ?? "row:" + row.Id, x, y, w, h);
     }
 
@@ -258,7 +262,10 @@ internal sealed class Layout : Sheet
     private void Solid(string text, string id, float x, float y, float w, float h, Role color, Role ink, float size, float layer = 0)
     {
         Box(x, y, w, h, 10, layer, color);
-        Label(text, x, y, w, h, size, ink, Align.Center, true);
+        // The page arrows are as big as they should be.
+        bool word = text.Length > 1;
+        float edge = word ? 9 : 0;
+        Label(text, x + edge, y, w - edge * 2, h, size, ink, Align.Center, true, word);
         Hit(id, x, y, w, h);
     }
 }
