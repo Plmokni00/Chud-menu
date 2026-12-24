@@ -76,10 +76,10 @@ internal static class Controls
             keys.gKey.isPressed, keys.fKey.isPressed, Vector2.zero);
     }
 
-    public static Ray AimRay()
+    public static Ray AimRay(Hand hand)
     {
-        if (IsVr || FlatCamera == null || Mouse.current == null) return new Ray(Aim.Palm.position, Aim.Pointing);
-        Vector3 origin = Aim.Palm.position;
+        if (IsVr || FlatCamera == null || Mouse.current == null) return new Ray(hand.Palm.position, hand.Pointing);
+        Vector3 origin = hand.Palm.position;
         Ray look = FlatCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
         Vector3 target = Physics.Raycast(look, out RaycastHit hit, 500f, AimMask) ? hit.point : look.GetPoint(100f);
         return new Ray(origin, target - origin);

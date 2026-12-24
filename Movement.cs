@@ -43,7 +43,7 @@ internal static class Movement
         yield return new LongArms();
         yield return Numbers("Arm Length", "How much Long Arms adds", 1, v => LongArms.Amount = v, 1.08f, 1.15f, 1.25f, 1.4f, 1.6f);
         yield return new Thrusters();
-        yield return new Grapple();
+        yield return new SpiderMan();
         yield return new Command { Name = "Set Checkpoint", Tip = "Remembers where you are standing", Run = SaveCheckpoint };
         yield return new Command { Name = "Go to Checkpoint", Tip = "Takes you back to it", Run = GoToCheckpoint };
     }
@@ -397,25 +397,6 @@ internal sealed class Thrusters : Mod
         if (!hand.Grip) return;
         Game.Player.AddForce(-(hand.Controller.rotation * palm) * 18f * Game.Scale * Time.deltaTime, ForceMode.VelocityChange);
         Game.Tagger.StartVibration(hand.IsLeft, 0.12f, Time.deltaTime);
-    }
-}
-
-internal sealed class Grapple : Gun
-{
-    private Vector3? hook;
-
-    public Grapple() { Name = "Grapple Gun"; Tip = "Grip to aim, hold trigger to be reeled in"; Remembered = true; }
-
-    protected override void Fire(VRRig rig) => hook = Hit ? Point : null;
-
-    public override void Tick()
-    {
-        base.Tick();
-        if (!Aiming || !Controls.Aim.Trigger) { hook = null; return; }
-        if (hook == null) return;
-        Vector3 to = hook.Value - Controls.Aim.Palm.position;
-        if (to.magnitude < 1f) return;
-        Game.Player.AddForce(to.normalized * 26f * Game.Scale * Time.deltaTime, ForceMode.VelocityChange);
     }
 }
 

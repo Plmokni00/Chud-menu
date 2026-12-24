@@ -11,7 +11,7 @@ internal abstract class Gun : Mod
 
     protected bool Locks;
     protected VRRig Locked;
-    protected bool Aiming;
+    private bool aiming;
 
     protected Vector3 Point;
 
@@ -36,8 +36,8 @@ internal abstract class Gun : Mod
     {
         if (Locked != null && (Locked.Creator == null || !Locked.isActiveAndEnabled)) Drop();
 
-        Aiming = Controls.Aim.Grip && !(MenuHost.IsOpen && !Controls.IsVr);
-        if (!Aiming)
+        aiming = Controls.Aim.Grip && !(MenuHost.IsOpen && !Controls.IsVr);
+        if (!aiming)
         {
             if (Locks) Drop();
             Show(false);
@@ -78,7 +78,7 @@ internal abstract class Gun : Mod
 
     private static VRRig Cast(out Vector3 point, out bool struck)
     {
-        Ray ray = Controls.AimRay();
+        Ray ray = Controls.AimRay(Controls.Aim);
         int solid = Controls.AimMask & Game.Player.locomotionEnabledLayers.value;
         struck = Physics.Raycast(ray, out RaycastHit hit, Range, solid, QueryTriggerInteraction.Ignore);
         float reach = struck ? hit.distance : Range;
