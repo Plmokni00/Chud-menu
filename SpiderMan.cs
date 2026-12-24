@@ -41,6 +41,8 @@ internal sealed class Web
     private const float Range = 300f, Miss = 40f, Speed = 150f, Thickness = 0.008f;
     private static readonly Color[] Whites = { Color.white, new(0.93f, 0.95f, 0.97f), new(0.8f, 0.84f, 0.88f) };
     private static Mesh shape;
+    private static AudioClip shoot, land;
+    private static AudioSource speaker;
 
     private readonly Hand hand;
     private readonly Vector3[] points = new Vector3[WebShape.Points];
@@ -48,7 +50,7 @@ internal sealed class Web
     private GameObject splat;
     private Vector3 end, normal, roll;
     private float shotAt, flight;
-    private bool held, hit;
+    private bool held, hit, landed;
 
     public Web(Hand hand) => this.hand = hand;
 
@@ -61,6 +63,9 @@ internal sealed class Web
         bool hold = Controls.IsVr || hand == Controls.Aim ? hand.Trigger : Controls.Aim.Grip;
         if (hold && !held) Shoot();
         held = hold;
+        if (!Stuck || landed) return;
+        landed = true;
+        Play(ref land, WebSound.Land, 0.6f);
     }
 
     private void Shoot()
@@ -71,8 +76,28 @@ internal sealed class Web
         end = hit ? wall.point : ray.GetPoint(Miss * Game.Scale);
         normal = hit ? wall.normal : -ray.direction;
         roll = hand.Palm.forward;
+        landed = false;
         shotAt = Time.time;
         flight = Mathf.Clamp(Vector3.Distance(ray.origin, end) / Speed, 0.06f, 0.4f);
+        Play(ref shoot, WebSound.Shoot, 0.5f);
+    }
+
+    private static void Play(ref AudioClip clip, System.Func<float[]> make, float volume)
+    {
+        if (speaker == null)
+        {
+            speaker = Runner.Instance.gameObject.AddComponent<AudioSource>();
+            speaker.spatialBlend = 0f;
+        }
+
+        if (clip == null)
+        {
+            float[] samples = make();
+            clip = AudioClip.Create("Chud web", samples.Length, 1, WebSound.Rate, false);
+            clip.SetData(samples, 0);
+        }
+
+        speaker.PlayOneShot(clip, volume);
     }
 
     public void Swing(float pull)
@@ -98,9 +123,9 @@ internal sealed class Web
         splat.SetActive(visible && Landed >= 0f);
         if (!visible) return;
 
-        float landed = Mathf.Max(0f, Landed);
+        float since = Mathf.Max(0f, Landed);
         Vector3 from = hand.Palm.position;
-        float size = Mathf.Max(0.45f * Game.Scale, Vector3.Distance(from, end) * 0.02f) * Mathf.Clamp01(0.3f + landed / 0.1f);
+        float size = Mathf.Max(0.45f * Game.Scale, Vector3.Distance(from, end) * 0.02f) * Mathf.Clamp01(0.3f + since / 0.1f);
         splat.transform.localScale = Vector3.one * size;
         splat.transform.position = end + normal * 0.01f;
         splat.transform.rotation = Quaternion.LookRotation(normal, roll);
@@ -109,7 +134,7 @@ internal sealed class Web
         float width = Thickness * Game.Scale;
         for (int i = 0; i < strands.Length; i++)
         {
-            WebShape.Strand(points, from, tip, i, Mathf.Exp(-7f * landed), Time.time, Game.Scale);
+            WebShape.Strand(points, from, tip, i, Mathf.Exp(-7f * since), Time.time, Game.Scale);
             strands[i].startWidth = width;
             strands[i].endWidth = width + Vector3.Distance(from, tip) * 0.0008f;
             strands[i].SetPositions(points);
