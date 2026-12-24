@@ -13,9 +13,18 @@ internal static class WebSound
         return noise * (0.5f * thread + whip);
     }, t => Mathf.Lerp(900f, 4200f, Mathf.Min(1f, t / 0.13f)), 0.45f);
 
-    public static float[] Land() => Make(0.16f, (t, noise) =>
-        noise * Mathf.Min(1f, t / 0.002f) * Mathf.Exp(-48f * t) + 0.7f * Mathf.Sin(Mathf.PI * 2f * (95f * t + 1.6f * (1f - Mathf.Exp(-40f * t)))) * Mathf.Min(1f, t / 0.003f) * Mathf.Exp(-32f * t),
-        t => Mathf.Lerp(1500f, 500f, Mathf.Min(1f, t / 0.06f)), 0.8f);
+    public static float[] Land() => Make(0.36f, (t, noise) =>
+    {
+        float smack = Mathf.Min(1f, t / 0.002f) * Mathf.Exp(-55f * t);
+        float after = Mathf.Max(0f, t - 0.018f);
+        float bubbling = 0.5f - 0.5f * Mathf.Cos(Mathf.PI * 2f * (30f * after + 70f * after * after));
+        float squelch = bubbling * Mathf.Min(1f, after / 0.01f) * Mathf.Exp(-11f * after);
+        float thump = Mathf.Sin(Mathf.PI * 2f * (70f * t + 1.8f * (1f - Mathf.Exp(-35f * t)))) * Mathf.Min(1f, t / 0.003f) * Mathf.Exp(-28f * t);
+        return noise * (smack + 0.75f * squelch) + 0.8f * thump + 0.22f * (Drip(t - 0.09f, 420f) + Drip(t - 0.15f, 560f) + Drip(t - 0.23f, 480f));
+    }, t => t < 0.05f ? Mathf.Lerp(1900f, 420f, t / 0.05f) : Mathf.Lerp(420f, 1050f, (t - 0.05f) / 0.25f), 0.3f);
+
+    private static float Drip(float t, float pitch) =>
+        t < 0f ? 0f : Mathf.Sin(Mathf.PI * 2f * (pitch * t + 9000f * t * t)) * Mathf.Min(1f, t / 0.002f) * Mathf.Exp(-75f * t);
 
     private static float[] Make(float length, System.Func<float, float, float> shape, System.Func<float, float> pitch, float width)
     {

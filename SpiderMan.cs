@@ -65,7 +65,7 @@ internal sealed class Web
         held = hold;
         if (!Stuck || landed) return;
         landed = true;
-        Play(ref land, WebSound.Land, 0.6f);
+        Play(ref land, WebSound.Land, 0.75f);
     }
 
     private void Shoot()
