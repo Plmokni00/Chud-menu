@@ -17,7 +17,7 @@ internal static class Boards
         ("motdHeadingText", "CHUD MENU USERS, LOOK HERE"),
         ("motdBodyText", "if u get banned with this, its on u, not me"),
         ("CodeOfConductHeadingText", "CHUD MENU"),
-        ("COCBodyText_TitleData", "The end is never" + string.Concat(Enumerable.Repeat(" the end is never", 19)) + " the end")
+        ("COCBodyText_TitleData", "The end is never" + string.Concat(Enumerable.Repeat(" the end is never", 29)) + " the end")
     };
 
     private static readonly TMP_Text[] Found = new TMP_Text[Signs.Length];
