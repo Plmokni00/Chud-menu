@@ -165,7 +165,7 @@ internal static class MenuHost
         Transform hand = Controls.Off.Controller;
         Quaternion turn = hand.rotation * (Controls.MenuOnRight ? Quaternion.Euler(0f, 0f, 180f) : Quaternion.identity);
         t.rotation = turn * Quaternion.LookRotation(Vector3.left, Vector3.forward);
-        t.position = hand.position + (t.right * 0.02f - t.forward * (0.03f + Layout.Thick * Millimetre * Size)) * Game.Scale;
+        t.position = hand.position + (t.right * (Controls.MenuOnRight ? -0.02f : 0.02f) - t.forward * (0.03f + Layout.Thick * Millimetre * Size)) * Game.Scale;
         t.localScale = scale * Game.Scale;
     }
 
