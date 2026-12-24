@@ -43,7 +43,7 @@ internal sealed class Web
     private const float Range = 300f, Miss = 40f, Speed = 150f, Thickness = 0.008f;
     private static readonly Color[] Whites = { Color.white, new(0.93f, 0.95f, 0.97f), new(0.8f, 0.84f, 0.88f) };
     private static Mesh shape;
-    private static AudioClip shoot, land;
+    private static AudioClip shoot;
     private static AudioSource speaker;
 
     private readonly Hand hand;
@@ -52,7 +52,7 @@ internal sealed class Web
     private GameObject splat;
     private Vector3 end, normal, roll;
     private float shotAt, flight;
-    private bool held, hit, landed;
+    private bool held, hit;
 
     public Web(Hand hand) => this.hand = hand;
 
@@ -65,9 +65,6 @@ internal sealed class Web
         bool hold = Controls.IsVr || hand == Controls.Aim ? hand.Trigger : Controls.Aim.Grip;
         if (hold && !held) Shoot();
         held = hold;
-        if (!Stuck || landed) return;
-        landed = true;
-        speaker.PlayOneShot(land, 0.75f);
     }
 
     private void Shoot()
@@ -78,7 +75,6 @@ internal sealed class Web
         end = hit ? wall.point : ray.GetPoint(Miss * Game.Scale);
         normal = hit ? wall.normal : -ray.direction;
         roll = hand.Palm.forward;
-        landed = false;
         shotAt = Time.time;
         flight = Mathf.Clamp(Vector3.Distance(ray.origin, end) / Speed, 0.06f, 0.4f);
         speaker.PlayOneShot(shoot, 0.85f);
@@ -86,18 +82,16 @@ internal sealed class Web
 
     public static void Prepare()
     {
-        if (shoot == null) shoot = Clip(WebSound.Shoot());
-        if (land == null) land = Clip(WebSound.Land());
+        if (shoot == null)
+        {
+            float[] samples = WebSound.Shoot();
+            shoot = AudioClip.Create("Chud web", samples.Length, 1, WebSound.Rate, false);
+            shoot.SetData(samples, 0);
+        }
+
         if (speaker != null) return;
         speaker = Runner.Instance.gameObject.AddComponent<AudioSource>();
         speaker.spatialBlend = 0f;
-    }
-
-    private static AudioClip Clip(float[] samples)
-    {
-        AudioClip clip = AudioClip.Create("Chud web", samples.Length, 1, WebSound.Rate, false);
-        clip.SetData(samples, 0);
-        return clip;
     }
 
     public void Swing(float pull)
