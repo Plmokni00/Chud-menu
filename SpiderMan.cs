@@ -14,6 +14,8 @@ internal sealed class SpiderMan : Mod
 
     public SpiderMan() { Name = "Spider-man"; Tip = "Hold trigger on either hand to shoot a web and swing from it"; Group = "gun"; }
 
+    public override void Enable() => Web.Prepare();
+
     public override void Tick()
     {
         left.Aim();
@@ -65,7 +67,7 @@ internal sealed class Web
         held = hold;
         if (!Stuck || landed) return;
         landed = true;
-        Play(ref land, WebSound.Land, 0.75f);
+        speaker.PlayOneShot(land, 0.75f);
     }
 
     private void Shoot()
@@ -79,25 +81,23 @@ internal sealed class Web
         landed = false;
         shotAt = Time.time;
         flight = Mathf.Clamp(Vector3.Distance(ray.origin, end) / Speed, 0.06f, 0.4f);
-        Play(ref shoot, WebSound.Shoot, 0.5f);
+        speaker.PlayOneShot(shoot, 0.85f);
     }
 
-    private static void Play(ref AudioClip clip, System.Func<float[]> make, float volume)
+    public static void Prepare()
     {
-        if (speaker == null)
-        {
-            speaker = Runner.Instance.gameObject.AddComponent<AudioSource>();
-            speaker.spatialBlend = 0f;
-        }
+        if (shoot == null) shoot = Clip(WebSound.Shoot());
+        if (land == null) land = Clip(WebSound.Land());
+        if (speaker != null) return;
+        speaker = Runner.Instance.gameObject.AddComponent<AudioSource>();
+        speaker.spatialBlend = 0f;
+    }
 
-        if (clip == null)
-        {
-            float[] samples = make();
-            clip = AudioClip.Create("Chud web", samples.Length, 1, WebSound.Rate, false);
-            clip.SetData(samples, 0);
-        }
-
-        speaker.PlayOneShot(clip, volume);
+    private static AudioClip Clip(float[] samples)
+    {
+        AudioClip clip = AudioClip.Create("Chud web", samples.Length, 1, WebSound.Rate, false);
+        clip.SetData(samples, 0);
+        return clip;
     }
 
     public void Swing(float pull)
