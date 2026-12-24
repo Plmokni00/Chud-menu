@@ -18,7 +18,6 @@ internal static class TagMods
         yield return new TagEveryone();
         yield return new TagAura();
         yield return new AuraRing();
-        yield return new TagAlarm();
         yield return new NoFreeze();
     }
 
@@ -152,25 +151,6 @@ internal sealed class AuraRing : Mod
     }
 
     public override void Disable() => Draw.Remove(ring);
-}
-
-internal sealed class TagAlarm : Mod
-{
-    private float next;
-
-    public TagAlarm() { Name = "Tagger Alarm"; Tip = "Your hands buzz faster the closer a tagger gets"; }
-
-    public override void Tick()
-    {
-        if (Time.time < next || Game.Infection == null || Game.IsTagged(Game.Me)) return;
-        float nearest = float.MaxValue;
-        foreach (VRRig rig in Game.Others())
-            if (Game.IsTagged(rig)) nearest = Mathf.Min(nearest, Vector3.Distance(rig.transform.position, Game.Me.transform.position));
-        if (nearest > 12f) return;
-        next = Time.time + Mathf.Lerp(0.12f, 0.9f, nearest / 12f);
-        Game.Tagger.StartVibration(true, 0.3f, 0.05f);
-        Game.Tagger.StartVibration(false, 0.3f, 0.05f);
-    }
 }
 
 internal sealed class NoFreeze : Mod
