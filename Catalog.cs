@@ -221,7 +221,7 @@ internal static class Catalog
                 page = (page + int.Parse(arg) + pages) % pages;
                 return;
             case "discord":
-                Application.OpenURL("https://discord.gg/3kzkDTFbH7");
+                Application.OpenURL("https://discord.gg/u8ApSm2H3U");
                 return;
             case "leave":
                 RoomMods.Leave();
