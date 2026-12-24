@@ -22,11 +22,7 @@ internal static class Movement
         yield return new StickFly();
         yield return new KeyboardFly();
         yield return new SpeedBoost();
-        yield return new Choice
-        {
-            Name = "Gravity", Tip = "How hard you get pulled down. None holds you still in the air.",
-            Options = new[] { "Normal", "Moon", "None", "Heavy", "Up" }, Changed = SetGravity
-        };
+        yield return new NoGravity();
         yield return new Noclip();
         yield return new Platforms();
         yield return new Choice
@@ -64,19 +60,6 @@ internal static class Movement
     {
         choice.Options = System.Array.ConvertAll(choice.Options, o => o + unit);
         return choice;
-    }
-
-    private static readonly object GravityOwner = new();
-
-    private static void SetGravity(int index)
-    {
-        if (index == 0) { Gravity.Clear(GravityOwner); return; }
-        float factor = index switch { 1 => 0.3f, 2 => 0f, 3 => 2f, _ => -0.5f };
-        Gravity.Set(GravityOwner, () =>
-        {
-            if (factor == 0f) Game.Body.linearVelocity = Vector3.zero;
-            return Physics.gravity * factor;
-        });
     }
 
     private static void SaveCheckpoint()
@@ -380,6 +363,19 @@ internal sealed class WallWalk : Mod
         Quaternion upright = Quaternion.LookRotation(forward.sqrMagnitude > 0.01f ? forward : Vector3.forward, Vector3.up);
         GTPlayerTransform.ApplyRotationOverride(upright, Time.frameCount);
     }
+}
+
+internal sealed class NoGravity : Mod
+{
+    public NoGravity() { Name = "No Gravity"; Tip = "Holds you still in the air"; }
+
+    public override void Enable() => Gravity.Set(this, () =>
+    {
+        Game.Body.linearVelocity = Vector3.zero;
+        return Vector3.zero;
+    });
+
+    public override void Disable() => Gravity.Clear(this);
 }
 
 internal sealed class Thrusters : Mod
