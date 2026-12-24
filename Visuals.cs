@@ -268,25 +268,32 @@ internal sealed class NameTags : PerPlayer<TextMeshPro>
     protected override TextMeshPro Make(VRRig rig)
     {
         refresh = true;
-        TextMeshPro label = Draw.Label(null, Vector3.zero, 900f, 260f, "", 46f, Color.white, TextAlignmentOptions.Bottom, true);
+        // Letters 9 cm high and lines 15 cm apart, like the old tags. Nothing is ever cut off.
+        TextMeshPro label = Draw.Label(null, Vector3.zero, 900f, 260f, "", 90f, Color.white, TextAlignmentOptions.Bottom, true);
+        label.font = Draw.ComicSans;
         label.rectTransform.pivot = new Vector2(0.5f, 0f);
         label.enableAutoSizing = false;
+        label.overflowMode = TextOverflowModes.Overflow;
         label.richText = true;
-        label.fontSize = 460f;
+        label.fontSize = 900f;
+        label.lineSpacing = 27f;
         return label;
     }
 
     protected override void Update(VRRig rig, TextMeshPro label)
     {
-        Vector3 at = Game.HeadOf(rig) + Vector3.up * 0.35f * rig.scaleFactor;
-        float distance = Vector3.Distance(at, Game.Head.position);
+        Vector3 at = Game.HeadOf(rig) + rig.transform.up * 0.49f * rig.scaleFactor;
+        // On a computer you look through the camera behind you, not through your head.
+        Camera screen = Controls.IsVr ? null : Controls.FlatCamera;
+        Vector3 away = at - (screen != null ? screen.transform.position : Game.Head.position);
         label.transform.position = at;
-        label.transform.rotation = Quaternion.LookRotation(at - Game.Head.position, Vector3.up);
-        // Grows with distance past three metres, so it stays readable across the map.
-        label.transform.localScale = Vector3.one * 0.001f * Mathf.Max(1f, distance / 3f);
+        label.transform.rotation = Quaternion.LookRotation(away, Vector3.up);
+        // One size, until it would be too small to read.
+        label.transform.localScale = Vector3.one * 0.001f * rig.scaleFactor * Mathf.Max(1f, away.magnitude / 12f);
         if (!refresh) return;
-        label.color = Game.ColorOf(rig);
-        label.text = Text(rig, distance);
+        // Their own color, tagged or not.
+        label.color = Game.Visible(rig.playerColor);
+        label.text = Text(rig, Vector3.Distance(at, Game.Head.position));
     }
 
     protected override void Remove(VRRig rig, TextMeshPro label) => Draw.Remove(label);

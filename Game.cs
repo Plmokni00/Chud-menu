@@ -45,10 +45,11 @@ internal static class Game
     public static Color ColorOf(VRRig rig)
     {
         if (IsTagged(rig)) return new Color(1f, 0.5f, 0f);
-        Color c = rig.playerColor;
-        // Black players would vanish against dark maps.
-        return c.maxColorComponent < 0.15f ? Color.white : new Color(c.r, c.g, c.b, 1f);
+        return Visible(rig.playerColor);
     }
+
+    /// <summary>Black players would vanish against dark maps.</summary>
+    public static Color Visible(Color c) => c.maxColorComponent < 0.15f ? Color.white : new Color(c.r, c.g, c.b, 1f);
 
     public static Vector3 HeadOf(VRRig rig) =>
         rig.headMesh != null ? rig.headMesh.transform.position : rig.transform.position + Vector3.up * 0.3f;

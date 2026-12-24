@@ -29,6 +29,7 @@ namespace TMPro
         public float fontSizeMax { get => throw null; set { } }
         public float fontSizeMin { get => throw null; set { } }
         public global::TMPro.FontStyles fontStyle { get => throw null; set { } }
+        public float lineSpacing { get => throw null; set { } }
         public global::TMPro.TextOverflowModes overflowMode { get => throw null; set { } }
         public global::UnityEngine.RectTransform rectTransform { get => throw null; }
         public bool richText { get => throw null; set { } }
@@ -48,6 +49,7 @@ namespace TMPro
     }
     public enum TextOverflowModes : int
     {
+        Overflow = 0,
         Ellipsis = 1,
     }
     public enum TextWrappingModes : int
