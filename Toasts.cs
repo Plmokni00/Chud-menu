@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Chud.Core;
 using UnityEngine;
 
@@ -25,6 +26,7 @@ internal static class Toasts
 
     private static readonly List<Toast> Live = new();
     private static GameObject root;
+    private static bool flat;
 
     public static void Show(string title, string detail = null, Tone tone = Tone.Info, string tag = null)
     {
@@ -78,33 +80,34 @@ internal static class Toasts
             return;
         }
 
-        if (!Place()) return;
+        Place();
         for (int i = 0; i < Live.Count; i++) Move(Live[i], Live.Count - 1 - i);
     }
 
-    private static bool Place()
+    private static void Place()
     {
+        if (root != null && flat == Controls.IsVr)
+        {
+            Object.Destroy(root);
+            root = null;
+            foreach (Toast toast in Live) toast.Card = null;
+        }
+
+        flat = !Controls.IsVr;
         bool made = root == null;
-        if (Controls.IsVr)
+        if (!flat)
         {
             if (made) root = new GameObject("Chud notifications");
             Transform head = Game.Head;
             Quaternion turn = made ? head.rotation : Quaternion.Slerp(root.transform.rotation, head.rotation, 1f - Mathf.Exp(-16f * Time.unscaledDeltaTime));
             root.transform.SetPositionAndRotation(head.position + turn * new Vector3(-0.2f, -0.2f, 0.75f) * Game.Scale, turn);
             root.transform.localScale = Vector3.one * 0.001f * Game.Scale;
-            return true;
+            return;
         }
 
-        Camera view = Controls.FlatCamera;
-        if (view == null) return false;
-        if (made) root = new GameObject("Chud notifications");
-        const float away = 0.5f;
-        Vector3 corner = view.ViewportToWorldPoint(new Vector3(0f, 0f, away));
-        float size = Vector3.Distance(corner, view.ViewportToWorldPoint(new Vector3(0f, 1f, away))) / 720f;
-        Transform t = view.transform;
-        root.transform.SetPositionAndRotation(corner + (t.right * 138f + t.up * 44f) * size, t.rotation);
-        root.transform.localScale = Vector3.one * size;
-        return true;
+        if (made) root = Overlay.Node("Chud notifications", Overlay.Root);
+        root.transform.localPosition = new Vector3(138f * Overlay.Unit - Screen.width / 2f, 44f * Overlay.Unit - Screen.height / 2f, 0f);
+        root.transform.localScale = Vector3.one * Overlay.Unit;
     }
 
     private static void Move(Toast toast, int slot)
@@ -124,12 +127,12 @@ internal static class Toasts
 
     private static void Build(Toast toast)
     {
-        toast.Card = new GameObject("Notification");
-        toast.Card.transform.SetParent(root.transform, false);
+        toast.Card = flat ? Overlay.Node("Notification", root.transform) : new GameObject("Notification");
+        if (!flat) toast.Card.transform.SetParent(root.transform, false);
         var card = new ToastCard(toast.Title, toast.Detail, toast.Tone, toast.Tag);
-        foreach (Element e in card.Elements)
+        foreach (Element e in card.Elements.OrderBy(e => e.Layer))
         {
-            GameObject part = Draw.Part(toast.Card.transform, card, e);
+            GameObject part = flat ? Draw.Flat2D(toast.Card.transform, card, e) : Draw.Part(toast.Card.transform, card, e);
             if (e.Motion != ToastCard.Timer) continue;
             toast.Timer = part.transform;
             toast.TimerRest = part.transform.localPosition;

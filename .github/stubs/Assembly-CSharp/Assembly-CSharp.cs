@@ -319,10 +319,12 @@ namespace GorillaNetworking
         {
             Face = 3,
             Paw = 4,
+            Set = 24,
             Collectable = 25,
         }
         public struct CosmeticItem
         {
+            public string[] bundledItems;
             public int cost;
             public bool isNullItem;
             public global::GorillaNetworking.CosmeticsController.CosmeticCategory itemCategory;

@@ -47,6 +47,9 @@ namespace TMPro
     {
         public global::UnityEngine.Transform transform { get => throw null; }
     }
+    public class TextMeshProUGUI : global::TMPro.TMP_Text
+    {
+    }
     public enum TextOverflowModes : int
     {
         Overflow = 0,

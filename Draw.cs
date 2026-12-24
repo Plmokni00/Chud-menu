@@ -73,6 +73,7 @@ internal static class Draw
     {
         foreach (Material gradient in Gradients.Values)
             if (gradient != null) gradient.mainTextureOffset = new Vector2(0f, time * 0.15f % 1f);
+        Plate.Phase = time * 0.15f % 1f;
     }
 
     public static GameObject Part(Transform parent, Sheet sheet, Element e, bool solid = false)
@@ -82,8 +83,7 @@ internal static class Draw
         var center = new Vector3(e.X + e.W / 2f - sheet.Width / 2f, sheet.Height / 2f - e.Y - e.H / 2f, front);
         if (e.Text != null)
         {
-            TextAlignmentOptions align = e.Align == Align.Left ? TextAlignmentOptions.MidlineLeft
-                : e.Align == Align.Right ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.Midline;
+            TextAlignmentOptions align = Side(e.Align);
             center += Vector3.back * 0.8f;
             if (e.Raised && solid)
             {
@@ -103,18 +103,41 @@ internal static class Draw
         return box;
     }
 
-    public static TextMeshPro Label(Transform parent, Vector3 center, float width, float height, string text, float size, Color color, TextAlignmentOptions align, bool bold, bool grow = false)
+    public static GameObject Flat2D(Transform parent, Sheet sheet, Element e, bool raised = false)
     {
-        var go = new GameObject("Label");
+        Theme theme = Theme.Current;
+        var center = new Vector3(e.X + e.W / 2f - sheet.Width / 2f, sheet.Height / 2f - e.Y - e.H / 2f, 0f);
+        if (e.Text == null)
+        {
+            GameObject box = Plate.Make(parent, e, raised);
+            box.transform.localPosition = center;
+            box.transform.localRotation = Quaternion.Euler(0f, 0f, -e.Turn);
+            return box;
+        }
+
+        for (int i = e.Raised && raised ? 3 : 0; i > 0; i--)
+            Text<TextMeshProUGUI>(parent, center + Vector3.down * i, e.W, e.H, e.Text, e.Size, theme.Letters(e.Color).ToColor(), Side(e.Align), e.Bold, e.Grow, 1f);
+        return Text<TextMeshProUGUI>(parent, center, e.W, e.H, e.Text, e.Size, theme[e.Color].ToColor(), Side(e.Align), e.Bold, e.Grow, 1f).gameObject;
+    }
+
+    private static TextAlignmentOptions Side(Align align) =>
+        align == Align.Left ? TextAlignmentOptions.MidlineLeft : align == Align.Right ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.Midline;
+
+    public static TextMeshPro Label(Transform parent, Vector3 center, float width, float height, string text, float size, Color color, TextAlignmentOptions align, bool bold, bool grow = false) =>
+        Text<TextMeshPro>(parent, center, width, height, text, size, color, align, bold, grow, 10f);
+
+    private static T Text<T>(Transform parent, Vector3 center, float width, float height, string text, float size, Color color, TextAlignmentOptions align, bool bold, bool grow, float point) where T : TMP_Text
+    {
+        var go = new GameObject("Label", typeof(RectTransform));
         go.transform.SetParent(parent, false);
-        var label = go.AddComponent<TextMeshPro>();
+        var label = go.AddComponent<T>();
         label.font = Font;
         label.rectTransform.sizeDelta = new Vector2(width, height);
         go.transform.localPosition = center;
         label.richText = false;
         label.enableAutoSizing = true;
-        label.fontSizeMax = size * 10f * (grow ? Sheet.MaxText : 1f);
-        label.fontSizeMin = size * 10f * Sheet.MinText;
+        label.fontSizeMax = size * point * (grow ? Sheet.MaxText : 1f);
+        label.fontSizeMin = size * point * Sheet.MinText;
         label.textWrappingMode = TextWrappingModes.NoWrap;
         label.overflowMode = TextOverflowModes.Ellipsis;
         label.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Chud.Core;
 using Chud.Menu;
 using TMPro;
@@ -11,7 +12,7 @@ internal static class MenuHost
 {
     private const float Millimetre = 0.001f;
     private const float UnfoldTime = 0.18f, PopTime = 0.08f, PopEvery = 0.03f, LastPopTime = 0.04f, CloseTime = 0.3f, PressTime = 0.05f;
-    private const float ScreenPopEvery = 0.006f, TapTime = 0.35f, ScreenTall = 720f, Away = 0.5f;
+    private const float ScreenPopEvery = 0.006f, TapTime = 0.35f;
 
     public static bool HoldToOpen = true, Animate = true, Haptics = true;
     public static float Size = 1f;
@@ -22,12 +23,12 @@ internal static class MenuHost
     private static GameObject root, tip;
     private static Transform face;
     private static Layout layout;
-    private static TextMeshPro status, about;
+    private static TMP_Text status, about;
     private static bool keyWas, handWas, stale;
     private static bool onScreen, dragging;
     private static float keyAt;
     private static string live;
-    private static Vector2 shift = new(20f, 0f);
+    private static Vector2 shift = new(20f, 0f), grab;
     private static Target under;
     private static float nextPress, nextRefresh;
 
@@ -156,17 +157,11 @@ internal static class MenuHost
         Transform t = root.transform;
         if (onScreen)
         {
-            Camera view = Controls.FlatCamera;
-            if (view == null) return;
-            if (t.parent != view.transform) t.SetParent(view.transform, false);
-            float unit = Vector3.Distance(view.ViewportToWorldPoint(new Vector3(0f, 0f, Away)), view.ViewportToWorldPoint(new Vector3(0f, 1f, Away))) / ScreenTall / view.transform.lossyScale.x;
-            t.localPosition = new Vector3(shift.x * unit, shift.y * unit, Away / view.transform.lossyScale.x);
-            t.localRotation = Quaternion.identity;
-            t.localScale = scale * (unit / Millimetre);
+            t.localPosition = shift * Overlay.Unit;
+            t.localScale = scale * (Overlay.Unit / Millimetre);
             return;
         }
 
-        if (t.parent != null) t.SetParent(null, false);
         Transform hand = Controls.Off.Controller;
         Quaternion turn = hand.rotation * (Controls.MenuOnRight ? Quaternion.Euler(0f, 0f, 180f) : Quaternion.identity);
         t.rotation = turn * Quaternion.LookRotation(Vector3.left, Vector3.forward);
@@ -177,8 +172,10 @@ internal static class MenuHost
     private static void UseMouse()
     {
         Mouse mouse = Mouse.current;
-        if (mouse == null || Controls.FlatCamera == null) return;
-        Vector2 at = UnderMouse(mouse);
+        if (mouse == null) return;
+        Vector2 pointer = mouse.position.ReadValue();
+        Vector3 spot = root.transform.InverseTransformPoint(pointer);
+        var at = new Vector2(spot.x + layout.Width / 2f, layout.Height / 2f - spot.y);
         under = layout.Targets.Find(t => t.Contains(at.x, at.y));
         if (about != null)
         {
@@ -194,13 +191,17 @@ internal static class MenuHost
         }
 
         bool left = mouse.leftButton.wasPressedThisFrame;
-        if (left && under.Id == null && at.x >= 0f && at.x <= layout.Width && at.y >= 0f && at.y <= layout.Height) dragging = true;
+        if (left && under.Id == null && at.x >= 0f && at.x <= layout.Width && at.y >= 0f && at.y <= layout.Height)
+        {
+            dragging = true;
+            grab = pointer / Overlay.Unit - shift;
+        }
+
         if (!mouse.leftButton.isPressed) dragging = false;
         if (dragging)
         {
-            Vector2 move = mouse.delta.ReadValue() * (ScreenTall / Screen.height);
-            float wide = ScreenTall * Screen.width / Screen.height / 2f;
-            shift = new Vector2(Mathf.Clamp(shift.x + move.x, -wide, wide), Mathf.Clamp(shift.y + move.y, -ScreenTall / 2f, ScreenTall / 2f));
+            Vector2 to = pointer / Overlay.Unit - grab, most = new Vector2(Screen.width, Screen.height) / Overlay.Unit / 2f;
+            shift = new Vector2(Mathf.Clamp(to.x, -most.x, most.x), Mathf.Clamp(to.y, -most.y, most.y));
         }
 
         if (left) Press(under.Id);
@@ -231,38 +232,35 @@ internal static class MenuHost
         return Finger.Update(layout, at.x + layout.Width / 2f, layout.Height / 2f - at.y, -at.z);
     }
 
-    private static Vector2 UnderMouse(Mouse mouse)
+    private static Transform Node(string name, Transform parent)
     {
-        Ray ray = Controls.FlatCamera.ScreenPointToRay(mouse.position.ReadValue());
-        if (!new Plane(-root.transform.forward, root.transform.position).Raycast(ray, out float distance)) return -Vector2.one;
-        Vector3 at = root.transform.InverseTransformPoint(ray.GetPoint(distance));
-        return new Vector2(at.x + layout.Width / 2f, layout.Height / 2f - at.y);
+        if (onScreen) return Overlay.Node(name, parent).transform;
+        Transform node = new GameObject(name).transform;
+        node.SetParent(parent, false);
+        return node;
     }
 
     private static void Build()
     {
         stale = false;
-        if (root == null) root = new GameObject("Chud panel");
+        if (root == null) root = Node("Chud panel", onScreen ? Overlay.Root : null).gameObject;
         if (face != null) Object.Destroy(face.gameObject);
-        face = new GameObject("Face").transform;
-        face.SetParent(root.transform, false);
+        face = Node("Face", root.transform);
         status = about = null;
         Buttons.Clear();
 
         MenuView view = onScreen ? Catalog.ScreenView() : Catalog.View();
         layout = onScreen ? Layout.Screen(view) : new Layout(view);
 
-        foreach (Element e in layout.Elements)
+        foreach (Element e in onScreen ? layout.Elements.OrderBy(e => e.Layer) : layout.Elements.AsEnumerable())
         {
             if (e.Item > 0 && !Buttons.ContainsKey(e.Item))
-            {
-                Buttons[e.Item] = new GameObject("Button").transform;
-                Buttons[e.Item].SetParent(face, false);
-            }
+                Buttons[e.Item] = Node("Button", face);
 
-            GameObject part = Draw.Part(e.Item > 0 ? Buttons[e.Item] : face, layout, e, true);
-            if (e.Motion == Layout.TipLine) about = part.GetComponent<TextMeshPro>();
-            else if (e.Text != null && e.Text == view.Status) status = part.GetComponent<TextMeshPro>();
+            Transform holder = e.Item > 0 ? Buttons[e.Item] : face;
+            GameObject part = onScreen ? Draw.Flat2D(holder, layout, e, true) : Draw.Part(holder, layout, e, true);
+            if (e.Motion == Layout.TipLine) about = part.GetComponent<TMP_Text>();
+            else if (e.Text != null && e.Text == view.Status) status = part.GetComponent<TMP_Text>();
         }
 
         foreach (Transform button in Buttons.Values)

@@ -86,7 +86,8 @@ internal sealed class UnlockCosmetics : Mod
     {
         var owned = new HashSet<string>(shop.unlockedCosmetics.Select(i => i.itemName));
         foreach (CosmeticsController.CosmeticItem item in shop.allCosmetics
-                     .Where(i => !string.IsNullOrEmpty(i.itemName) && !owned.Contains(i.itemName)).ToList())
+                     .Where(i => !string.IsNullOrEmpty(i.itemName) && !owned.Contains(i.itemName)
+                                 && (i.itemCategory != CosmeticsController.CosmeticCategory.Set || i.bundledItems != null)).ToList())
         {
             Log.Try("Unlocking " + item.itemName, () =>
             {
