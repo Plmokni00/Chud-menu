@@ -7,7 +7,7 @@ public class BetterDayNightManager : global::UnityEngine.MonoBehaviour
     public void ClearTimeOfDay(bool forceUpdate = false) => throw null;
     public void SetFixedWeather(global::BetterDayNightManager.WeatherType weather, bool forceUpdate = false) => throw null;
     public void SetTimeOfDay(int timeIndex, bool forceUpdate = false) => throw null;
-    public static global::BetterDayNightManager instance;
+    public static volatile global::BetterDayNightManager instance;
     public double[] timeOfDayRange { get => throw null; }
     public enum WeatherType : int
     {
@@ -29,7 +29,7 @@ public class BuilderRenderer : global::MonoBehaviourPostTick
 }
 public class ControllerInputPoller : global::UnityEngine.MonoBehaviour
 {
-    public static global::ControllerInputPoller instance;
+    public static volatile global::ControllerInputPoller instance;
     public float leftControllerIndexFloat;
     public global::UnityEngine.Vector2 leftControllerPrimary2DAxis;
     public bool leftControllerPrimaryButton;
@@ -312,7 +312,7 @@ namespace GorillaNetworking
         public void UpdateWornCosmetics(bool sync) => throw null;
         public global::System.Collections.Generic.List<global::GorillaNetworking.CosmeticsController.CosmeticItem> allCosmetics { get => throw null; set { } }
         public global::GorillaNetworking.CosmeticsController.CosmeticSet currentWornSet;
-        public static global::GorillaNetworking.CosmeticsController instance;
+        public static volatile global::GorillaNetworking.CosmeticsController instance;
         public global::GorillaNetworking.CosmeticsController.CosmeticItem nullItem;
         public global::GorillaNetworking.CosmeticsController.CosmeticSet tryOnSet;
         public global::System.Collections.Generic.List<global::GorillaNetworking.CosmeticsController.CosmeticItem> unlockedCosmetics;
@@ -344,7 +344,7 @@ namespace GorillaNetworking
         public void OnGroupJoinButtonPress(int mapJoinIndex, global::GorillaFriendCollider chosenFriendJoinCollider) => throw null;
         public global::GorillaFriendCollider friendJoinCollider;
         public int groupMapJoinIndex;
-        public static global::GorillaNetworking.GorillaComputer instance;
+        public static volatile global::GorillaNetworking.GorillaComputer instance;
         public global::System.Collections.Generic.Dictionary<string, global::GorillaNetworking.GorillaNetworkJoinTrigger> primaryTriggersByZone;
     }
     public class GorillaNetworkJoinTrigger : global::GorillaTriggerBox
@@ -361,7 +361,7 @@ namespace GorillaNetworking
     {
         public void AttemptToJoinPublicRoom(global::GorillaNetworking.GorillaNetworkJoinTrigger triggeredTrigger, global::GorillaNetworking.JoinType roomJoinType = (global::GorillaNetworking.JoinType)(0), global::System.Collections.Generic.List<(string, string)> additionalCustomProperties = default, bool filterSubscribed = false) => throw null;
         public void AttemptToJoinSpecificRoom(string roomID, global::GorillaNetworking.JoinType roomJoinType) => throw null;
-        public static global::GorillaNetworking.PhotonNetworkController Instance;
+        public static volatile global::GorillaNetworking.PhotonNetworkController Instance;
         public global::GorillaNetworking.GorillaNetworkJoinTrigger currentJoinTrigger;
         public bool disableAFKKick;
     }

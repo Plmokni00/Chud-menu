@@ -44,7 +44,7 @@ internal static class Game
 
     public static Color ColorOf(VRRig rig)
     {
-        if (IsTagged(rig)) return new Color(1f, 0.45f, 0.1f);
+        if (IsTagged(rig)) return new Color(1f, 0.5f, 0f);
         Color c = rig.playerColor;
         // Black players would vanish against dark maps.
         return c.maxColorComponent < 0.15f ? Color.white : new Color(c.r, c.g, c.b, 1f);
