@@ -140,7 +140,8 @@ internal static class MenuHost
         // The panel stands off the inner side of the wrist, facing away from the palm.
         Transform hand = Controls.Off.Controller;
         Quaternion turn = hand.rotation * (Controls.MenuOnRight ? Quaternion.Euler(0f, 0f, 180f) : Quaternion.identity);
-        t.position = hand.position + (turn * Vector3.right * 0.066f + Vector3.up * 0.02f) * Game.Scale;
+        // Its back stays this far from the hand, however thick or big it is.
+        t.position = hand.position + turn * Vector3.right * (0.025f + Layout.Thick * Millimetre * Size) * Game.Scale;
         t.rotation = turn * Quaternion.LookRotation(Vector3.left, Vector3.forward);
         t.localScale = scale * Game.Scale;
     }

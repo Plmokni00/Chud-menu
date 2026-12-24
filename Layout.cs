@@ -74,7 +74,7 @@ internal abstract class Sheet
     protected int Item;
 
     /// <summary>How thick the menu is, and how far its buttons stand out.</summary>
-    public const float Thick = 24, Raise = 7;
+    public const float Thick = 17, Raise = 6;
 
     /// <summary>Where a layer starts and ends, counted away from you.</summary>
     public static float Front(float layer) => layer >= 2 ? -Raise : -layer;
@@ -276,7 +276,7 @@ internal sealed class Layout : Sheet
 /// </summary>
 internal sealed class Fingertip
 {
-    public const float PressDepth = 11f, ArmDepth = 19f, MaxDepth = -50f;
+    public const float PressDepth = 10f, ArmDepth = 18f, MaxDepth = -50f;
 
     private bool armed;
 
