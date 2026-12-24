@@ -25,8 +25,8 @@ internal sealed class MenuView
     public List<RowView> Rows = new();
 }
 
-/// <summary>Floating is the newest. Slim and Classic are the older menus.</summary>
-internal enum Style { Tiles, Slim, Classic, Floating }
+/// <summary>Handheld is the newest. Slim and Classic are the older menus.</summary>
+internal enum Style { Tiles, Slim, Classic, Handheld }
 
 internal enum Align { Left, Center, Right }
 
@@ -104,8 +104,11 @@ internal sealed class Layout : Sheet
 {
     public static Style Style;
 
-    /// <summary>How many rows fit. Tiles shows every category at once.</summary>
-    public static int PageSize(bool home) => Style != Style.Tiles ? 7 : home ? 12 : 8;
+    /// <summary>Has its own Home and Discord buttons, and shows every category at once.</summary>
+    public static bool HasHome => Style is Style.Tiles or Style.Handheld;
+
+    /// <summary>How many rows fit.</summary>
+    public static int PageSize(bool home) => home && HasHome ? 12 : Style == Style.Tiles ? 8 : 7;
 
     /// <summary>Disconnect pops up after everything else.</summary>
     public const int LastItem = 100;
@@ -118,7 +121,7 @@ internal sealed class Layout : Sheet
     {
         if (Style == Style.Slim) Slim(view);
         else if (Style == Style.Classic) Classic(view);
-        else if (Style == Style.Floating) Floating(view);
+        else if (Style == Style.Handheld) Handheld(view);
         else Tiles(view);
     }
 
@@ -236,55 +239,61 @@ internal sealed class Layout : Sheet
         Label(view.Tip, 70, 356, 220, 16, 9, Role.Muted, Align.Center);
     }
 
-    /// <summary>No panel: the name, every row and every button is a slab of its own.</summary>
-    private void Floating(MenuView view)
+    /// <summary>A games console: a screen in the middle, a pad for pages and categories, and round buttons.</summary>
+    private void Handheld(MenuView view)
     {
-        const float row = 35, pitch = 42, first = 88;
-        Width = 300;
-        Height = first + pitch * 8 + 20;
-        Box(0, 0, Width, 80, 18, 0, Role.Case);
-        Name(8, 2, Width - 16, 58, 47, Role.OnCase);
-        Label(view.Status, 10, 58, Width - 20, 16, 11, Role.OnCase, Align.Center);
+        const float grip = 98, screen = 254, header = 62, left = grip + 8, inner = screen - 16, top = header + 27;
+        Width = grip * 2 + screen;
+        Height = 344;
+        Box(0, 0, Width, Height, 46, 0, Role.Case);
+        Name(30, 2, Width - 60, 58, 50, Role.OnCase);
+        Box(grip, header, screen, Height - header - 12, 14, 1, Role.Panel);
+        if (!view.Home) Label(view.Title, left + 2, header + 6, 128, 18, 13, Role.Accent, bold: true);
+        Label(view.Status, view.Home ? left : left + 134, header + 6, view.Home ? inner : inner - 136, 18, 10, Role.Muted, view.Home ? Align.Center : Align.Right);
 
+        int columns = view.Home ? 2 : 1;
+        float pitch = view.Home ? 37 : 32, width = (inner - 6 * (columns - 1)) / columns;
         for (int i = 0; i < view.Rows.Count; i++)
         {
             Item = i + 1;
-            Slab(view.Rows[i], first + i * pitch, row);
+            OldRow(view.Rows[i], left + i % columns * (width + 6), top + i / columns * pitch, width, pitch - 5, false);
         }
 
-        const float foot = first + pitch * 7;
         Item = 0;
-        Solid("<", "page:-1", 0, foot, 62, row, Role.Row, Role.Accent, 20);
-        Solid(">", "page:1", Width - 62, foot, 62, row, Role.Row, Role.Accent, 20);
+        Label(view.Tip, left, top + 7 * 32 - 3, inner, 17, 10, Role.Muted, Align.Center);
+
+        const float padX = grip / 2, padY = 190;
+        Label("Category", 8, padY - 68, grip - 16, 16, 11, Role.OnCase, Align.Center, true);
+        Box(padX - 46, padY - 46, 92, 92, 46, 1, Role.Panel);
+        Pad("turn:-1", padX, padY - 29, 270);
+        Pad("turn:1", padX, padY + 29, 90);
+        Pad("page:-1", padX - 29, padY, 180);
+        Pad("page:1", padX + 29, padY, 0);
+        Label("Page " + (view.Page + 1) + "/" + view.Pages, 8, padY + 52, grip - 16, 16, 11, Role.OnCase, Align.Center, true);
+
+        const float right = grip + screen;
+        Round(view.Home ? "Join Discord" : "Home", view.Home ? "discord" : "home", right + 7, padY + 7, Role.Row, Role.Text);
         Item = LastItem;
-        Solid("Disconnect", "leave", 69, foot, Width - 138, row, Role.Danger, Role.OnDanger, 13);
+        Round("Disconnect", "leave", right + 15, padY - 83, Role.Danger, Role.OnDanger);
         Item = 0;
-        if (string.IsNullOrEmpty(view.Tip)) return;
-        Box(0, foot + pitch, Width, 20, 10, 0, Role.Panel);
-        Label(view.Tip, 10, foot + pitch, Width - 20, 20, 10, Role.Muted, Align.Center);
     }
 
-    private void Slab(RowView row, float y, float h)
+    /// <param name="turn">Which way the arrow points, clockwise from right.</param>
+    private void Pad(string id, float x, float y, float turn)
     {
-        Box(0, y, Width, h, 12, 0, row.On ? Role.Accent : Role.Row);
-        if (row.Kind != RowKind.Choice)
-        {
-            Role ink = row.Kind == RowKind.Info ? Role.Muted : row.On ? Role.OnAccent : Role.Text;
-            Label(row.Label, 14, y, Width - 28, h, 14, ink, Align.Center, true, true);
-            if (row.Kind != RowKind.Info) Hit(row.Go ?? "row:" + row.Id, 0, y, Width, h);
-            return;
-        }
+        const float size = 28;
+        Box(x - size / 2, y - size / 2, size, size, 8, 2, Role.Row);
+        Label(">", x - size / 2, y - size / 2, size, size, 19, Role.Accent, Align.Center, true);
+        Elements[Elements.Count - 1].Turn = turn;
+        Hit(id, x - size / 2, y - size / 2, size, size);
+    }
 
-        // What it is on the left, what it is set to on the right.
-        const float chip = 132;
-        float left = Width - chip - 6;
-        Label(row.Label, 14, y, left - 22, h, 13, Role.Text, bold: true, grow: true);
-        Box(left, y + 5, chip, h - 10, 9, 1, Role.Panel);
-        Label("<", left + 4, y + 5, 18, h - 10, 16, Role.Accent, Align.Center, true);
-        Label(row.Value, left + 23, y + 5, chip - 46, h - 10, 12, Role.Text, Align.Center, true, true);
-        Label(">", left + chip - 22, y + 5, 18, h - 10, 16, Role.Accent, Align.Center, true);
-        Hit("prev:" + row.Id, 0, y, left + chip / 2, h);
-        Hit("next:" + row.Id, left + chip / 2, y, Width - left - chip / 2, h);
+    private void Round(string text, string id, float x, float y, Role color, Role ink)
+    {
+        const float size = 76;
+        Box(x, y, size, size, size / 2, 2, color);
+        Label(text, x + 5, y, size - 10, size, 12, ink, Align.Center, true, true);
+        Hit(id, x, y, size, size);
     }
 
     private void OldRow(RowView row, float x, float y, float w, float h, bool frame)

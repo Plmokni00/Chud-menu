@@ -165,8 +165,7 @@ internal static class Catalog
         List<RowView> rows = home
             ? Names.Select((name, i) => new RowView { Label = name, Kind = RowKind.Command, Go = "tab:" + i }).ToList()
             : Shown().Select(Row).ToList();
-        // Tiles has its own buttons for these.
-        if (Layout.Style != Style.Tiles)
+        if (!Layout.HasHome)
             rows.Insert(0, new RowView { Label = home ? "Join Discord" : "Exit " + Names[tab], Kind = RowKind.Command, Go = home ? "discord" : "home" });
         return rows;
     }
@@ -191,6 +190,11 @@ internal static class Catalog
         string arg = colon < 0 ? "" : id.Substring(colon + 1);
         switch (verb)
         {
+            case "turn":
+                // From the home page, down opens the first category and up the last.
+                int by = int.Parse(arg);
+                Press("tab:" + (home ? by > 0 ? 0 : Names.Length - 1 : (tab + by + Names.Length) % Names.Length));
+                return;
             case "tab":
                 tab = int.Parse(arg);
                 home = false;

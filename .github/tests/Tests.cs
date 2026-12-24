@@ -29,17 +29,20 @@ MenuView Move() => new()
 };
 MenuView Home() => new()
 {
-    Home = true, Title = tabs[0], Status = "90 fps   0:42:17", Pages = Layout.Style == Style.Tiles ? 1 : 2,
+    Home = true, Title = tabs[0], Status = "90 fps   0:42:17", Pages = Layout.HasHome ? 1 : 2,
     Rows = tabs.Select((t, i) => new RowView { Label = t, Kind = RowKind.Command, Go = "tab:" + i })
-        .Prepend(new RowView { Label = "Join Discord", Kind = RowKind.Command, Go = "discord" }).Skip(Layout.Style == Style.Tiles ? 1 : 0).Take(Layout.PageSize(true)).ToList()
+        .Prepend(new RowView { Label = "Join Discord", Kind = RowKind.Command, Go = "discord" }).Skip(Layout.HasHome ? 1 : 0).Take(Layout.PageSize(true)).ToList()
 };
 string[] presses = { "row:Fly", "prev:Speed Boost Settings", "next:Speed Boost Settings", "row:stump", "leave", "page:-1", "page:1" };
 
 foreach (Style style in Enum.GetValues<Style>())
 {
     Layout.Style = style;
-    Verify(new Layout(Move()), style, style == Style.Tiles ? presses.Append("home").Append("row:Spider monke") : presses);
-    Verify(new Layout(Home()), style, style == Style.Tiles ? new[] { "tab:0", "tab:11", "discord" } : new[] { "discord", "tab:0", "tab:5" });
+    Verify(new Layout(Move()), style, style switch
+    {
+        Style.Tiles => presses.Append("home").Append("row:Spider monke"), Style.Handheld => presses.Append("home").Append("turn:-1").Append("turn:1"), _ => presses
+    });
+    Verify(new Layout(Home()), style, Layout.HasHome ? new[] { "tab:0", "tab:11", "discord" } : new[] { "discord", "tab:0", "tab:5" });
 }
 
 (string Title, string Detail, Tone Tone, string Tag)[] notes =
@@ -164,7 +167,7 @@ if (args.Length > 0)
             {
                 float at = e.Align == Align.Left ? e.X : e.Align == Align.Right ? e.X + e.W : e.X + e.W / 2;
                 string anchor = e.Align == Align.Left ? "start" : e.Align == Align.Right ? "end" : "middle";
-                html.Append($"<text data-letters='{(e.Raised ? "#" + t.Letters(e.Color).Hex.ToString("X6") : "")}' data-layer='{N(e.Layer)}' data-w='{N(e.W)}' data-h='{N(e.H)}' data-max='{N(e.Grow ? Sheet.MaxText : 1)}' x='{N(at)}' y='{N(e.Y + e.H / 2)}' dominant-baseline='central' text-anchor='{anchor}' font-size='{N(e.Size)}' font-weight='{(e.Bold ? 700 : 400)}' fill='{color}'>{WebUtility.HtmlEncode(e.Text)}</text>");
+                html.Append($"<text{turn} data-turn='{N(e.Turn)}' data-letters='{(e.Raised ? "#" + t.Letters(e.Color).Hex.ToString("X6") : "")}' data-layer='{N(e.Layer)}' data-w='{N(e.W)}' data-h='{N(e.H)}' data-max='{N(e.Grow ? Sheet.MaxText : 1)}' x='{N(at)}' y='{N(e.Y + e.H / 2)}' dominant-baseline='central' text-anchor='{anchor}' font-size='{N(e.Size)}' font-weight='{(e.Bold ? 700 : 400)}' fill='{color}'>{WebUtility.HtmlEncode(e.Text)}</text>");
             }
         }
         html.Append("</svg>");
