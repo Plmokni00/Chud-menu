@@ -8,7 +8,7 @@ Modding can get your account banned.
 
 **[Download the DLL](https://github.com/Plmokni00/Chud-menu/releases/download/v1.0.0/Chud.Menu.dll)** and put it in `Gorilla Tag/BepInEx/plugins`. Delete any older Chud Menu DLL from that folder.
 
-GitHub also builds every push: open a run under **Actions** to get that build. To put the newest build in Releases, open [Build](https://github.com/Plmokni00/Chud-menu/actions/workflows/build.yml) and press **Run workflow**.
+GitHub also builds every push: open a run under **Actions** to get that build.
 
 ## Build it yourself
 
