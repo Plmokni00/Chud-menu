@@ -7,9 +7,9 @@ namespace Chud.UI;
 /// <summary>Shapes, text and materials. Meshes and materials are made once and shared.</summary>
 internal static class Draw
 {
-    private static readonly Dictionary<(float, float, float), Mesh> Boxes = new();
+    private static readonly Dictionary<(float, float, float, float), Mesh> Boxes = new();
     private static readonly Dictionary<int, Material> Flats = new();
-    private static readonly Dictionary<int, Material> Shines = new();
+    private static readonly Dictionary<(int, int), Material> Gradients = new();
     private static Shader flat, seeThrough;
     private static TMP_FontAsset newFont, oldFont;
 
@@ -59,54 +59,47 @@ internal static class Draw
         return Flats[color.Hex] = new Material(Flat) { color = color.ToColor() };
     }
 
-    /// <summary>The same color with a soft band of light in it that <see cref="MoveShine"/> scrolls.</summary>
-    private static Material Shine(Rgb color)
+    /// <summary>Fades from one color to the other and back, and <see cref="MoveGradients"/> keeps it flowing.</summary>
+    private static Material Gradient(Rgb from, Rgb to)
     {
-        if (Shines.TryGetValue(color.Hex, out Material made) && made != null) return made;
+        if (Gradients.TryGetValue((from.Hex, to.Hex), out Material made) && made != null) return made;
         Shader shader = Find("Unlit/Texture", "Universal Render Pipeline/Unlit");
-        if (shader == null) return Material(color);
-        const int height = 16;
+        if (shader == null) return Material(from);
+        const int height = 64;
         var texture = new Texture2D(1, height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat };
-        Color dark = color.ToColor(), light = Color.Lerp(dark, Color.white, 0.075f);
-        for (int y = 0; y < height; y++) texture.SetPixel(0, y, Color.Lerp(dark, light, 1f - Mathf.Abs(y / (height - 1f) * 2f - 1f)));
+        for (int y = 0; y < height; y++) texture.SetPixel(0, y, Color.Lerp(to.ToColor(), from.ToColor(), 0.5f - 0.5f * Mathf.Cos(y * 2f * Mathf.PI / height)));
         texture.Apply();
-        return Shines[color.Hex] = new Material(shader) { mainTexture = texture, mainTextureScale = new Vector2(1f, 0.5f) };
+        return Gradients[(from.Hex, to.Hex)] = new Material(shader) { mainTexture = texture, mainTextureScale = new Vector2(1f, 0.5f) };
     }
 
-    public static void MoveShine(float time)
+    public static void MoveGradients(float time)
     {
-        foreach (Material shine in Shines.Values)
-            if (shine != null) shine.mainTextureOffset = new Vector2(0f, time * 0.2f % 1f);
+        foreach (Material gradient in Gradients.Values)
+            if (gradient != null) gradient.mainTextureOffset = new Vector2(0f, time * 0.15f % 1f);
     }
 
     /// <summary>Makes one piece of a sheet, with the middle of the sheet at the middle of the parent.</summary>
-    public static GameObject Part(Transform parent, Sheet sheet, Element e, bool shine = false)
+    /// <param name="solid">Thick, with gradients, like the menu. Otherwise thin and plain, like the notifications.</param>
+    public static GameObject Part(Transform parent, Sheet sheet, Element e, bool solid = false)
     {
         Theme theme = Theme.Current;
-        var center = new Vector3(e.X + e.W / 2f - sheet.Width / 2f, sheet.Height / 2f - e.Y - e.H / 2f, -0.8f * e.Layer);
+        float front = solid ? Sheet.Front(e.Layer) : -0.8f * e.Layer;
+        var center = new Vector3(e.X + e.W / 2f - sheet.Width / 2f, sheet.Height / 2f - e.Y - e.H / 2f, front);
         if (e.Text != null)
         {
             TextAlignmentOptions align = e.Align == Align.Left ? TextAlignmentOptions.MidlineLeft
                 : e.Align == Align.Right ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.Midline;
-            return Label(parent, center, e.W, e.H, e.Text, e.Size, theme[e.Color].ToColor(), align, e.Bold).gameObject;
+            return Label(parent, center + Vector3.back * 0.8f, e.W, e.H, e.Text, e.Size, theme[e.Color].ToColor(), align, e.Bold).gameObject;
         }
 
-        GameObject box = Box(parent, center, e.W, e.H, e.Radius, theme[e.Color]);
-        if (shine) box.GetComponent<MeshRenderer>().sharedMaterial = Shine(theme[e.Color]);
-        if (e.Turn != 0f) box.transform.localRotation = Quaternion.Euler(0f, 0f, -e.Turn);
-        // The same box turned round, so it is not invisible from behind.
-        if (e.Layer == 0) Box(parent, center + Vector3.forward, e.W, e.H, e.Radius, theme.Rail).transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        Rgb color = theme[e.Color];
+        var box = new GameObject("Box");
+        box.transform.SetParent(parent, false);
+        box.transform.localPosition = center;
+        box.transform.localRotation = Quaternion.Euler(0f, 0f, -e.Turn);
+        box.AddComponent<MeshFilter>().sharedMesh = RoundedBox(e.W, e.H, e.Radius, solid ? Sheet.Back(e.Layer) - front : 1f);
+        box.AddComponent<MeshRenderer>().sharedMaterials = new[] { solid ? Gradient(color, theme.Fade(e.Color)) : Material(color), Material(theme.Side(e.Color)) };
         return box;
-    }
-
-    public static GameObject Box(Transform parent, Vector3 center, float width, float height, float radius, Rgb color)
-    {
-        var go = new GameObject("Box");
-        go.transform.SetParent(parent, false);
-        go.transform.localPosition = center;
-        go.AddComponent<MeshFilter>().sharedMesh = RoundedBox(width, height, radius);
-        go.AddComponent<MeshRenderer>().sharedMaterial = Material(color);
-        return go;
     }
 
     /// <param name="size">Letter height in the parent's units.</param>
@@ -164,10 +157,10 @@ internal static class Draw
         Object.Destroy(part.gameObject);
     }
 
-    /// <summary>A flat rounded rectangle facing -Z, wound clockwise as the viewer sees it.</summary>
-    private static Mesh RoundedBox(float width, float height, float radius)
+    /// <summary>A rounded slab facing -Z, wound clockwise as the viewer sees it. The face is one material, the sides and back another.</summary>
+    private static Mesh RoundedBox(float width, float height, float radius, float depth)
     {
-        if (Boxes.TryGetValue((width, height, radius), out Mesh made) && made != null) return made;
+        if (Boxes.TryGetValue((width, height, radius, depth), out Mesh made) && made != null) return made;
 
         const int steps = 8;
         float w = width / 2f, h = height / 2f;
@@ -184,20 +177,26 @@ internal static class Draw
             }
         }
 
-        var triangles = new List<int>();
-        for (int i = 1; i < points.Count; i++)
+        int back = points.Count;
+        var face = new List<int>();
+        var sides = new List<int>();
+        for (int i = 1; i < back; i++)
         {
-            triangles.Add(0);
-            triangles.Add(i);
-            triangles.Add(i == points.Count - 1 ? 1 : i + 1);
+            int next = i == back - 1 ? 1 : i + 1;
+            face.AddRange(new[] { 0, i, next });
+            sides.AddRange(new[] { i, back + i, next, next, back + i, back + next, back, back + next, back + i });
         }
 
+        for (int i = 0; i < back; i++) points.Add(points[i] + Vector3.forward * depth);
         var mesh = new Mesh();
         mesh.SetVertices(points);
-        mesh.SetTriangles(triangles, 0);
-        mesh.SetUVs(0, points.ConvertAll(p => new Vector2(p.x / width + 0.5f, p.y / height + 0.5f)));
+        mesh.subMeshCount = 2;
+        mesh.SetTriangles(face, 0);
+        mesh.SetTriangles(sides, 1);
+        // Slanted a little, so the gradient runs from corner to corner.
+        mesh.SetUVs(0, points.ConvertAll(p => new Vector2(0f, 0.5f + 0.75f * p.y / height - 0.25f * p.x / width)));
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
-        return Boxes[(width, height, radius)] = mesh;
+        return Boxes[(width, height, radius, depth)] = mesh;
     }
 }

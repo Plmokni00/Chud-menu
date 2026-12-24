@@ -115,6 +115,7 @@ public class GorillaTagger : global::UnityEngine.MonoBehaviour
     public global::NetworkView myVRRig { get => throw null; }
     public global::UnityEngine.Transform rightHandTransform;
     public global::UnityEngine.GameObject rightHandTriggerCollider;
+    public global::UnityEngine.GameObject thirdPersonCamera;
 }
 public class TransformFollow : global::UnityEngine.MonoBehaviour
 {

@@ -107,15 +107,17 @@ double Light(Rgb c)
     return 0.2126 * Channel((c.Hex >> 16) & 255) + 0.7152 * Channel((c.Hex >> 8) & 255) + 0.0722 * Channel(c.Hex & 255);
 }
 double Contrast(Rgb a, Rgb b) { double p = Light(a), q = Light(b); return (Math.Max(p, q) + 0.05) / (Math.Min(p, q) + 0.05); }
+// Text has to read well on both ends of the gradient behind it.
+double Worst(Theme t, Role ink, Role back) => Math.Min(Contrast(t[ink], t[back]), Contrast(t[ink], t.Fade(back)));
 foreach (Theme t in Theme.All)
 {
-    Check(Contrast(t[Role.Text], t[Role.Row]) >= 7, t.Name + ": row text");
-    Check(Contrast(t[Role.Muted], t[Role.Panel]) >= 4.5 && Contrast(t[Role.Muted], t[Role.Rail]) >= 4.5, t.Name + ": quiet text");
-    Check(Contrast(t[Role.OnAccent], t[Role.Accent]) >= 4.5, t.Name + ": text on the accent");
-    Check(Contrast(t[Role.OnCase], t[Role.Case]) >= 4.5 && Light(t[Role.Case]) < 0.7, t.Name + ": the top of Tiles");
-    Check(Contrast(t[Role.OnDanger], t[Role.Danger]) >= 4.5, t.Name + ": text on red");
+    Check(Worst(t, Role.Text, Role.Row) >= 7, t.Name + ": row text");
+    Check(Worst(t, Role.Muted, Role.Panel) >= 4.5 && Worst(t, Role.Muted, Role.Row) >= 4.5, t.Name + ": quiet text");
+    Check(Worst(t, Role.OnAccent, Role.Accent) >= 4.5, t.Name + ": text on the accent");
+    Check(Worst(t, Role.OnCase, Role.Case) >= 4.5 && Light(t[Role.Case]) < 0.7, t.Name + ": the top of Tiles");
+    Check(Worst(t, Role.OnDanger, Role.Danger) >= 4.5, t.Name + ": text on red");
     Check(Contrast(t[Role.OnWarn], t[Role.Warn]) >= 4.5 && Contrast(t[Role.Text], t[Role.Track]) >= 4.5, t.Name + ": notification icons");
-    Check(Contrast(t[Role.Accent], t[Role.Row]) >= 4, t.Name + ": a lit button stands out");
+    Check(Worst(t, Role.Accent, Role.Row) >= 3 && Worst(t, Role.Accent, Role.Panel) >= 3, t.Name + ": arrows, the name and lit buttons stand out");
     Check(Light(t[Role.Panel]) < 0.05, t.Name + ": no light themes");
 }
 Console.WriteLine("All good");
@@ -145,15 +147,21 @@ if (args.Length > 0)
         html.Append($"<svg class='{kind ?? Layout.Style.ToString()}' width='{N(made.Width)}' height='{N(made.Height)}' font-family='Bahnschrift,\"Segoe UI\",Arial'>");
         foreach (Element e in made.Elements.OrderBy(e => e.Layer))
         {
-            string color = "#" + t[e.Color].Hex.ToString("X6");
+            string color = "#" + t[e.Color].Hex.ToString("X6"), fade = "#" + t.Fade(e.Color).Hex.ToString("X6");
+            string fill = color;
+            if (kind == null && e.Text == null)
+            {
+                html.Append($"<linearGradient id='{color[1..]}{fade[1..]}' x1='0' y1='0' x2='0.3' y2='1'><stop stop-color='{color}'/><stop offset='1' stop-color='{fade}'/></linearGradient>");
+                fill = $"url(#{color[1..]}{fade[1..]})";
+            }
             string turn = e.Turn == 0 ? "" : $" transform='rotate({N(e.Turn)} {N(e.X + e.W / 2)} {N(e.Y + e.H / 2)})'";
             float width = e.Motion == ToastCard.Timer ? e.W * 0.65f : e.W;
-            if (e.Text == null) html.Append($"<rect{turn} x='{N(e.X)}' y='{N(e.Y)}' width='{N(width)}' height='{N(e.H)}' rx='{N(e.Radius)}' fill='{color}'/>");
+            if (e.Text == null) html.Append($"<rect data-layer='{N(e.Layer)}' data-side='#{t.Side(e.Color).Hex:X6}'{turn} x='{N(e.X)}' y='{N(e.Y)}' width='{N(width)}' height='{N(e.H)}' rx='{N(e.Radius)}' fill='{fill}'/>");
             else
             {
                 float at = e.Align == Align.Left ? e.X : e.Align == Align.Right ? e.X + e.W : e.X + e.W / 2;
                 string anchor = e.Align == Align.Left ? "start" : e.Align == Align.Right ? "end" : "middle";
-                html.Append($"<text data-w='{N(e.W)}' x='{N(at)}' y='{N(e.Y + e.H / 2)}' dominant-baseline='central' text-anchor='{anchor}' font-size='{N(e.Size)}' font-weight='{(e.Bold ? 700 : 400)}' fill='{color}'>{WebUtility.HtmlEncode(e.Text)}</text>");
+                html.Append($"<text data-layer='{N(e.Layer)}' data-w='{N(e.W)}' x='{N(at)}' y='{N(e.Y + e.H / 2)}' dominant-baseline='central' text-anchor='{anchor}' font-size='{N(e.Size)}' font-weight='{(e.Bold ? 700 : 400)}' fill='{color}'>{WebUtility.HtmlEncode(e.Text)}</text>");
             }
         }
         html.Append("</svg>");

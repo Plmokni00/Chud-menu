@@ -25,6 +25,8 @@ internal static class MenuHost
     private static Layout layout;
     private static TextMeshPro status;
     private static bool buttonWas, stale;
+    /// <summary>In front of the computer's screen instead of on the wrist.</summary>
+    private static bool onScreen;
     private static float nextPress, nextRefresh;
 
     /// <summary>Seconds since it started opening or closing.</summary>
@@ -39,7 +41,7 @@ internal static class MenuHost
     public static void Tick()
     {
         bool button = Controls.MenuButton;
-        if (HoldToOpen && Controls.IsVr) SetOpen(button);
+        if (HoldToOpen) SetOpen(button);
         else if (button && !buttonWas) SetOpen(!IsOpen);
         buttonWas = button;
     }
@@ -56,6 +58,7 @@ internal static class MenuHost
         IsOpen = open;
         clock = 0f;
         if (!open) return;
+        onScreen = Controls.ScreenButton;
         pressed = 0;
         Finger.Disarm();
         stale = true;
@@ -77,10 +80,10 @@ internal static class MenuHost
             else if (status != null) status.text = Catalog.StatusLine();
         }
 
-        if (stale && IsOpen) Build();
+        if ((stale || root == null) && IsOpen) Build();
         if (root == null) return;
         Place();
-        Draw.MoveShine(Animate ? Time.time : 0f);
+        Draw.MoveGradients(Animate ? Time.time : 0f);
         if (!IsOpen) return;
         foreach (KeyValuePair<int, Transform> button in Buttons) button.Value.localScale = Vector3.one * Mathf.Max(ButtonSize(button.Key), 0.0001f);
         if (Unfolded >= 1f) Press();
@@ -121,26 +124,30 @@ internal static class MenuHost
         }
 
         Transform t = root.transform;
-        if (Controls.IsVr)
+        if (onScreen)
         {
-            // The panel stands off the inner side of the wrist, facing away from the palm.
-            Transform hand = Controls.Off.Controller;
-            Quaternion turn = hand.rotation * (Controls.MenuOnRight ? Quaternion.Euler(0f, 0f, 180f) : Quaternion.identity);
-            t.position = hand.position + (turn * Vector3.right * 0.053f + Vector3.up * 0.02f) * Game.Scale;
-            t.rotation = turn * Quaternion.LookRotation(Vector3.left, Vector3.forward);
-            t.localScale = scale * Game.Scale;
-        }
-        else if (Controls.FlatCamera != null)
-        {
-            Transform view = Controls.FlatCamera.transform;
-            t.SetPositionAndRotation(view.position + view.forward * 0.5f, view.rotation);
+            Camera view = Controls.FlatCamera;
+            if (view == null) return;
+            // Held by the camera, which moves after this runs.
+            if (t.parent != view.transform) t.SetParent(view.transform, false);
+            t.localPosition = new Vector3(0f, -0.02f, 0.5f);
+            t.localRotation = Quaternion.identity;
             t.localScale = scale;
+            return;
         }
+
+        if (t.parent != null) t.SetParent(null, false);
+        // The panel stands off the inner side of the wrist, facing away from the palm.
+        Transform hand = Controls.Off.Controller;
+        Quaternion turn = hand.rotation * (Controls.MenuOnRight ? Quaternion.Euler(0f, 0f, 180f) : Quaternion.identity);
+        t.position = hand.position + (turn * Vector3.right * 0.066f + Vector3.up * 0.02f) * Game.Scale;
+        t.rotation = turn * Quaternion.LookRotation(Vector3.left, Vector3.forward);
+        t.localScale = scale * Game.Scale;
     }
 
     private static void Press()
     {
-        string id = Controls.IsVr ? FingerPress() : MousePress();
+        string id = onScreen ? MousePress() : FingerPress();
         if (id == null || Time.unscaledTime < nextPress) return;
         nextPress = Time.unscaledTime + 0.15f;
         if (Haptics) Game.Tagger.StartVibration(Controls.Aim.IsLeft, 0.35f, 0.04f);
@@ -207,5 +214,8 @@ internal static class MenuHost
             foreach (Transform part in button) part.localPosition -= middle;
             button.localPosition = middle;
         }
+
+        // The layer the old menu used, which the screen's camera is known to show.
+        foreach (Transform part in root.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = 2;
     }
 }

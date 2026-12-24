@@ -50,19 +50,19 @@ internal static class Controls
     public static bool IsVr { get; private set; }
     public static bool MenuButton { get; private set; }
 
+    /// <summary>Q, which opens the menu on the computer's screen, headset or not.</summary>
+    public static bool ScreenButton { get; private set; }
+
     private static Camera flatCamera;
 
-    /// <summary>On a flat screen the game is seen through the shoulder camera.</summary>
+    /// <summary>The camera behind the picture on the computer's screen.</summary>
     public static Camera FlatCamera
     {
         get
         {
-            if (flatCamera == null)
-            {
-                GameObject go = GameObject.Find("Player Objects/Third Person Camera/Shoulder Camera") ?? GameObject.Find("Shoulder Camera");
-                flatCamera = go != null ? go.GetComponent<Camera>() : Camera.main;
-            }
-            return flatCamera;
+            // The game turns it on a while after starting, so its stand-in is never remembered.
+            if (flatCamera == null) flatCamera = Game.Tagger.thirdPersonCamera.GetComponentInChildren<Camera>();
+            return flatCamera != null && flatCamera.isActiveAndEnabled ? flatCamera : Camera.main;
         }
     }
 
@@ -73,18 +73,15 @@ internal static class Controls
         Left.Set(p.leftGrab, p.leftControllerIndexFloat > 0.7f, p.leftControllerPrimaryButton, p.leftControllerSecondaryButton, p.leftControllerPrimary2DAxis);
         Right.Set(p.rightGrab, p.rightControllerIndexFloat > 0.7f, p.rightControllerPrimaryButton, p.rightControllerSecondaryButton, p.rightControllerPrimary2DAxis);
 
-        if (IsVr)
-        {
-            MenuButton = Off.Secondary;
-            return;
-        }
-
         Keyboard keys = Keyboard.current;
+        ScreenButton = keys != null && keys.qKey.isPressed;
+        MenuButton = ScreenButton || IsVr && Off.Secondary;
+        if (IsVr) return;
+
         Mouse mouse = Mouse.current;
         if (keys == null || mouse == null) return;
 
         // Flat-screen stand-ins: right mouse aims, left mouse fires, G and F are the two face buttons.
-        MenuButton = keys.qKey.isPressed;
         bool guns = MouseGuns && !UI.MenuHost.IsOpen;
         Aim.Set(guns && mouse.rightButton.isPressed, guns && mouse.leftButton.isPressed,
             keys.gKey.isPressed, keys.fKey.isPressed, Vector2.zero);

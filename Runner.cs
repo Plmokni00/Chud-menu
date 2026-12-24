@@ -44,6 +44,6 @@ internal sealed class Runner : MonoBehaviour
     {
         Catalog.Build();
         Config.Load();
-        Toasts.Show("Thanks for choosing Chud Menu", "please enjoy :3 Press " + (Controls.IsVr ? (Controls.MenuOnRight ? "B" : "Y") : "Q") + " to open");
+        Toasts.Show("Thanks for choosing Chud Menu", "please enjoy :3 " + (MenuHost.HoldToOpen ? "Hold " : "Press ") + (Controls.IsVr ? (Controls.MenuOnRight ? "B" : "Y") : "Q") + " to open");
     }
 }

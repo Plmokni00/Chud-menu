@@ -46,7 +46,7 @@ internal static class Options
             Name = "Menu Layout", Tip = "Tiles is the newest. Slim and Classic are the older menus.", Options = new[] { "Tiles", "Slim", "Classic" },
             Changed = i => Layout.Style = (Style)i
         };
-        yield return Switch("Menu Animations", "Unfolding, buttons popping up, the shine, and notifications sliding in", on => MenuHost.Animate = on);
+        yield return Switch("Menu Animations", "Unfolding, buttons popping up, the moving gradient, and notifications sliding in", on => MenuHost.Animate = on);
         yield return Safety.Switch("Toggle Menu", "Press once to open and again to close, instead of holding", false, on => MenuHost.HoldToOpen = !on);
         yield return Safety.Switch("Right Hand", "Menu on your right hand. B then means Y and A means X.", false, on => Controls.MenuOnRight = on);
         yield return Switch("Show FPS", "At the top of the menu", on => Catalog.ShowFps = on);

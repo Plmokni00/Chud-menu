@@ -69,13 +69,24 @@ internal abstract class Sheet
 
     protected int Item;
 
+    /// <summary>How thick the menu is, and how far its buttons stand out.</summary>
+    public const float Thick = 24, Raise = 7;
+
+    /// <summary>Where a layer starts and ends, counted away from you.</summary>
+    public static float Front(float layer) => layer >= 2 ? -Raise : -layer;
+    public static float Back(float layer) => layer == 0 ? Thick : layer >= 2 ? 0 : 1;
+
     protected void Box(float x, float y, float w, float h, float radius, float layer, Role color, string motion = null) =>
         Elements.Add(new Element { X = x, Y = y, W = w, H = h, Radius = radius, Layer = layer, Color = color, Motion = motion, Item = Item });
 
     protected void Label(string text, float x, float y, float w, float h, float size, Role color, Align align = Align.Left, bool bold = false)
     {
         if (string.IsNullOrEmpty(text)) return;
-        Elements.Add(new Element { Text = text, X = x, Y = y, W = w, H = h, Size = size, Layer = 4, Color = color, Align = align, Bold = bold, Item = Item });
+        // On whatever it is written on.
+        float layer = 0;
+        foreach (Element e in Elements)
+            if (e.Text == null && e.Layer > layer && x + w / 2 >= e.X && x + w / 2 < e.X + e.W && y + h / 2 >= e.Y && y + h / 2 < e.Y + e.H) layer = e.Layer;
+        Elements.Add(new Element { Text = text, X = x, Y = y, W = w, H = h, Size = size, Layer = layer, Color = color, Align = align, Bold = bold, Item = Item });
     }
 }
 
@@ -258,7 +269,7 @@ internal sealed class Layout : Sheet
 /// </summary>
 internal sealed class Fingertip
 {
-    public const float PressDepth = 6f, ArmDepth = 14f, MaxDepth = -50f;
+    public const float PressDepth = 11f, ArmDepth = 19f, MaxDepth = -50f;
 
     private bool armed;
 
