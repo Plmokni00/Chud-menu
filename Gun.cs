@@ -44,14 +44,7 @@ internal abstract class Gun : Mod
             return;
         }
 
-        VRRig rig = Cast(out Point, out Hit);
-        if (Locked != null)
-        {
-            rig = Locked;
-            Point = Locked.transform.position;
-        }
-
-        Draw(Controls.Aim.Trigger || Locked != null);
+        VRRig rig = Look();
         if (Controls.Aim.TriggerDown)
         {
             if (Locks && rig != null) Locked = rig;
@@ -60,8 +53,29 @@ internal abstract class Gun : Mod
         if (Controls.Aim.Trigger) Hold(rig);
     }
 
+    private VRRig Look()
+    {
+        VRRig rig = Cast(out Point, out Hit);
+        if (Locked == null) return rig;
+        Point = Locked.transform.position;
+        return Locked;
+    }
+
+    public override void Enable() => Application.onBeforeRender += Follow;
+
+    public override void LateTick() => Follow();
+
+    private void Follow()
+    {
+        if (!aiming || !Game.Ready) return;
+        Look();
+        Draw(Controls.Aim.Trigger || Locked != null);
+    }
+
     public override void Disable()
     {
+        Application.onBeforeRender -= Follow;
+        aiming = false;
         Drop();
         UI.Draw.Remove(beam);
         if (dot != null) Object.Destroy(dot);
@@ -78,7 +92,7 @@ internal abstract class Gun : Mod
 
     private static VRRig Cast(out Vector3 point, out bool struck)
     {
-        Ray ray = Controls.AimRay(Controls.Aim);
+        Ray ray = Controls.UsesScreen ? Controls.Sight : Controls.AimRay(Controls.Aim);
         int solid = Controls.AimMask & Game.Player.locomotionEnabledLayers.value;
         struck = Physics.Raycast(ray, out RaycastHit hit, Range, solid, QueryTriggerInteraction.Ignore);
         float reach = struck ? hit.distance : Range;
@@ -97,7 +111,7 @@ internal abstract class Gun : Mod
         }
 
         struck |= best != null;
-        point = best != null ? best.transform.position : ray.GetPoint(reach);
+        point = best == null ? ray.GetPoint(reach) : Controls.UsesScreen ? ray.GetPoint(nearest) : best.transform.position;
         return best;
     }
 

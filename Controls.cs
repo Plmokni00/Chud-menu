@@ -81,11 +81,23 @@ internal static class Controls
         ? FlatCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f))
         : FlatCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
 
+    public static bool UsesScreen => !IsVr && FlatCamera != null && Mouse.current != null;
+
+    public static Ray Sight
+    {
+        get
+        {
+            Ray look = MouseRay;
+            look.origin = look.GetPoint(Mathf.Max(0f, Vector3.Dot(Game.Head.position - look.origin, look.direction)));
+            return look;
+        }
+    }
+
     public static Ray AimRay(Hand hand)
     {
-        if (IsVr || FlatCamera == null || Mouse.current == null) return new Ray(hand.Palm.position, hand.Pointing);
+        if (!UsesScreen) return new Ray(hand.Palm.position, hand.Pointing);
         Vector3 origin = hand.Palm.position;
-        Ray look = MouseRay;
+        Ray look = Sight;
         Vector3 target = Physics.Raycast(look, out RaycastHit hit, 500f, AimMask) ? hit.point : look.GetPoint(100f);
         return new Ray(origin, target - origin);
     }
