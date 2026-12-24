@@ -70,22 +70,21 @@ internal static class Catalog
             }
 
             if (mod.Group != null)
-                foreach (Mod other in Items.OfType<Mod>().Where(m => m.On && m.Group == mod.Group).ToList()) Set(other, false, false);
+                foreach (Mod other in Items.OfType<Mod>().Where(m => m.Group == mod.Group).ToList())
+                {
+                    other.Retry = false;
+                    Set(other, false, false);
+                }
         }
 
         mod.On = on;
         bool worked = Log.Try(mod.Name, on ? mod.Enable : mod.Disable);
         if (on && !worked) mod.On = false;
+        mod.Retry = on && !worked && !tell;
         if (tell && !worked) Toasts.Show(mod.Name, "Something went wrong", Tone.Alert);
         else if (tell) Toasts.Show(mod.Name, mod.Tip, on ? Tone.Done : Tone.Off, on ? "ON" : "OFF");
         Config.Changed();
         MenuHost.Redraw();
-    }
-
-    public static void AllOff()
-    {
-        foreach (Mod mod in Items.OfType<Mod>().Where(m => m.On && !m.DefaultOn).ToList()) Set(mod, false, false);
-        Toasts.Show("Everything is off", null, Tone.Off);
     }
 
     private static void Each(Action<Mod> step, bool checkBlocked = false)
@@ -102,6 +101,7 @@ internal static class Catalog
             else if (!Log.Try(mod.Name, () => step(mod)))
             {
                 Set(mod, false, false);
+                mod.Retry = true;
                 Toasts.Show(mod.Name + " switched off", "It hit an error", Tone.Alert);
             }
         }

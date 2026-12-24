@@ -43,6 +43,8 @@ internal abstract class Mod : Item
 
     public bool Remembered = true;
 
+    public bool Retry;
+
     public string Group;
 
     public Func<string> Blocked;

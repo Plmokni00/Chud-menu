@@ -10,8 +10,6 @@ namespace Chud.Mods;
 
 internal static class Options
 {
-    private static int preset;
-
     public static IEnumerable<Item> Items()
     {
         yield return new Choice
@@ -60,11 +58,6 @@ internal static class Options
         yield return Movement.Numbers("Menu Size", "1 is normal", 2, v => MenuHost.Size = v, 0.8f, 0.9f, 1f, 1.15f, 1.3f);
         yield return Switch("Haptics", "A small buzz when you press", on => MenuHost.Haptics = on);
         yield return Movement.Numbers("Click Volume", "1 is loudest", 2, v => Clicks.Volume = v, 0.1f, 0.25f, 0.5f, 1f);
-        yield return new Command { Name = "Turn Everything Off", Tip = "Switches off every mod, keeps your settings", Run = Catalog.AllOff };
-        yield return new Choice { Name = "Preset", Tip = "Pick a slot, then save or load it", Options = new[] { "1", "2", "3" }, Changed = i => preset = i };
-        yield return new Command { Name = "Save Preset", Tip = "Keeps your mods and settings in this slot", Run = SavePreset };
-        yield return new Command { Name = "Load Preset", Tip = "Brings this slot back", Run = LoadPreset };
-        yield return new Command { Name = "Reset Everything", Tip = "Back to how it was on day one. Presets are kept.", Run = Reset };
         yield return new Info { Name = "About", Text = () => "Chud Menu " + Plugin.Version };
     }
 
@@ -77,25 +70,6 @@ internal static class Options
 
     private static Toggle Switch(string name, string tip, Action<bool> changed) =>
         new() { Name = name, Tip = tip, DefaultOn = true, Changed = changed };
-
-    private static void SavePreset()
-    {
-        bool saved = Config.SavePreset(preset);
-        Toasts.Show(saved ? "Saved preset " + (preset + 1) : "Couldn't save the preset", null, saved ? Tone.Done : Tone.Alert);
-    }
-
-    private static void LoadPreset()
-    {
-        int slot = preset;
-        bool loaded = Config.LoadPreset(slot);
-        Toasts.Show(loaded ? "Loaded preset " + (slot + 1) : "Preset " + (slot + 1) + " is empty", null, loaded ? Tone.Done : Tone.Warn);
-    }
-
-    private static void Reset()
-    {
-        Config.Reset();
-        Toasts.Show("Everything is reset", null, Tone.Done);
-    }
 }
 
 internal sealed class MouseButtons : Mod

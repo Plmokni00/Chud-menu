@@ -21,8 +21,6 @@ internal static class Config
 
     private static string MainFile => Path.Combine(Folder, "Menu.json");
 
-    private static string PresetFile(int slot) => Path.Combine(Folder, "Preset " + (slot + 1) + ".json");
-
     private static bool dirty, loading;
     private static float saveAt;
 
@@ -41,28 +39,11 @@ internal static class Config
     public static void Flush()
     {
         if (!dirty) return;
-        dirty = false;
-        Write(MainFile);
+        dirty = !Write(MainFile);
+        if (dirty) saveAt = Time.unscaledTime + 5f;
     }
 
     public static void Load() => Apply(Read(MainFile));
-
-    public static bool SavePreset(int slot) => Write(PresetFile(slot));
-
-    public static bool LoadPreset(int slot)
-    {
-        Data data = Read(PresetFile(slot));
-        if (data == null) return false;
-        Apply(data);
-        Changed();
-        return true;
-    }
-
-    public static void Reset()
-    {
-        Apply(null);
-        Changed();
-    }
 
     private static void Apply(Data data)
     {
@@ -90,7 +71,7 @@ internal static class Config
     {
         var data = new Data
         {
-            On = Catalog.Items.OfType<Mod>().Where(m => m.On && m.Remembered).Select(m => m.Name).ToList(),
+            On = Catalog.Items.OfType<Mod>().Where(m => (m.On || m.Retry) && m.Remembered).Select(m => m.Name).ToList(),
             Settings = Catalog.Items.OfType<Choice>().ToDictionary(c => c.Name, c => c.Value)
         };
 
