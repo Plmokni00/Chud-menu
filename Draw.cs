@@ -69,6 +69,34 @@ internal static class Draw
         return Gradients[(from.Hex, to.Hex)] = new Material(shader) { mainTexture = texture, mainTextureScale = new Vector2(1f, 0.5f) };
     }
 
+    private static Material board;
+
+    private static Material BoardMaterial
+    {
+        get
+        {
+            if (board != null) return board;
+            var texture = new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            return board = new Material(Find("Sprites/Default", "Unlit/Texture", "Universal Render Pipeline/Unlit")) { mainTexture = texture, renderQueue = 2460 };
+        }
+    }
+
+    public static void PaintBoards()
+    {
+        var texture = (Texture2D)BoardMaterial.mainTexture;
+        Color top = Theme.Current.BoardTop.ToColor(), bottom = Theme.Current.BoardBottom.ToColor();
+        for (int y = 0; y < texture.height; y++) texture.SetPixel(0, y, Color.Lerp(bottom, top, y / (texture.height - 1f)));
+        texture.Apply();
+    }
+
+    public static GameObject Board(float width, float height)
+    {
+        var panel = new GameObject("Chud Menu board");
+        panel.AddComponent<MeshFilter>().sharedMesh = RoundedBox(width, height, 0f, 0.001f);
+        panel.AddComponent<MeshRenderer>().sharedMaterial = BoardMaterial;
+        return panel;
+    }
+
     public static void MoveGradients(float time)
     {
         foreach (Material gradient in Gradients.Values)

@@ -119,8 +119,28 @@ foreach (Theme t in Theme.All)
     Check(Worst(t, Role.OnDanger, Role.Danger) >= 4.5, t.Name + ": text on red");
     Check(Contrast(t[Role.OnWarn], t[Role.Warn]) >= 4.5 && Contrast(t[Role.Text], t[Role.Track]) >= 4.5, t.Name + ": notification icons");
     Check(Worst(t, Role.Accent, Role.Row) >= 3 && Worst(t, Role.Accent, Role.Panel) >= 3, t.Name + ": arrows, the name and lit buttons stand out");
+    Check(Math.Min(Contrast(0xFFFFFF, t.BoardTop), Contrast(0xFFFFFF, t.BoardBottom)) >= 6, t.Name + ": white text on the boards");
     Check(Light(t[Role.Panel]) < 0.05, t.Name + ": no light themes");
 }
+const int board = BoardScan.Size;
+byte[] Photo(int left, int bottom, int right, int top, bool shown = true)
+{
+    var pixels = new byte[board * board * 4];
+    for (int i = 0; i < board * board; i++)
+    {
+        int px = i % board, py = i / board;
+        bool on = shown && px >= left && px < right && py >= bottom && py < top;
+        bool letter = on && py % 12 < 5 && px % 7 < 4 && px > left + 9 && px < right - 9 && py > bottom + 9 && py < top - 9;
+        int c = letter ? 0xFFFFFF : on ? 0x004400 + px % 3 : px < left - 8 || px > right + 8 ? 0xFF00FF : 0x7A5533;
+        (pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2], pixels[i * 4 + 3]) = ((byte)(c >> 16), (byte)(c >> 8), (byte)c, 255);
+    }
+    return pixels;
+}
+BoardScan found = BoardScan.Find(Photo(200, 150, 300, 290));
+Check(found != null && (found.Left, found.Bottom, found.Right, found.Top) == (200, 150, 300, 290), "finds the edges of a board with text on it");
+Check(found.StillThere(Photo(200, 150, 300, 290)) && !found.StillThere(Photo(200, 150, 300, 290, false)), "sees when a board is cut out of the picture");
+Check(BoardScan.Find(Photo(-1, 150, 300, 290)) == null, "does not color something that runs out of the picture");
+Check(BoardScan.Find(new byte[board * board * 4]) == null, "does not color an empty picture");
 Console.WriteLine("All good");
 
 if (args.Length > 0)

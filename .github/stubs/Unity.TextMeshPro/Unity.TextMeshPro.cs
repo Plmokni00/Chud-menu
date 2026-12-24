@@ -32,6 +32,7 @@ namespace TMPro
         public bool richText { get => throw null; set { } }
         public virtual string text { get => throw null; set { } }
         public global::TMPro.TextWrappingModes textWrappingMode { get => throw null; set { } }
+        public new global::UnityEngine.Transform transform { get => throw null; }
     }
     public enum TextAlignmentOptions : int
     {

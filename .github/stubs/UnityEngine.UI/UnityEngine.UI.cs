@@ -14,4 +14,7 @@ namespace UnityEngine.UI
     public class MaskableGraphic : global::UnityEngine.UI.Graphic
     {
     }
+    public class Text : global::UnityEngine.UI.MaskableGraphic
+    {
+    }
 }

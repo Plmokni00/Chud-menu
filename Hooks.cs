@@ -5,6 +5,7 @@ using System.Reflection;
 using Chud.Core;
 using Chud.Menu;
 using Chud.Mods;
+using Chud.UI;
 using GorillaLocomotion;
 using GorillaNetworking;
 using HarmonyLib;
@@ -130,6 +131,15 @@ internal static class RenameHook
         if (targetPlayer == null) return;
         foreach (VRRig rig in Game.Others())
             if (rig.Creator.ActorNumber == targetPlayer.ActorNumber) rig.UpdateName();
+    }
+}
+
+[HarmonyPatch(typeof(GorillaScoreBoard), "GetBeginningString")]
+internal static class LeaderboardHook
+{
+    private static void Postfix(ref string __result)
+    {
+        if (Boards.On) __result = __result.Replace("ROOM ID: ", "CHUD MENU: ");
     }
 }
 
