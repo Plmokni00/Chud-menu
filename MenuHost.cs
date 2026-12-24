@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using Chud.Core;
 using Chud.Menu;
 using TMPro;
@@ -12,20 +11,22 @@ internal static class MenuHost
 {
     private const float Millimetre = 0.001f;
     private const float UnfoldTime = 0.18f, PopTime = 0.08f, PopEvery = 0.03f, LastPopTime = 0.04f, CloseTime = 0.3f, PressTime = 0.05f;
-    private const float ScreenPopEvery = 0.006f, TapTime = 0.35f;
+    private const float ScreenPopEvery = 0.006f, TapTime = 0.35f, LiftTime = 0.3f;
 
     public static bool HoldToOpen = true, Animate = true, Haptics = true;
     public static float Size = 1f;
 
     public static bool IsOpen { get; private set; }
 
-    private static readonly Fingertip Finger = new();
-    private static GameObject root, tip;
+    private static readonly Finger[] Fingers = { new(Controls.Left), new(Controls.Right) };
+    private static GameObject root;
     private static Transform face;
     private static Layout layout;
     private static TMP_Text status, about;
     private static bool keyWas, handWas, stale;
-    private static bool onScreen, dragging;
+    private static bool onScreen, dragging, floating, typing;
+    private static float lift, nextErase;
+    private static Keyboard typed;
     private static float keyAt;
     private static string live;
     private static Vector2 shift = new(20f, 0f), grab;
@@ -40,9 +41,25 @@ internal static class MenuHost
 
     public static void Redraw() => stale = true;
 
+    public static bool Typing => typing && IsOpen && onScreen;
+
+    static MenuHost() => Application.onBeforeRender += () =>
+    {
+        if (root == null || lift <= 0f || !Game.Ready) return;
+        Place();
+        Keypad.Place();
+    };
+
     public static void Tick()
     {
         bool key = Controls.ScreenButton, hand = Controls.HandButton;
+        if (Typing)
+        {
+            keyWas = key;
+            handWas = hand;
+            return;
+        }
+
         if (key && !keyWas)
         {
             keyAt = Time.unscaledTime;
@@ -52,7 +69,15 @@ internal static class MenuHost
 
         if (!IsOpen || !onScreen)
         {
-            if (HoldToOpen) SetOpen(hand);
+            if (IsOpen && Catalog.Searching)
+            {
+                if (hand && !handWas)
+                {
+                    if (HoldToOpen) Run("done");
+                    else SetOpen(false);
+                }
+            }
+            else if (HoldToOpen) SetOpen(hand);
             else if (hand && !handWas) SetOpen(!IsOpen);
         }
 
@@ -66,7 +91,9 @@ internal static class MenuHost
         if (!open)
         {
             closeFrom = Unfolded;
-            if (tip != null) tip.SetActive(false);
+            foreach (Finger finger in Fingers) finger.Rest();
+            SetTyping(false);
+            Catalog.Press("done");
         }
 
         IsOpen = open;
@@ -88,7 +115,8 @@ internal static class MenuHost
         }
 
         pressed = 0;
-        Finger.Disarm();
+        floating = false;
+        lift = 0f;
         stale = true;
     }
 
@@ -98,6 +126,7 @@ internal static class MenuHost
         if (!IsOpen && (!Animate || clock >= CloseTime))
         {
             if (root != null) { Object.Destroy(root); root = null; }
+            Keypad.Hide();
             return;
         }
 
@@ -112,13 +141,39 @@ internal static class MenuHost
 
         if ((stale || root == null) && IsOpen) Build();
         if (root == null) return;
+        Lift();
         Place();
         Draw.MoveGradients(Animate ? Time.time : 0f);
         if (!IsOpen) return;
         foreach (KeyValuePair<int, Transform> button in Buttons) button.Value.localScale = Vector3.one * Mathf.Max(ButtonSize(button.Key), 0.0001f);
         if (Unfolded < 1f) return;
-        if (onScreen) UseMouse();
-        else Press(FingerPress());
+        if (onScreen)
+        {
+            UseMouse();
+            UseKeys();
+        }
+        else if (lift == (floating ? 1f : 0f))
+            foreach (Finger finger in Fingers) finger.Poke();
+        else
+            foreach (Finger finger in Fingers) finger.Rest();
+    }
+
+    private static float Lifted => lift * lift * (3f - 2f * lift);
+
+    private static void Lift()
+    {
+        bool up = IsOpen ? !onScreen && Catalog.Searching : floating;
+        if (up && !floating) Keypad.Start();
+        floating = up;
+        lift = Animate ? Mathf.MoveTowards(lift, up ? 1f : 0f, Time.unscaledDeltaTime / LiftTime) : up ? 1f : 0f;
+        if (lift <= 0f)
+        {
+            Keypad.Hide();
+            return;
+        }
+
+        Keypad.Step();
+        Keypad.Show(IsOpen ? Lifted : Lifted * Mathf.Clamp01(1f - clock / CloseTime), Catalog.Query);
     }
 
     private static float Unfolded
@@ -167,6 +222,9 @@ internal static class MenuHost
         t.rotation = turn * Quaternion.LookRotation(Vector3.left, Vector3.forward);
         t.position = hand.position + (t.right * (Controls.MenuOnRight ? -0.02f : 0.02f) - t.forward * (0.03f + Layout.Thick * Millimetre * Size)) * Game.Scale;
         t.localScale = scale * Game.Scale;
+        if (lift <= 0f) return;
+        Keypad.MenuPose(layout.Height, out Vector3 at, out Quaternion front);
+        t.SetPositionAndRotation(Vector3.Lerp(t.position, at, Lifted), Quaternion.Slerp(t.rotation, front, Lifted));
     }
 
     private static void UseMouse()
@@ -204,73 +262,138 @@ internal static class MenuHost
             shift = new Vector2(Mathf.Clamp(to.x, -most.x, most.x), Mathf.Clamp(to.y, -most.y, most.y));
         }
 
-        if (left) Press(under.Id);
-        else if (mouse.rightButton.wasPressedThisFrame && under.Id != null && under.Id.StartsWith("next:")) Press("prev:" + under.Id.Substring(5));
+        if (left)
+        {
+            if (under.Id == "search") SetTyping(true);
+            else if (under.Id == null || under.Id == "done" || under.Id.StartsWith("tab:")) SetTyping(false);
+            Press(under.Id, Controls.Aim);
+        }
+        else if (mouse.rightButton.wasPressedThisFrame && under.Id != null && under.Id.StartsWith("next:")) Press("prev:" + under.Id.Substring(5), Controls.Aim);
     }
 
-    private static void Press(string id)
+    private static void Press(string id, Hand hand)
     {
         if (id == null || !onScreen && Time.unscaledTime < nextPress) return;
         nextPress = Time.unscaledTime + 0.15f;
-        if (Haptics) Game.Tagger.StartVibration(Controls.Aim.IsLeft, 0.35f, 0.04f);
+        Buzz(hand);
         pressed = onScreen ? under.Item : id.StartsWith("row:") || id.StartsWith("prev:") || id.StartsWith("next:") || id == "leave" ? layout.Targets.Find(t => t.Id == id).Item : 0;
         pressedAt = Time.unscaledTime;
+        Run(id);
+    }
+
+    private static void Buzz(Hand hand)
+    {
+        if (Haptics) Game.Tagger.StartVibration(hand.IsLeft, 0.35f, 0.04f);
+    }
+
+    private static void Run(string id)
+    {
         Log.Try("Pressing " + id, () => Catalog.Press(id));
         Clicks.Play();
         stale = true;
     }
 
-    private static string FingerPress()
+    private sealed class Finger
     {
-        if (tip == null) tip = Draw.Ball("Chud fingertip", 0.012f);
-        tip.SetActive(true);
-        Draw.Tint(tip, Theme.Current.Accent.ToColor());
-        Transform hand = Controls.Aim.Controller;
-        tip.transform.position = hand.TransformPoint(new Vector3(0f, -0.1f, 0f));
-        tip.transform.localScale = Vector3.one * 0.012f * Game.Scale;
-        Vector3 at = root.transform.InverseTransformPoint(tip.transform.position);
-        return Finger.Update(layout, at.x + layout.Width / 2f, layout.Height / 2f - at.y, -at.z);
+        private readonly Hand hand;
+        private readonly Fingertip onMenu = new(), onKeys = new();
+        private GameObject ball;
+
+        public Finger(Hand hand) => this.hand = hand;
+
+        public void Rest()
+        {
+            onMenu.Disarm();
+            onKeys.Disarm();
+            if (ball != null) ball.SetActive(false);
+        }
+
+        public void Poke()
+        {
+            if (!floating && hand != Controls.Aim)
+            {
+                Rest();
+                return;
+            }
+
+            if (ball == null) ball = Draw.Ball("Chud fingertip", 0.012f);
+            ball.SetActive(true);
+            Draw.Tint(ball, Theme.Current.Accent.ToColor());
+            ball.transform.position = hand.Controller.TransformPoint(new Vector3(0f, -0.1f, 0f));
+            ball.transform.localScale = Vector3.one * 0.012f * Game.Scale;
+
+            string key = floating && Keypad.Root != null ? Touch(onKeys, Keypad.Root, Keypad.Layout) : null;
+            if (key != null)
+            {
+                Keypad.Push(key);
+                Buzz(hand);
+                Run(key);
+            }
+
+            string button = Touch(onMenu, root.transform, layout);
+            if (button != null) Press(button, hand);
+        }
+
+        private string Touch(Fingertip tip, Transform on, Sheet sheet)
+        {
+            Vector3 at = on.InverseTransformPoint(ball.transform.position);
+            return tip.Update(sheet, at.x + sheet.Width / 2f, sheet.Height / 2f - at.y, -at.z);
+        }
     }
 
-    private static Transform Node(string name, Transform parent)
+    private static void SetTyping(bool on)
     {
-        if (onScreen) return Overlay.Node(name, parent).transform;
-        Transform node = new GameObject(name).transform;
-        node.SetParent(parent, false);
-        return node;
+        if (typing == on) return;
+        typing = on;
+        stale = true;
+        if (on)
+        {
+            typed = Keyboard.current;
+            if (typed != null) typed.onTextInput += Type;
+            return;
+        }
+
+        if (typed != null) typed.onTextInput -= Type;
+        if (Catalog.Query == "") Catalog.Press("done");
+    }
+
+    private static void Type(char letter)
+    {
+        if (char.IsControl(letter)) return;
+        Catalog.Press("type:" + letter);
+        stale = true;
+    }
+
+    private static void UseKeys()
+    {
+        Keyboard keys = Keyboard.current;
+        if (!Typing || keys == null) return;
+        if (keys.backspaceKey.wasPressedThisFrame) nextErase = Time.unscaledTime + 0.4f;
+        if (keys.backspaceKey.wasPressedThisFrame || keys.backspaceKey.isPressed && Time.unscaledTime >= nextErase)
+        {
+            nextErase = Mathf.Max(nextErase, Time.unscaledTime + 0.04f);
+            Catalog.Press("erase");
+            stale = true;
+        }
+
+        if (keys.escapeKey.wasPressedThisFrame) Catalog.Press("wipe");
+        if (keys.escapeKey.wasPressedThisFrame || keys.enterKey.wasPressedThisFrame) SetTyping(false);
     }
 
     private static void Build()
     {
         stale = false;
-        if (root == null) root = Node("Chud panel", onScreen ? Overlay.Root : null).gameObject;
+        if (root == null) root = Draw.Node("Chud panel", onScreen ? Overlay.Root : null, onScreen).gameObject;
         if (face != null) Object.Destroy(face.gameObject);
-        face = Node("Face", root.transform);
+        face = Draw.Node("Face", root.transform, onScreen);
         status = about = null;
-        Buttons.Clear();
-
         MenuView view = onScreen ? Catalog.ScreenView() : Catalog.View();
         layout = onScreen ? Layout.Screen(view) : new Layout(view);
 
-        foreach (Element e in onScreen ? layout.Elements.OrderBy(e => e.Layer) : layout.Elements.AsEnumerable())
+        Draw.Fill(face, layout, Buttons, onScreen, (e, part) =>
         {
-            if (e.Item > 0 && !Buttons.ContainsKey(e.Item))
-                Buttons[e.Item] = Node("Button", face);
-
-            Transform holder = e.Item > 0 ? Buttons[e.Item] : face;
-            GameObject part = onScreen ? Draw.Flat2D(holder, layout, e, true) : Draw.Part(holder, layout, e, true);
             if (e.Motion == Layout.TipLine) about = part.GetComponent<TMP_Text>();
             else if (e.Text != null && e.Text == view.Status) status = part.GetComponent<TMP_Text>();
-        }
-
-        foreach (Transform button in Buttons.Values)
-        {
-            Vector3 middle = button.GetChild(0).localPosition;
-            middle.z = 0f;
-            foreach (Transform part in button) part.localPosition -= middle;
-            button.localPosition = middle;
-        }
-
-        foreach (Transform part in root.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = 2;
+        });
     }
 }

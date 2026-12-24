@@ -72,10 +72,11 @@ internal static class Controls
         }
 
         HandButton = false;
+        bool typing = UI.MenuHost.Typing;
         bool guns = MouseGuns && !UI.MenuHost.IsOpen;
         Aim.Set(guns && mouse.rightButton.isPressed, guns && mouse.leftButton.isPressed,
-            keys.gKey.isPressed, keys.fKey.isPressed, Vector2.zero);
-        Off.Set(false, false, keys.tKey.isPressed, false, Vector2.zero);
+            !typing && keys.gKey.isPressed, !typing && keys.fKey.isPressed, Vector2.zero);
+        Off.Set(false, false, !typing && keys.tKey.isPressed, false, Vector2.zero);
     }
 
     public static Ray MouseRay => Cursor.lockState == CursorLockMode.Locked

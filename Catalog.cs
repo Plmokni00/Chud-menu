@@ -24,7 +24,26 @@ internal static class Catalog
     private static int tab, page, line;
     private static bool home = true;
 
-    public static string LiveText => string.Join("\n", Tabs[tab].OfType<Info>().Select(i => i.Text()));
+    public static bool Searching { get; private set; }
+    public static string Query { get; private set; } = "";
+    private static List<Item> found = new();
+
+    private static Func<List<Item>> inside;
+    private static string insideName;
+
+    private static bool AtHome => home && Query == "" && inside == null;
+    private static string Title => inside != null ? insideName : Query != "" ? "Search" : Names[tab];
+
+    public static string LiveText => string.Join("\n", inside == null ? Tabs[tab].OfType<Info>().Select(LabelOf) : inside().Select(LabelOf));
+
+    public static void Open(string name, Func<List<Item>> items)
+    {
+        insideName = name;
+        inside = items;
+        page = line = 0;
+        tip = "";
+        MenuHost.Redraw();
+    }
 
     public static void Build()
     {
@@ -118,8 +137,22 @@ internal static class Catalog
         else Each(m => m.RigTick(rig));
     }
 
+    private static string Plain(string text) => new(text.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+
+    private static void Type(string query)
+    {
+        Query = query.TrimStart();
+        inside = null;
+        page = line = 0;
+        tip = "";
+        string[] words = Query.Split(' ').Select(Plain).Where(w => w != "").ToArray();
+        found = words.Length == 0 ? new List<Item>() : Tabs.SelectMany(t => t)
+            .Where(i => i is not Info && words.All(Plain(i.Name).Contains))
+            .OrderBy(i => Plain(i.Name) == Plain(Query) ? 0 : Plain(i.Name).StartsWith(words[0]) ? 1 : 2).ToList();
+    }
+
     private static List<Item> Shown() =>
-        tab == ActiveTab ? Items.Where(i => i is Mod { On: true, DefaultOn: false }).ToList() : Tabs[tab];
+        inside != null ? inside() : Query != "" ? found : tab == ActiveTab ? Items.Where(i => i is Mod { On: true, DefaultOn: false }).ToList() : Tabs[tab];
 
     public static bool ShowFps, ShowTime;
 
@@ -133,18 +166,18 @@ internal static class Catalog
     public static MenuView View()
     {
         List<RowView> rows = Rows();
-        int size = Layout.PageSize(home);
+        int size = Layout.PageSize(AtHome);
         int pages = Pages(rows.Count);
         page = Mathf.Clamp(page, 0, pages - 1);
-        bool empty = !home && rows.All(r => r.Go != null);
+        bool empty = !AtHome && rows.All(r => r.Go != null);
         return new MenuView
         {
-            Home = home,
-            Title = Names[tab],
+            Home = AtHome,
+            Title = Title,
             Page = page,
             Pages = pages,
             Status = StatusLine(),
-            Tip = empty ? "Nothing is on" : tip,
+            Tip = !empty ? tip : Query != "" ? "No mods match that" : "Nothing is on",
             Rows = rows.Skip(page * size).Take(size).ToList()
         };
     }
@@ -157,7 +190,7 @@ internal static class Catalog
         line = Mathf.Clamp(line, 0, Mathf.Max(0, lines - Layout.ScreenLines));
         return new MenuView
         {
-            Title = Names[tab], Tabs = Names, Tab = tab, Line = line, Lines = lines, Status = StatusLine(), Tip = ScreenTip,
+            Title = Title, Tabs = Names, Tab = Title == Names[tab] ? tab : -1, Query = Query == "" && !MenuHost.Typing ? null : Query, Typing = MenuHost.Typing, Line = line, Lines = lines, Status = StatusLine(), Tip = ScreenTip,
             Rows = all.Skip(line * Layout.ScreenColumns).Take(Layout.ScreenLines * Layout.ScreenColumns).Select(Row).ToList()
         };
     }
@@ -171,22 +204,25 @@ internal static class Catalog
         return string.IsNullOrEmpty(about) ? ScreenTip : about;
     }
 
-    private static int Pages(int rows) => Mathf.Max(1, (rows + Layout.PageSize(home) - 1) / Layout.PageSize(home));
+    private static int Pages(int rows) => Mathf.Max(1, (rows + Layout.PageSize(AtHome) - 1) / Layout.PageSize(AtHome));
 
     private static List<RowView> Rows()
     {
-        List<RowView> rows = home
+        List<RowView> rows = AtHome
             ? Names.Select((name, i) => new RowView { Label = name, Kind = RowKind.Command, Go = "tab:" + i }).ToList()
             : Shown().Select(Row).ToList();
         if (!Layout.HasHome)
-            rows.Insert(0, new RowView { Label = home ? "Join Discord" : "Exit " + Names[tab], Kind = RowKind.Command, Go = home ? "discord" : "home" });
+            rows.Insert(0, new RowView { Label = AtHome ? "Join Discord" : "Exit " + Title, Kind = RowKind.Command, Go = AtHome ? "discord" : "home" });
+        if (!Layout.HasHome && AtHome) rows.Insert(1, new RowView { Label = "Search", Kind = RowKind.Command, Go = "search" });
         return rows;
     }
+
+    private static string LabelOf(Item item) => item is Info info ? info.Text() : item.Name;
 
     private static RowView Row(Item item) => new()
     {
         Id = item.Name,
-        Label = item is Info info ? info.Text() : item.Name,
+        Label = LabelOf(item),
         Kind = item switch { Mod => RowKind.Switch, Choice => RowKind.Choice, Info => RowKind.Info, _ => RowKind.Command },
         On = item is Mod { On: true },
         Value = (item as Choice)?.Value
@@ -201,7 +237,26 @@ internal static class Catalog
         string arg = colon < 0 ? "" : id.Substring(colon + 1);
         switch (verb)
         {
+            case "search":
+                if (Searching) return;
+                RefreshSounds();
+                Searching = true;
+                return;
+            case "done":
+                Searching = false;
+                if (Query != "") Type("");
+                return;
+            case "type":
+                if (Query.Length < 24) Type(Query + arg);
+                return;
+            case "erase":
+                if (Query != "") Type(Query.Substring(0, Query.Length - 1));
+                return;
+            case "wipe":
+                Type("");
+                return;
             case "tab":
+                Type("");
                 tab = int.Parse(arg);
                 home = false;
                 page = line = 0;
@@ -209,6 +264,7 @@ internal static class Catalog
                 if (tab == SoundsTab) RefreshSounds();
                 return;
             case "home":
+                Type("");
                 home = true;
                 page = 0;
                 tip = "";

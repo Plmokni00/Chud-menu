@@ -24,6 +24,8 @@ Without the game it builds against `.github/stubs`, which declares only the part
 
 - **VR:** hold Y to open the menu and press with your other hand. Guns: grip aims, trigger fires.
 - **PC:** press Q to open the window on your screen, with or without a headset. Click with the mouse, scroll for more, right click a setting to go back one, and drag the top bar to move it. When it is closed, right mouse is grip, left mouse is trigger, G is A, F is B and T is X.
+- **Search:** on PC, click the box at the top of the window and type. In VR, press Search on the first page: a keyboard comes up in front of you with the menu above it, and both follow you. Press the keys with either hand. Close, or your menu button, puts the menu back on your hand.
+- **Room Mods > Players** lists everyone in the room. Pick someone to teleport to them, mute them, copy their ID, or see their platform, FPS and rare cosmetics.
 - **Settings > Menu Layout** switches between Tiles, Slim, Classic and Frame.
 - Put mp3, wav or ogg files in `Gorilla Tag/Chud Menu/Sounds` for the soundboard.
 
@@ -35,6 +37,8 @@ Without the game it builds against `.github/stubs`, which declares only the part
 | `Catalog.cs` | The tabs and what is in them |
 | `Movement.cs`, `Visuals.cs`, `Fun.cs`, `BodyMods.cs`, `TagMods.cs`, `MasterMods.cs`, `RoomMods.cs`, `Safety.cs`, `Soundboard.cs`, `Options.cs` | The mods, one file per tab |
 | `Theme.cs`, `Layout.cs` | Colors and how the menu looks |
+| `KeyLayout.cs`, `Keypad.cs`, `Follow.cs` | The VR keyboard, and how it follows you |
+| `Players.cs` | The list of players |
 | `ToastCard.cs`, `Toasts.cs` | How notifications look, and how they move |
 | `Mic.cs` | Puts sounds and effects into your voice |
 | `Hooks.cs` | Changes to the game itself |

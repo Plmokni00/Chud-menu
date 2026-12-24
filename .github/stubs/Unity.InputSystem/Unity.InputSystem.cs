@@ -12,6 +12,10 @@ namespace UnityEngine.InputSystem
     }
     public class Keyboard : global::UnityEngine.InputSystem.InputDevice
     {
+        public event global::System.Action<char> onTextInput { add { } remove { } }
+        public global::UnityEngine.InputSystem.Controls.KeyControl backspaceKey { get => throw null; }
+        public global::UnityEngine.InputSystem.Controls.KeyControl enterKey { get => throw null; }
+        public global::UnityEngine.InputSystem.Controls.KeyControl escapeKey { get => throw null; }
         public global::UnityEngine.InputSystem.Controls.KeyControl aKey { get => throw null; }
         public global::UnityEngine.InputSystem.Controls.ButtonControl ctrlKey { get => throw null; }
         public static global::UnityEngine.InputSystem.Keyboard current { get => throw null; }

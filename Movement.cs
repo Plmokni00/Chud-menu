@@ -127,7 +127,7 @@ internal sealed class KeyboardFly : Mod
     {
         Keyboard keys = Keyboard.current;
         Mouse mouse = Mouse.current;
-        if (keys == null || mouse == null) return;
+        if (keys == null || mouse == null || MenuHost.Typing) return;
 
         float Axis(bool plus, bool minus) => (plus ? 1f : 0f) - (minus ? 1f : 0f);
         Vector3 forward = Vector3.ProjectOnPlane(Game.Head.forward, Vector3.up).normalized;

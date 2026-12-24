@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 
@@ -101,6 +102,35 @@ internal static class Draw
         box.AddComponent<MeshFilter>().sharedMesh = RoundedBox(e.W, e.H, e.Radius, solid ? Sheet.Back(e.Layer) - front : 1f);
         box.AddComponent<MeshRenderer>().sharedMaterials = new[] { solid ? Gradient(color, theme.Fade(e.Color)) : Material(color), Material(theme.Side(e.Color)) };
         return box;
+    }
+
+    public static Transform Node(string name, Transform parent, bool flat)
+    {
+        if (flat) return Overlay.Node(name, parent).transform;
+        Transform node = new GameObject(name).transform;
+        node.SetParent(parent, false);
+        return node;
+    }
+
+    public static void Fill(Transform face, Sheet sheet, Dictionary<int, Transform> buttons, bool flat, System.Action<Element, GameObject> made)
+    {
+        buttons.Clear();
+        foreach (Element e in sheet.Elements.OrderBy(e => e.Layer))
+        {
+            if (e.Item > 0 && !buttons.ContainsKey(e.Item)) buttons[e.Item] = Node("Button", face, flat);
+            Transform holder = e.Item > 0 ? buttons[e.Item] : face;
+            made(e, flat ? Flat2D(holder, sheet, e, true) : Part(holder, sheet, e, true));
+        }
+
+        foreach (Transform button in buttons.Values)
+        {
+            Vector3 middle = button.GetChild(0).localPosition;
+            middle.z = 0f;
+            foreach (Transform part in button) part.localPosition -= middle;
+            button.localPosition = middle;
+        }
+
+        foreach (Transform part in face.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = 2;
     }
 
     public static GameObject Flat2D(Transform parent, Sheet sheet, Element e, bool raised = false)

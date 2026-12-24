@@ -18,6 +18,8 @@ internal sealed class MenuView
     public string Title;
     public int Page, Pages;
     public string Status, Tip;
+    public string Query;
+    public bool Typing;
     public string[] Tabs;
     public int Tab, Line, Lines;
     public List<RowView> Rows = new();
@@ -60,6 +62,7 @@ internal abstract class Sheet
     public const float MaxText = 1.8f;
 
     public readonly List<Element> Elements = new();
+    public readonly List<Target> Targets = new();
 
     protected int Item;
 
@@ -85,6 +88,22 @@ internal abstract class Sheet
             if (e.Text == null && e.Layer > layer && x + w / 2 >= e.X && x + w / 2 < e.X + e.W && y + h / 2 >= e.Y && y + h / 2 < e.Y + e.H) layer = e.Layer;
         Elements.Add(new Element { Text = text, X = x, Y = y, W = w, H = h, Size = size, Layer = layer, Color = color, Align = align, Bold = bold, Grow = grow, Item = Item });
     }
+
+    protected void Hit(string id, float x, float y, float w, float h) => Targets.Add(new Target(id, x, y, w, h, Item));
+
+    protected void Solid(string text, string id, float x, float y, float w, float h, Role color, Role ink, float size, float layer = 0, bool grow = true)
+    {
+        Box(x, y, w, h, 10, layer, color);
+        Label(text, x + 9, y, w - 18, h, size, ink, Align.Center, true, grow);
+        Hit(id, x, y, w, h);
+    }
+
+    protected void Arrow(int way, float x, float y, float length, float layer = 3)
+    {
+        float up = (length - 3) * 0.3536f;
+        Bar(x, y - up, length, 45 * way, Role.Text, layer);
+        Bar(x, y + up, length, -45 * way, Role.Text, layer);
+    }
 }
 
 internal sealed class Layout : Sheet
@@ -96,10 +115,6 @@ internal sealed class Layout : Sheet
     public static int PageSize(bool home) => home && HasHome ? 12 : Style == Style.Tiles ? 8 : 7;
 
     public const int LastItem = 100;
-
-    public readonly List<Target> Targets = new();
-
-    private void Hit(string id, float x, float y, float w, float h) => Targets.Add(new Target(id, x, y, w, h, Item));
 
     public Layout(MenuView view)
     {
@@ -131,8 +146,9 @@ internal sealed class Layout : Sheet
         Box(edge + 8, header + 8, side, Height - header - edge - 16, 12, 1.5f, Role.Rail);
         Name(20, 4, 268, 60, 46, Role.OnCase);
         Elements[Elements.Count - 1].Align = Align.Left;
-        Label(view.Title, Width - 320, 10, 304, 28, 20, Role.OnCase, Align.Right, true);
-        Label(view.Status, Width - 320, 40, 304, 16, 12, Role.OnCase, Align.Right);
+        Label(view.Title, Width - 236, 10, 220, 28, 20, Role.OnCase, Align.Right, true);
+        Label(view.Status, Width - 236, 40, 220, 16, 12, Role.OnCase, Align.Right);
+        SearchBox(view, 300, 16, 240, 36);
 
         for (int i = 0; i < view.Tabs.Length; i++)
         {
@@ -154,7 +170,7 @@ internal sealed class Layout : Sheet
 
         Item = 0;
         float tall = ScreenLines * (line + gap) - gap;
-        if (view.Rows.Count == 0) Label("Nothing is on", left, top, inner, tall, 18, Role.Muted, Align.Center);
+        if (view.Rows.Count == 0) Label(string.IsNullOrEmpty(view.Query) ? "Nothing is on" : "No mods match that", left, top, inner, tall, 18, Role.Muted, Align.Center);
         if (bar > 0)
         {
             float thumb = tall * ScreenLines / view.Lines, x = left + inner - 8;
@@ -171,6 +187,25 @@ internal sealed class Layout : Sheet
         Solid("Join Discord", "discord", left, footTop, (inner - gap) / 2, foot, Role.Row, Role.Text, 15, 2, false);
         Item = LastItem;
         Solid("Disconnect", "leave", left + (inner + gap) / 2, footTop, (inner - gap) / 2, foot, Role.Danger, Role.OnDanger, 15, 2, false);
+        Item = 0;
+    }
+
+    private void SearchBox(MenuView view, float x, float y, float w, float h)
+    {
+        Item = 51;
+        if (view.Typing) Box(x - 2, y - 2, w + 4, h + 4, 12, 1, Role.Text);
+        Box(x, y, w, h, 10, 2, Role.Panel);
+        bool empty = string.IsNullOrEmpty(view.Query);
+        float close = view.Query != null ? 36 : 0;
+        Label(empty && !view.Typing ? "Search" : view.Query + (view.Typing ? "|" : ""), x + 12, y, w - 24 - close, h, 15, empty && !view.Typing ? Role.Muted : Role.Text, Align.Left, true);
+        Hit("search", x, y, w - close, h);
+        if (close > 0)
+        {
+            Bar(x + w - 18, y + h / 2, 14, 45, Role.Text);
+            Bar(x + w - 18, y + h / 2, 14, -45, Role.Text);
+            Hit("done", x + w - close, y, close, h);
+        }
+
         Item = 0;
     }
 
@@ -226,10 +261,10 @@ internal sealed class Layout : Sheet
         Item = 0;
         Label(view.Tip, left, top + 4 * (tile + gap) - 6, inner, 16, 10, Role.Muted, Align.Center);
         float footTop = Height - edge - 12 - foot;
-        float button = view.Home ? (inner - gap) / 2 : 100;
-        Solid(view.Home ? "Join Discord" : "Home", view.Home ? "discord" : "home", left, footTop, button, foot, Role.Row, Role.Text, 12, 2);
+        Solid(view.Home ? "Join Discord" : "Home", view.Home ? "discord" : "home", left, footTop, 100, foot, Role.Row, Role.Text, 12, 2);
+        if (view.Home) Solid("Search", "search", left + 216, footTop, 100, foot, Role.Row, Role.Text, 12, 2);
         Item = LastItem;
-        Solid("Disconnect", "leave", left + button + gap, footTop, button, foot, Role.Danger, Role.OnDanger, 12, 2);
+        Solid("Disconnect", "leave", left + 108, footTop, 100, foot, Role.Danger, Role.OnDanger, 12, 2);
         Item = 0;
         if (view.Pages < 2) return;
         Turn(-1, left + inner - 100, footTop, 32, foot);
@@ -327,9 +362,18 @@ internal sealed class Layout : Sheet
 
         Item = 0;
         Label(view.Tip, left, 306, inner, 16, 9.5f, Role.Muted, Align.Center);
-        Turn(-1, left, 324, 52, 28);
-        Solid(view.Home ? "Join Discord" : "Home", view.Home ? "discord" : "home", left + 60, 324, inner - 120, 28, Role.Row, Role.Text, 12, 2);
-        Turn(1, left + inner - 52, 324, 52, 28);
+        if (view.Home)
+        {
+            Solid("Join Discord", "discord", left, 324, width, 28, Role.Row, Role.Text, 12, 2);
+            Solid("Search", "search", left + width + gap, 324, width, 28, Role.Row, Role.Text, 12, 2);
+        }
+        else
+        {
+            Turn(-1, left, 324, 52, 28);
+            Solid("Home", "home", left + 60, 324, inner - 120, 28, Role.Row, Role.Text, 12, 2);
+            Turn(1, left + inner - 52, 324, 52, 28);
+        }
+
         Item = LastItem;
         Solid("Disconnect", "leave", 56, 360, Width - 112, 32, Role.Danger, Role.OnDanger, 13, 2);
         Item = 0;
@@ -365,20 +409,6 @@ internal sealed class Layout : Sheet
         Arrow(way, x + w / 2, y + h / 2, 12, layer + 1);
         Hit("page:" + way, x, y, w, h);
     }
-
-    private void Arrow(int way, float x, float y, float length, float layer = 3)
-    {
-        float up = (length - 3) * 0.3536f;
-        Bar(x, y - up, length, 45 * way, Role.Text, layer);
-        Bar(x, y + up, length, -45 * way, Role.Text, layer);
-    }
-
-    private void Solid(string text, string id, float x, float y, float w, float h, Role color, Role ink, float size, float layer = 0, bool grow = true)
-    {
-        Box(x, y, w, h, 10, layer, color);
-        Label(text, x + 9, y, w - 18, h, size, ink, Align.Center, true, grow);
-        Hit(id, x, y, w, h);
-    }
 }
 
 internal sealed class Fingertip
@@ -389,7 +419,7 @@ internal sealed class Fingertip
 
     public void Disarm() => armed = false;
 
-    public string Update(Layout layout, float x, float y, float depth)
+    public string Update(Sheet layout, float x, float y, float depth)
     {
         if (depth > ArmDepth) { armed = true; return null; }
         bool overPanel = x >= 0 && x <= layout.Width && y >= 0 && y <= layout.Height;

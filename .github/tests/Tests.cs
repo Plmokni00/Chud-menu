@@ -29,7 +29,7 @@ MenuView Home() => new()
 {
     Home = true, Title = tabs[0], Status = "90 fps   0:42:17", Pages = Layout.HasHome ? 1 : 2,
     Rows = tabs.Select((t, i) => new RowView { Label = t, Kind = RowKind.Command, Go = "tab:" + i })
-        .Prepend(new RowView { Label = "Join Discord", Kind = RowKind.Command, Go = "discord" }).Skip(Layout.HasHome ? 1 : 0).Take(Layout.PageSize(true)).ToList()
+        .Prepend(new RowView { Label = "Search", Kind = RowKind.Command, Go = "search" }).Prepend(new RowView { Label = "Join Discord", Kind = RowKind.Command, Go = "discord" }).Skip(Layout.HasHome ? 2 : 0).Take(Layout.PageSize(true)).ToList()
 };
 string[] presses = { "row:Fly", "prev:Speed Boost Settings", "next:Speed Boost Settings", "row:stump", "leave", "page:-1", "page:1" };
 
@@ -40,7 +40,7 @@ foreach (Style style in Enum.GetValues<Style>())
     {
         Style.Tiles => presses.Append("home").Append("row:Spider monke"), Style.Frame => presses.Append("home"), _ => presses
     });
-    Verify(new Layout(Home()), style, Layout.HasHome ? new[] { "tab:0", "tab:11", "discord" } : new[] { "discord", "tab:0", "tab:5" });
+    Verify(new Layout(Home()), style, Layout.HasHome ? new[] { "tab:0", "tab:11", "discord", "search", "leave" } : new[] { "discord", "search", "tab:0", "tab:4" });
 }
 
 MenuView Window(int tab, int rows, int line = 0) => new()
@@ -56,6 +56,23 @@ foreach (int rows in new[] { 0, 1, 16, 17, 40 })
         Check(window.Elements.Count(e => e.Motion == Layout.TipLine) == 1, "Window: one tip");
         Check(window.Targets.Where(t => t.Item > 0).All(t => window.Elements.Any(e => e.Item == t.Item)), "Window: every button moves");
     }
+
+foreach (string query in new[] { null, "", "speed", new string('w', 24) })
+    foreach (bool typing in new[] { false, true })
+    {
+        MenuView view = Window(2, 40);
+        view.Query = query;
+        view.Typing = typing;
+        Verify(Layout.Screen(view), "Search box", query == null ? new[] { "search" } : new[] { "search", "done" });
+    }
+
+var board = new KeyLayout();
+Inside(board, "Keyboard");
+foreach (char key in "1234567890qwertyuiopasdfghjklzxcvbnm ") Check(board.Targets.Count(t => t.Id == "type:" + key) == 1, "Keyboard: one key for " + key);
+foreach (string id in new[] { "erase", "wipe", "done" }) Check(board.Targets.Any(t => t.Id == id), "Keyboard: can press " + id);
+Check(board.Targets.Select(t => t.Item).Distinct().Count() == board.Targets.Count && board.Targets.All(t => t.W >= 28 && t.H >= 28), "Keyboard: every key is its own and big enough to poke");
+Check(board.Elements.Count(e => e.Motion == KeyLayout.Typed) == 1, "Keyboard: shows what you type");
+Check(board.Elements.All(e => e.Text == null || e.Motion != null || e.Text.Length * e.Size * 0.58f * Sheet.MinText <= e.W), "Keyboard: the words fit");
 
 (string Title, string Detail, Tone Tone, string Tag)[] notes =
 {
@@ -79,7 +96,7 @@ foreach (Style style in Enum.GetValues<Style>())
     }
 }
 
-void Verify(Layout made, object style, System.Collections.Generic.IEnumerable<string> needed)
+void Inside(Sheet made, object style)
 {
     foreach (Element e in made.Elements)
         Check(e.X >= 0 && e.Y >= 0 && e.X + e.W <= made.Width + 0.01f && e.Y + e.H <= made.Height + 0.01f && e.W > 0 && e.H > 0, style + " keeps this inside: " + (e.Text ?? e.Color.ToString()));
@@ -92,6 +109,11 @@ void Verify(Layout made, object style, System.Collections.Generic.IEnumerable<st
             Check(apart, style + ": " + p.Id + " and " + q.Id + " overlap");
         }
 
+}
+
+void Verify(Layout made, object style, System.Collections.Generic.IEnumerable<string> needed)
+{
+    Inside(made, style);
     Element name = made.Elements.Single(e => e.Text == "Chud Menu");
     Check(name.Raised && name.Size >= made.Elements.Where(e => e.Text != null && e != name).Max(e => e.Size) * 1.7f, style + ": the name is the biggest thing on it");
     Check(name.Text.Length * name.Size * 0.62f <= name.W, style + ": the name fits");
@@ -144,6 +166,17 @@ if (args.Length > 0)
     var html = new StringBuilder("<body style='margin:20px;background:#6d8a72;display:flex;flex-wrap:wrap;gap:20px;width:1340px'>");
     string N(float v) => v.ToString(CultureInfo.InvariantCulture);
     foreach (Theme t in Theme.All) Picture(Layout.Screen(Window(2, 27)), t, "Window");
+    MenuView search = Window(2, 4);
+    search.Title = "Search";
+    search.Tab = -1;
+    search.Query = "speed";
+    search.Typing = true;
+    search.Rows = new[] { "Speed Boost", "Speed Boost Settings", "Fly Speed", "Water Splash Speed" }
+        .Select((n, i) => new RowView { Id = n, Label = n, Kind = i == 0 ? RowKind.Switch : RowKind.Choice, On = i == 0, Value = i == 0 ? null : "Normal" }).ToList();
+    Picture(Layout.Screen(search), Theme.All[0], "Window");
+    Picture(new KeyLayout(), Theme.All[0], "Keys");
+    Layout.Style = Style.Tiles;
+    Picture(new Layout(new MenuView { Title = "Search", Pages = 1, Status = "", Tip = "", Rows = search.Rows }), Theme.All[0], "Found");
     foreach (Style style in Enum.GetValues<Style>())
     {
         Layout.Style = style;
@@ -166,7 +199,7 @@ if (args.Length > 0)
         {
             string color = "#" + t[e.Color].Hex.ToString("X6"), fade = "#" + t.Fade(e.Color).Hex.ToString("X6");
             string fill = color;
-            if (kind is null or "Window" && e.Text == null)
+            if (kind is null or "Window" or "Keys" or "Found" && e.Text == null)
             {
                 html.Append($"<linearGradient id='{color[1..]}{fade[1..]}' x1='0' y1='0' x2='0.3' y2='1'><stop stop-color='{color}'/><stop offset='1' stop-color='{fade}'/></linearGradient>");
                 fill = $"url(#{color[1..]}{fade[1..]})";

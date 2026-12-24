@@ -24,6 +24,7 @@ internal static class RoomMods
 
     public static IEnumerable<Item> Items()
     {
+        yield return new Command { Name = "Players", Tip = "Everyone in the room. Teleport to them, mute them, copy their ID", Run = Players.Open };
         yield return new Command { Name = "Join Random Public", Tip = "A public room for the map you are on", Run = JoinRandom };
         yield return new Choice { Name = "Room Code", Tip = "Pick one, then press Join Code", Options = Codes, Changed = i => code = i };
         yield return new Command { Name = "Join Code", Tip = "Goes to the code picked above", Run = () => Join(Codes[code]) };
@@ -162,7 +163,11 @@ internal sealed class MuteGun : Gun
 
     protected override void Fire(VRRig rig)
     {
-        if (rig == null) return;
+        if (rig != null) Toggle(rig);
+    }
+
+    public static void Toggle(VRRig rig)
+    {
         bool? muted = Game.ToggleMute(rig);
         if (muted == null) Toasts.Show(rig.Creator.NickName, "Not on the scoreboard yet", Tone.Warn);
         else Toasts.Show(rig.Creator.NickName, muted.Value ? "Muted" : "Unmuted", muted.Value ? Tone.Off : Tone.Done);
