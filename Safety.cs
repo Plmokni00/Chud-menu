@@ -111,25 +111,33 @@ internal static class NameBan
 
 internal static class ReportLog
 {
-    private static readonly Dictionary<string, int> Counts = new();
+    private static readonly Dictionary<(string Id, string Report), int> Counts = new();
     private static bool on;
 
     public static void Set(bool show)
     {
         on = show;
-        Counts.Clear();
+        Clear();
+    }
+
+    public static void Clear() => Counts.Clear();
+
+    public static void Forget(string id)
+    {
+        foreach (var key in Counts.Keys.Where(k => k.Id == id).ToList()) Counts.Remove(key);
     }
 
     [HarmonyPatch(typeof(MonkeAgent), "SendReport")]
     private static class Hook
     {
-        private static void Postfix(string susReason, string susNick)
+        private static void Postfix(string susReason, string susId, string susNick)
         {
             if (!on || string.IsNullOrEmpty(susReason) || string.IsNullOrEmpty(susNick)) return;
-            string key = susNick + ": " + susReason;
+            string report = susNick + ": " + susReason;
+            var key = (susId, report);
             Counts.TryGetValue(key, out int count);
             Counts[key] = ++count;
-            Toasts.Show(key, "Anti cheat report", Tone.Alert, count > 1 ? "x" + count : null);
+            Toasts.Show(report, "Anti cheat report", Tone.Alert, count > 1 ? "x" + count : null);
         }
     }
 }

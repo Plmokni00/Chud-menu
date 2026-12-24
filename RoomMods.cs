@@ -128,6 +128,7 @@ internal static class RoomMods
     public static void Moved(Player player, string what)
     {
         if (player == null || player.IsLocal) return;
+        ReportLog.Forget(player.UserId);
         string move = player.UserId + what;
         if (move == lastMove && Time.frameCount == lastMoveFrame) return;
         lastMove = move;
@@ -138,6 +139,7 @@ internal static class RoomMods
     public static void JoinedRoom()
     {
         if (Time.frameCount == lastJoinFrame || !Game.InRoom) return;
+        ReportLog.Clear();
         lastJoinFrame = Time.frameCount;
         if (current != null && current != PhotonNetwork.CurrentRoom.Name) lastRoom = current;
         current = PhotonNetwork.CurrentRoom.Name;
