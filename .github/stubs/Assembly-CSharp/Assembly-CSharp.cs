@@ -173,15 +173,8 @@ public class Slingshot : global::ProjectileWeapon
 {
     public global::UnityEngine.Transform center;
 }
-public class ThrowableBug : global::TransferrableObject
-{
-}
 public class TransferrableObject : global::HoldableObject
 {
-    public virtual bool IsMyItem() => throw null;
-    public void WorldShareableRequestOwnership() => throw null;
-    public float maxDistanceFromOriginBeforeRespawn;
-    public float maxDistanceFromTargetPlayerBeforeRespawn;
 }
 public class VRMap
 {

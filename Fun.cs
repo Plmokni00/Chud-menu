@@ -25,10 +25,6 @@ internal static class Fun
         yield return new Splash();
         yield return new Command { Name = "Group kick all (Stump)", Tip = "Private rooms only. Kicks everyone in stump, then you rejoin.", Run = RoomMods.GroupKick };
         yield return new Command { Name = "Get ID Self", Tip = "Puts your player ID on the clipboard", Run = () => Copy("Your ID", PhotonNetwork.LocalPlayer?.UserId) };
-        yield return new Bugs("Grab All Bugs", "Hold grip and they come to your hand. Grab them once first.", null);
-        yield return new Bugs("Grab Green Bug", "Hold grip to bring green Doug. Grab him once first.", "PlumpBeetle2");
-        yield return new Bugs("Grab Doug the Bug", "Hold grip to bring Doug. Grab him once first.", "PlumpBeetle");
-        yield return new Bugs("Spaz Bugs", "They fly back and forth between your hands", null, true);
         yield return new Command { Name = "lowercase name", Tip = "Only Chud Menu users see it. The game shows everyone capitals.", Run = () => Rename(n => n.ToLowerInvariant()) };
         yield return new FpsSpoof();
         yield return new Command
@@ -104,58 +100,6 @@ internal sealed class Splash : Mod
         if (splash != null) splash.GetComponent<WaterSplashEffect>().PlayEffect(true, false, size);
         if (Game.InRoom && Game.Tagger.myVRRig != null)
             Game.Tagger.myVRRig.SendRPC("RPC_PlaySplashEffect", RpcTarget.Others, at, turn, size, 0.5f, true, false);
-    }
-}
-
-internal sealed class Bugs : Mod
-{
-    private readonly bool juggle;
-    private readonly string skin;
-    private readonly List<ThrowableBug> found = new();
-    private float nextScan, nextAsk;
-
-    public Bugs(string name, string tip, string skin, bool juggle = false)
-    {
-        Name = name;
-        Tip = tip;
-        Group = "bugs";
-        this.skin = skin;
-        this.juggle = juggle;
-    }
-
-    public override void Tick()
-    {
-        Hand hand = Controls.Aim.Grip ? Controls.Aim : Controls.Off.Grip ? Controls.Off : null;
-        if (!juggle && hand == null) return;
-        if (Time.time > nextScan)
-        {
-            nextScan = Time.time + 5f;
-            found.Clear();
-            found.AddRange(Object.FindObjectsByType<ThrowableBug>(FindObjectsSortMode.None).Where(Wanted));
-        }
-
-        bool ask = Time.time > nextAsk;
-        if (ask) nextAsk = Time.time + 0.5f;
-        for (int i = 0; i < found.Count; i++)
-        {
-            ThrowableBug bug = found[i];
-            if (bug == null) continue;
-            if (ask && !bug.IsMyItem()) bug.WorldShareableRequestOwnership();
-            bug.maxDistanceFromOriginBeforeRespawn = bug.maxDistanceFromTargetPlayerBeforeRespawn = float.MaxValue;
-            bug.transform.position = juggle
-                ? Vector3.Lerp(Controls.Left.Palm.position, Controls.Right.Palm.position, (Mathf.Sin(Time.time * 6f + i * 2f) + 1f) / 2f)
-                : hand.Palm.position;
-        }
-    }
-
-    private bool Wanted(ThrowableBug bug)
-    {
-        if (bug.name != "Floating Bug Holdable") return false;
-        if (skin == null) return true;
-        Transform model = bug.transform.Find("model/PlumpBeetle");
-        if (model == null || !model.TryGetComponent(out Renderer renderer) || renderer.sharedMaterial == null) return false;
-        bool green = renderer.sharedMaterial.name.Contains("PlumpBeetle2");
-        return green == (skin == "PlumpBeetle2");
     }
 }
 
