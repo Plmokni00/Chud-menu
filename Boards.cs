@@ -12,6 +12,7 @@ internal static class Boards
     private const string Room = "Environment Objects/LocalObjects_Prefab/TreeRoom/";
     private const int MenuHeading = 2, MenuBody = 3;
     private const float Smallest = 0.6f, Largest = 8f;
+    private const int MaxTries = 5;
 
     private static readonly (string Name, string Text)[] Signs =
     {
@@ -24,7 +25,7 @@ internal static class Boards
     private static readonly TMP_Text[] Found = new TMP_Text[Signs.Length];
     private static readonly string[] Original = new string[Signs.Length];
     private static readonly List<Graphic> Hidden = new();
-    private static readonly HashSet<TMP_Text> Checked = new();
+    private static readonly Dictionary<TMP_Text, int> Tries = new();
     private static readonly Dictionary<MeshRenderer, Material[]> Painted = new();
     private static TMP_Text cleared;
     private static Vector3 climb;
@@ -48,7 +49,7 @@ internal static class Boards
         foreach (KeyValuePair<MeshRenderer, Material[]> board in Painted)
             if (board.Key != null) board.Key.sharedMaterials = board.Value;
         Hidden.Clear();
-        Checked.Clear();
+        Tries.Clear();
         Painted.Clear();
         cleared = null;
     }
@@ -125,17 +126,21 @@ internal static class Boards
 
     private static void Paint()
     {
-        foreach (TMP_Text gone in Checked.Where(text => text == null).ToList()) Checked.Remove(gone);
+        foreach (TMP_Text gone in Tries.Keys.Where(text => text == null).ToList()) Tries.Remove(gone);
         List<TMP_Text> texts = new[] { Found[0], Found[MenuHeading] }
             .Concat(GorillaScoreboardTotalUpdater.allScoreboards.Where(board => board != null).Select(board => (TMP_Text)board.boardText))
-            .Where(text => text != null && text.gameObject.activeInHierarchy && !Checked.Contains(text)).ToList();
-        if (texts.Count == 0) return;
+            .Where(text => text != null && text.gameObject.activeInHierarchy && (!Tries.TryGetValue(text, out int tries) || tries < MaxTries)).ToList();
+        if (texts.Count == 0)
+        {
+            Recolor();
+            return;
+        }
 
         MeshRenderer[] all = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
         foreach (TMP_Text text in texts)
         {
-            Checked.Add(text);
             Vector3 middle = Middle(text);
+            if (text == Found[MenuHeading]) middle -= climb;
             MeshRenderer board = null;
             foreach (MeshRenderer mesh in all)
             {
@@ -147,6 +152,8 @@ internal static class Boards
             }
 
             Log.Info("Boards: " + text.name + " is on " + (board == null ? "nothing I could find" : board.name + ", " + string.Join(", ", board.sharedMaterials.Select(m => m == null ? "none" : m.name))));
+            Tries.TryGetValue(text, out int before);
+            Tries[text] = board == null ? before + 1 : MaxTries;
             if (board != null && !Painted.ContainsKey(board)) Painted[board] = board.sharedMaterials;
         }
 
@@ -157,6 +164,6 @@ internal static class Boards
     {
         Material color = Draw.Material(Theme.Current.Board);
         foreach (KeyValuePair<MeshRenderer, Material[]> board in Painted)
-            if (board.Key != null) board.Key.sharedMaterials = board.Value.Select(_ => color).ToArray();
+            if (board.Key != null && board.Key.sharedMaterial != color) board.Key.sharedMaterials = board.Value.Select(_ => color).ToArray();
     }
 }
