@@ -190,11 +190,6 @@ internal static class Catalog
         string arg = colon < 0 ? "" : id.Substring(colon + 1);
         switch (verb)
         {
-            case "turn":
-                // From the home page, down opens the first category and up the last.
-                int by = int.Parse(arg);
-                Press("tab:" + (home ? by > 0 ? 0 : Names.Length - 1 : (tab + by + Names.Length) % Names.Length));
-                return;
             case "tab":
                 tab = int.Parse(arg);
                 home = false;

@@ -32,7 +32,7 @@ internal static class Draw
     }
 
     /// <summary>The older layouts have always been in Comic Sans.</summary>
-    private static TMP_FontAsset Font => Layout.Style is Style.Tiles or Style.Handheld
+    private static TMP_FontAsset Font => Layout.Style is not (Style.Slim or Style.Classic)
         ? newFont != null ? newFont : newFont = FirstFont("Bahnschrift", "Segoe UI", "Arial")
         : ComicSans;
 
@@ -98,9 +98,7 @@ internal static class Draw
                 Color side = theme.Letters(e.Color).ToColor();
                 for (int i = 0; i < 5; i++, center += Vector3.back) Label(parent, center, e.W, e.H, e.Text, e.Size, side, align, e.Bold);
             }
-            GameObject label = Label(parent, center, e.W, e.H, e.Text, e.Size, theme[e.Color].ToColor(), align, e.Bold, e.Grow).gameObject;
-            label.transform.localRotation = Quaternion.Euler(0f, 0f, -e.Turn);
-            return label;
+            return Label(parent, center, e.W, e.H, e.Text, e.Size, theme[e.Color].ToColor(), align, e.Bold, e.Grow).gameObject;
         }
 
         Rgb color = theme[e.Color];

@@ -40,7 +40,7 @@ foreach (Style style in Enum.GetValues<Style>())
     Layout.Style = style;
     Verify(new Layout(Move()), style, style switch
     {
-        Style.Tiles => presses.Append("home").Append("row:Spider monke"), Style.Handheld => presses.Append("home").Append("turn:-1").Append("turn:1"), _ => presses
+        Style.Tiles or Style.Split => presses.Append("home").Append("row:Spider monke"), Style.Frame => presses.Append("home"), _ => presses
     });
     Verify(new Layout(Home()), style, Layout.HasHome ? new[] { "tab:0", "tab:11", "discord" } : new[] { "discord", "tab:0", "tab:5" });
 }
@@ -80,8 +80,10 @@ void Verify(Layout made, Style style, System.Collections.Generic.IEnumerable<str
             Check(apart, style + ": " + p.Id + " and " + q.Id + " overlap");
         }
 
-    Element name = made.Elements.Single(e => e.Text == "Chud Menu");
-    Check(name.Raised && name.Size >= made.Elements.Where(e => e.Text != null && e != name).Max(e => e.Size) * 1.7f, style + ": the name is the biggest thing on it");
+    Element[] names = made.Elements.Where(e => e.Raised).ToArray();
+    Element name = names[0];
+    Check(string.Join(" ", names.Select(e => e.Text)) == "Chud Menu", style + ": says Chud Menu");
+    Check(name.Size >= made.Elements.Where(e => e.Text != null && !e.Raised).Max(e => e.Size) * 1.7f, style + ": the name is the biggest thing on it");
     // Bold letters are at most about 0.62 of their size wide on average.
     Check(name.Text.Length * name.Size * 0.62f <= name.W, style + ": the name fits");
     // Ordinary letters are at most about 0.52 wide, bold ones 0.58.
@@ -167,7 +169,7 @@ if (args.Length > 0)
             {
                 float at = e.Align == Align.Left ? e.X : e.Align == Align.Right ? e.X + e.W : e.X + e.W / 2;
                 string anchor = e.Align == Align.Left ? "start" : e.Align == Align.Right ? "end" : "middle";
-                html.Append($"<text{turn} data-turn='{N(e.Turn)}' data-letters='{(e.Raised ? "#" + t.Letters(e.Color).Hex.ToString("X6") : "")}' data-layer='{N(e.Layer)}' data-w='{N(e.W)}' data-h='{N(e.H)}' data-max='{N(e.Grow ? Sheet.MaxText : 1)}' x='{N(at)}' y='{N(e.Y + e.H / 2)}' dominant-baseline='central' text-anchor='{anchor}' font-size='{N(e.Size)}' font-weight='{(e.Bold ? 700 : 400)}' fill='{color}'>{WebUtility.HtmlEncode(e.Text)}</text>");
+                html.Append($"<text data-letters='{(e.Raised ? "#" + t.Letters(e.Color).Hex.ToString("X6") : "")}' data-layer='{N(e.Layer)}' data-w='{N(e.W)}' data-h='{N(e.H)}' data-max='{N(e.Grow ? Sheet.MaxText : 1)}' x='{N(at)}' y='{N(e.Y + e.H / 2)}' dominant-baseline='central' text-anchor='{anchor}' font-size='{N(e.Size)}' font-weight='{(e.Bold ? 700 : 400)}' fill='{color}'>{WebUtility.HtmlEncode(e.Text)}</text>");
             }
         }
         html.Append("</svg>");
