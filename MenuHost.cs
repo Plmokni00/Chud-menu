@@ -142,10 +142,10 @@ internal static class MenuHost
         if (id == null || Time.unscaledTime < nextPress) return;
         nextPress = Time.unscaledTime + 0.15f;
         if (Haptics) Game.Tagger.StartVibration(Controls.Aim.IsLeft, 0.35f, 0.04f);
-        Clicks.Play();
         pressed = id.StartsWith("row:") || id.StartsWith("prev:") || id.StartsWith("next:") || id == "leave" ? layout.Targets.Find(t => t.Id == id).Item : 0;
         pressedAt = Time.unscaledTime;
         Log.Try("Pressing " + id, () => Catalog.Press(id));
+        Clicks.Play();
         stale = true;
     }
 
