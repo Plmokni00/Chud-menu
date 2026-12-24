@@ -50,7 +50,7 @@ internal sealed class Theme
 
     public Rgb Letters(Role role) => role == Role.Accent ? Deep.Darker(0.65f) : Fade(Role.Case).Darker(0.5f);
 
-    public Rgb Board => Accent.Darker(0.48f);
+    public Rgb Board => WhiteOnAccent ? Accent : Accent.Darker(0.58f);
 
     public static readonly Theme[] All =
     {

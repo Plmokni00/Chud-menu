@@ -10,7 +10,7 @@ namespace Chud.UI;
 internal static class Boards
 {
     private const string Room = "Environment Objects/LocalObjects_Prefab/TreeRoom/";
-    private const int MenuHeading = 2;
+    private const int MenuHeading = 2, MenuBody = 3;
     private const float Smallest = 0.6f, Largest = 8f;
 
     private static readonly (string Name, string Text)[] Signs =
@@ -27,6 +27,7 @@ internal static class Boards
     private static readonly HashSet<TMP_Text> Checked = new();
     private static readonly Dictionary<MeshRenderer, Material[]> Painted = new();
     private static TMP_Text cleared;
+    private static Vector3 climb;
     private static Theme painted;
     private static float next;
 
@@ -38,6 +39,8 @@ internal static class Boards
         next = 0f;
         GorillaScoreboardTotalUpdater.SetScoreboardsDirty();
         if (On) return;
+        Move(-climb);
+        climb = Vector3.zero;
         for (int i = 0; i < Signs.Length; i++)
             if (Found[i] != null && Original[i] != null) Found[i].text = Original[i];
         foreach (Graphic text in Hidden)
@@ -81,16 +84,33 @@ internal static class Boards
         }
 
         TMP_Text heading = Found[MenuHeading];
-        if (heading != null && heading != cleared)
+        if (heading != null && Found[MenuBody] != null && heading != cleared)
         {
             cleared = heading;
             Hidden.RemoveAll(text => text == null);
             Hidden.AddRange(Object.FindObjectsByType<Graphic>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(text => IsBeside(text, heading)));
-            Log.Info("Boards: hid " + Hidden.Count + " of the game's own texts");
+            Vector3 up = heading.transform.up;
+            float highest = Hidden.Where(text => text.gameObject.activeInHierarchy).Select(text => Top(text, up)).DefaultIfEmpty(float.MinValue).Max();
+            climb = up * Mathf.Max(0f, highest - Top(heading, up));
+            Move(climb);
+            Log.Info($"Boards: hid {Hidden.Count} of the game's own texts and moved ours up {climb.magnitude:0.00} m");
         }
 
         foreach (Graphic text in Hidden)
             if (text != null) text.enabled = false;
+    }
+
+    private static void Move(Vector3 by)
+    {
+        foreach (int i in new[] { MenuHeading, MenuBody })
+            if (Found[i] != null) Found[i].transform.position += by;
+    }
+
+    private static float Top(Graphic text, Vector3 up)
+    {
+        if (text is not TMP_Text label) return Vector3.Dot(Middle(text), up);
+        label.ForceMeshUpdate();
+        return Vector3.Dot(label.transform.TransformPoint(label.textBounds.max), up);
     }
 
     private static bool IsBeside(Graphic text, TMP_Text heading)

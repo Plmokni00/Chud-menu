@@ -31,6 +31,8 @@ namespace TMPro
         public global::UnityEngine.RectTransform rectTransform { get => throw null; }
         public bool richText { get => throw null; set { } }
         public virtual string text { get => throw null; set { } }
+        public global::UnityEngine.Bounds textBounds { get => throw null; }
+        public virtual void ForceMeshUpdate(bool ignoreActiveState = false, bool forceTextReparsing = false) => throw null;
         public global::TMPro.TextWrappingModes textWrappingMode { get => throw null; set { } }
         public new global::UnityEngine.Transform transform { get => throw null; }
     }
