@@ -18,9 +18,9 @@ internal static class WebSound
         float smack = Mathf.Min(1f, t / 0.002f) * Mathf.Exp(-55f * t);
         float after = Mathf.Max(0f, t - 0.018f);
         float bubbling = 0.5f - 0.5f * Mathf.Cos(Mathf.PI * 2f * (30f * after + 70f * after * after));
-        float squelch = bubbling * Mathf.Min(1f, after / 0.01f) * Mathf.Exp(-11f * after);
+        float squelch = bubbling * Mathf.Min(1f, after / 0.01f) * Mathf.Exp(-10f * after);
         float thump = Mathf.Sin(Mathf.PI * 2f * (70f * t + 1.8f * (1f - Mathf.Exp(-35f * t)))) * Mathf.Min(1f, t / 0.003f) * Mathf.Exp(-28f * t);
-        return noise * (smack + 0.75f * squelch) + 0.8f * thump + 0.22f * (Drip(t - 0.09f, 420f) + Drip(t - 0.15f, 560f) + Drip(t - 0.23f, 480f));
+        return noise * (0.6f * smack + 1.9f * squelch) + 0.6f * thump + 0.3f * (Drip(t - 0.09f, 420f) + Drip(t - 0.15f, 560f) + Drip(t - 0.23f, 480f));
     }, t => t < 0.05f ? Mathf.Lerp(1900f, 420f, t / 0.05f) : Mathf.Lerp(420f, 1050f, (t - 0.05f) / 0.25f), 0.3f);
 
     private static float Drip(float t, float pitch) =>
