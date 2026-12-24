@@ -125,7 +125,7 @@ internal abstract class Gun : Mod
         }
 
         Show(true);
-        Color color = (hot ? Theme.Current.Accent : Theme.Current.Muted).ToColor();
+        Color color = (hot ? Theme.Current.Accent : Theme.Current[Role.Muted]).ToColor();
         UI.Draw.Tint(beam, color);
         UI.Draw.Tint(dot, color);
         float pulse = Controls.Aim.Trigger ? 1f + Mathf.Sin(Time.time * 12f) * 0.4f : 1f;

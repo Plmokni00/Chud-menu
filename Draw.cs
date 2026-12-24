@@ -9,6 +9,7 @@ internal static class Draw
 {
     private static readonly Dictionary<(float, float, float), Mesh> Boxes = new();
     private static readonly Dictionary<int, Material> Flats = new();
+    private static readonly Dictionary<int, Material> Shines = new();
     private static Shader flat, seeThrough;
     private static TMP_FontAsset newFont, oldFont;
 
@@ -58,8 +59,28 @@ internal static class Draw
         return Flats[color.Hex] = new Material(Flat) { color = color.ToColor() };
     }
 
+    /// <summary>The same color with a soft band of light in it that <see cref="MoveShine"/> scrolls.</summary>
+    private static Material Shine(Rgb color)
+    {
+        if (Shines.TryGetValue(color.Hex, out Material made) && made != null) return made;
+        Shader shader = Find("Unlit/Texture", "Universal Render Pipeline/Unlit");
+        if (shader == null) return Material(color);
+        const int height = 16;
+        var texture = new Texture2D(1, height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat };
+        Color dark = color.ToColor(), light = Color.Lerp(dark, Color.white, 0.075f);
+        for (int y = 0; y < height; y++) texture.SetPixel(0, y, Color.Lerp(dark, light, 1f - Mathf.Abs(y / (height - 1f) * 2f - 1f)));
+        texture.Apply();
+        return Shines[color.Hex] = new Material(shader) { mainTexture = texture, mainTextureScale = new Vector2(1f, 0.5f) };
+    }
+
+    public static void MoveShine(float time)
+    {
+        foreach (Material shine in Shines.Values)
+            if (shine != null) shine.mainTextureOffset = new Vector2(0f, time * 0.2f % 1f);
+    }
+
     /// <summary>Makes one piece of a sheet, with the middle of the sheet at the middle of the parent.</summary>
-    public static GameObject Part(Transform parent, Sheet sheet, Element e)
+    public static GameObject Part(Transform parent, Sheet sheet, Element e, bool shine = false)
     {
         Theme theme = Theme.Current;
         var center = new Vector3(e.X + e.W / 2f - sheet.Width / 2f, sheet.Height / 2f - e.Y - e.H / 2f, -0.8f * e.Layer);
@@ -71,6 +92,7 @@ internal static class Draw
         }
 
         GameObject box = Box(parent, center, e.W, e.H, e.Radius, theme[e.Color]);
+        if (shine) box.GetComponent<MeshRenderer>().sharedMaterial = Shine(theme[e.Color]);
         if (e.Turn != 0f) box.transform.localRotation = Quaternion.Euler(0f, 0f, -e.Turn);
         // The same box turned round, so it is not invisible from behind.
         if (e.Layer == 0) Box(parent, center + Vector3.forward, e.W, e.H, e.Radius, theme.Rail).transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
@@ -173,6 +195,7 @@ internal static class Draw
         var mesh = new Mesh();
         mesh.SetVertices(points);
         mesh.SetTriangles(triangles, 0);
+        mesh.SetUVs(0, points.ConvertAll(p => new Vector2(p.x / width + 0.5f, p.y / height + 0.5f)));
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
         return Boxes[(width, height, radius)] = mesh;

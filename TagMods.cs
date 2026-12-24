@@ -130,7 +130,7 @@ internal sealed class TagAura : Mod
     public override void Tick()
     {
         if (Time.time < next) return;
-        List<VRRig> near = Game.Others().FindAll(r => TagMods.CanTag(r) && Vector3.Distance(r.transform.position, Game.Me.transform.position) < TagMods.AuraRange);
+        List<VRRig> near = Game.Others().FindAll(r => TagMods.CanTag(r) && Vector3.Distance(r.transform.position, Game.Me.transform.position) < TagMods.AuraRange * Game.Me.scaleFactor);
         foreach (VRRig rig in near) GameMode.ReportTag(rig.Creator);
         // Over 50 tags a second gets you reported.
         next = Time.time + Mathf.Max(0.1f, near.Count * 0.025f);
@@ -152,7 +152,7 @@ internal sealed class AuraRing : Mod
         for (int i = 0; i < Points; i++)
         {
             float angle = i * Mathf.PI * 2f / (Points - 1);
-            ring.SetPosition(i, center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * TagMods.AuraRange);
+            ring.SetPosition(i, center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * TagMods.AuraRange * Game.Me.scaleFactor);
         }
     }
 

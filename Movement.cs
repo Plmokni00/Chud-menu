@@ -189,8 +189,11 @@ internal sealed class KeyboardFly : Mod
 
 internal sealed class SpeedBoost : Mod
 {
-    private static readonly float[] Speeds = { 7.5f, 8f, 9f, 12f, 15f, 20f, 30f, 50f, 100f, 200f };
-    private static readonly float[] Pushes = { 1.1f, 1.5f, 2f, 2.5f, 3f, 4f, 5f, 6f, 8f, 10f };
+    private static readonly float[] Speeds = { 7.5f, 8f, 9f, 10f, 11f, 12f, 13f, 14f, 15f, 16f };
+    private static readonly float[] Pushes = { 1.1f, 1.5f, 1.6f, 1.7f, 1.8f, 1.9f, 2f, 2.15f, 2.3f, 2.45f };
+
+    // In public rooms the game reports you at twice what tagged players get, so this stays below that.
+    private const float Limit = 1.9f;
 
     public static int Level = 1;
     private static bool active;
@@ -205,8 +208,9 @@ internal sealed class SpeedBoost : Mod
     public static void Apply()
     {
         if (!active) return;
-        Game.Player.maxJumpSpeed = Speeds[Level];
-        Game.Player.jumpMultiplier = Pushes[Level];
+        GorillaGameManager mode = GorillaGameManager.instance;
+        Game.Player.maxJumpSpeed = mode == null ? Speeds[Level] : Mathf.Min(Speeds[Level], mode.fastJumpLimit * Limit);
+        Game.Player.jumpMultiplier = mode == null ? Pushes[Level] : Mathf.Min(Pushes[Level], mode.fastJumpMultiplier * Limit);
         // Keeps you from bouncing off the ground at high speeds.
         Vector3 speed = Game.Body.linearVelocity;
         if (Game.Player.BodyOnGround && speed.y > 0f) Game.Body.linearVelocity = new Vector3(speed.x, 0f, speed.z);

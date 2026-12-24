@@ -109,14 +109,14 @@ double Light(Rgb c)
 double Contrast(Rgb a, Rgb b) { double p = Light(a), q = Light(b); return (Math.Max(p, q) + 0.05) / (Math.Min(p, q) + 0.05); }
 foreach (Theme t in Theme.All)
 {
-    Check(Contrast(t.Text, t.Row) >= 7, t.Name + ": row text");
-    Check(Contrast(t.Muted, t.Panel) >= 4.5 && Contrast(t.Muted, t.Rail) >= 4.5, t.Name + ": quiet text");
-    Check(Contrast(t.OnAccent, t.Accent) >= 4.5, t.Name + ": text on the accent");
+    Check(Contrast(t[Role.Text], t[Role.Row]) >= 7, t.Name + ": row text");
+    Check(Contrast(t[Role.Muted], t[Role.Panel]) >= 4.5 && Contrast(t[Role.Muted], t[Role.Rail]) >= 4.5, t.Name + ": quiet text");
+    Check(Contrast(t[Role.OnAccent], t[Role.Accent]) >= 4.5, t.Name + ": text on the accent");
     Check(Contrast(t[Role.OnCase], t[Role.Case]) >= 4.5 && Light(t[Role.Case]) < 0.7, t.Name + ": the top of Tiles");
-    Check(Contrast(t.OnDanger, t.Danger) >= 4.5, t.Name + ": text on red");
-    Check(Contrast(t.OnWarn, t.Warn) >= 4.5 && Contrast(t.Text, t.Track) >= 4.5, t.Name + ": notification icons");
-    Check(Contrast(t.Accent, t.Row) >= 4, t.Name + ": a lit button stands out");
-    Check(Light(t.Panel) < 0.05, t.Name + ": no light themes");
+    Check(Contrast(t[Role.OnDanger], t[Role.Danger]) >= 4.5, t.Name + ": text on red");
+    Check(Contrast(t[Role.OnWarn], t[Role.Warn]) >= 4.5 && Contrast(t[Role.Text], t[Role.Track]) >= 4.5, t.Name + ": notification icons");
+    Check(Contrast(t[Role.Accent], t[Role.Row]) >= 4, t.Name + ": a lit button stands out");
+    Check(Light(t[Role.Panel]) < 0.05, t.Name + ": no light themes");
 }
 Console.WriteLine("All good");
 

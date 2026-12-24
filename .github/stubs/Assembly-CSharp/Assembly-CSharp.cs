@@ -63,6 +63,8 @@ public class GorillaFriendCollider : global::UnityEngine.MonoBehaviour
 public class GorillaGameManager : global::Photon.Pun.MonoBehaviourPunCallbacks
 {
     public virtual void HitPlayer(global::NetPlayer player) => throw null;
+    public float fastJumpLimit;
+    public float fastJumpMultiplier;
     public static global::GorillaGameManager instance { get => throw null; }
 }
 public class GorillaPaintbrawlManager : global::GorillaGameManager

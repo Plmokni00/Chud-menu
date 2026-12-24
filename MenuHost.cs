@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Chud.Core;
 using Chud.Menu;
 using TMPro;
@@ -9,7 +10,9 @@ namespace Chud.UI;
 /// <summary>Shows the panel on your hand (or in front of the camera), and turns finger and mouse into presses.</summary>
 internal static class MenuHost
 {
-    private const float Millimetre = 0.001f, OpenTime = 0.16f;
+    private const float Millimetre = 0.001f;
+    // The panel unfolds, its buttons pop up one after another, and Disconnect comes last.
+    private const float UnfoldTime = 0.18f, PopTime = 0.08f, PopEvery = 0.03f, LastPopTime = 0.04f, CloseTime = 0.3f, PressTime = 0.05f;
 
     public static bool HoldToOpen = true, Animate = true, Haptics = true;
     public static float Size = 1f;
@@ -22,7 +25,14 @@ internal static class MenuHost
     private static Layout layout;
     private static TextMeshPro status;
     private static bool buttonWas, stale;
-    private static float shown, nextPress, nextRefresh;
+    private static float nextPress, nextRefresh;
+
+    /// <summary>Seconds since it started opening or closing.</summary>
+    private static float clock;
+    private static float closeFrom;
+    private static readonly Dictionary<int, Transform> Buttons = new();
+    private static int pressed;
+    private static float pressedAt;
 
     public static void Redraw() => stale = true;
 
@@ -37,21 +47,26 @@ internal static class MenuHost
     private static void SetOpen(bool open)
     {
         if (open == IsOpen) return;
+        if (!open)
+        {
+            closeFrom = Unfolded;
+            if (tip != null) tip.SetActive(false);
+        }
+
         IsOpen = open;
+        clock = 0f;
         if (!open) return;
+        pressed = 0;
         Finger.Disarm();
         stale = true;
     }
 
     public static void LateTick()
     {
-        float step = Animate ? Time.unscaledDeltaTime / OpenTime : 1f;
-        shown = Mathf.Clamp01(shown + (IsOpen ? step : -step));
-
-        if (shown <= 0f)
+        clock += Time.unscaledDeltaTime;
+        if (!IsOpen && (!Animate || clock >= CloseTime))
         {
             if (root != null) { Object.Destroy(root); root = null; }
-            if (tip != null) tip.SetActive(false);
             return;
         }
 
@@ -65,12 +80,46 @@ internal static class MenuHost
         if (stale && IsOpen) Build();
         if (root == null) return;
         Place();
-        if (IsOpen && shown >= 1f) Press();
+        Draw.MoveShine(Animate ? Time.time : 0f);
+        if (!IsOpen) return;
+        foreach (KeyValuePair<int, Transform> button in Buttons) button.Value.localScale = Vector3.one * Mathf.Max(ButtonSize(button.Key), 0.0001f);
+        if (Unfolded >= 1f) Press();
+    }
+
+    private static float Unfolded
+    {
+        get
+        {
+            float t = Animate ? Mathf.Clamp01(clock / UnfoldTime) : 1f;
+            return t * t * (3f - 2f * t);
+        }
+    }
+
+    private static float ButtonSize(int item)
+    {
+        if (!Animate) return 1f;
+        bool last = item == Layout.LastItem;
+        // Disconnect is in the list too, and waits for the others to finish.
+        float start = UnfoldTime + (last ? (Buttons.Count - 1) * PopEvery + PopTime : (item - 1) * PopEvery);
+        float t = Mathf.Clamp01((clock - start) / (last ? LastPopTime : PopTime));
+        float size = 1f - (1f - t) * (1f - t);
+        if (item != pressed) return size;
+        // In by 15% and back out.
+        float push = Mathf.Clamp01(1f - Mathf.Abs((Time.unscaledTime - pressedAt) / PressTime - 1f));
+        return size * (1f - 0.15f * push);
     }
 
     private static void Place()
     {
-        float scale = Millimetre * Size * (1f - (1f - shown) * (1f - shown));
+        Vector3 scale = Millimetre * Size * new Vector3(1f, Mathf.Max(Unfolded, 0.0001f), 1f);
+        if (!IsOpen)
+        {
+            // Swells a little, then drops to nothing.
+            float done = clock / CloseTime;
+            float gone = done * done * (2.70158f * done - 1.70158f);
+            scale = Millimetre * Size * Mathf.Max(1f - gone, 0.0001f) * new Vector3(1f, Mathf.Max(closeFrom, 0.0001f), 1f);
+        }
+
         Transform t = root.transform;
         if (Controls.IsVr)
         {
@@ -79,13 +128,13 @@ internal static class MenuHost
             Quaternion turn = hand.rotation * (Controls.MenuOnRight ? Quaternion.Euler(0f, 0f, 180f) : Quaternion.identity);
             t.position = hand.position + (turn * Vector3.right * 0.053f + Vector3.up * 0.02f) * Game.Scale;
             t.rotation = turn * Quaternion.LookRotation(Vector3.left, Vector3.forward);
-            t.localScale = Vector3.one * Mathf.Max(scale, 1e-6f) * Game.Scale;
+            t.localScale = scale * Game.Scale;
         }
         else if (Controls.FlatCamera != null)
         {
             Transform view = Controls.FlatCamera.transform;
             t.SetPositionAndRotation(view.position + view.forward * 0.5f, view.rotation);
-            t.localScale = Vector3.one * Mathf.Max(scale, 1e-6f);
+            t.localScale = scale;
         }
     }
 
@@ -96,6 +145,9 @@ internal static class MenuHost
         nextPress = Time.unscaledTime + 0.15f;
         if (Haptics) Game.Tagger.StartVibration(Controls.Aim.IsLeft, 0.35f, 0.04f);
         Clicks.Play();
+        // A button that opens another page is gone by then.
+        pressed = id.StartsWith("row:") || id.StartsWith("prev:") || id.StartsWith("next:") || id == "leave" ? layout.Targets.Find(t => t.Id == id).Item : 0;
+        pressedAt = Time.unscaledTime;
         Log.Try("Pressing " + id, () => Catalog.Press(id));
         stale = true;
     }
@@ -130,14 +182,30 @@ internal static class MenuHost
         face = new GameObject("Face").transform;
         face.SetParent(root.transform, false);
         status = null;
+        Buttons.Clear();
 
         MenuView view = Catalog.View();
         layout = new Layout(view);
 
         foreach (Element e in layout.Elements)
         {
-            GameObject part = Draw.Part(face, layout, e);
+            if (e.Item > 0 && !Buttons.ContainsKey(e.Item))
+            {
+                Buttons[e.Item] = new GameObject("Button").transform;
+                Buttons[e.Item].SetParent(face, false);
+            }
+
+            GameObject part = Draw.Part(e.Item > 0 ? Buttons[e.Item] : face, layout, e, true);
             if (e.Text != null && e.Text == view.Status) status = part.GetComponent<TextMeshPro>();
+        }
+
+        // Each button grows from its own middle, which its first piece, the box, shares.
+        foreach (Transform button in Buttons.Values)
+        {
+            Vector3 middle = button.GetChild(0).localPosition;
+            middle.z = 0f;
+            foreach (Transform part in button) part.localPosition -= middle;
+            button.localPosition = middle;
         }
     }
 }

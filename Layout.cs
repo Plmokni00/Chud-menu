@@ -41,14 +41,17 @@ internal sealed class Element
     public string Text, Motion;
     public Align Align;
     public bool Bold;
+    /// <summary>The button it belongs to, counted from 1 in the order they pop up. 0 opens with the panel.</summary>
+    public int Item;
 }
 
 internal readonly struct Target
 {
     public readonly string Id;
     public readonly float X, Y, W, H;
+    public readonly int Item;
 
-    public Target(string id, float x, float y, float w, float h) { Id = id; X = x; Y = y; W = w; H = h; }
+    public Target(string id, float x, float y, float w, float h, int item) { Id = id; X = x; Y = y; W = w; H = h; Item = item; }
 
     public bool Contains(float x, float y) => x >= X && x < X + W && y >= Y && y < Y + H;
 }
@@ -64,13 +67,15 @@ internal abstract class Sheet
 
     public readonly List<Element> Elements = new();
 
+    protected int Item;
+
     protected void Box(float x, float y, float w, float h, float radius, float layer, Role color, string motion = null) =>
-        Elements.Add(new Element { X = x, Y = y, W = w, H = h, Radius = radius, Layer = layer, Color = color, Motion = motion });
+        Elements.Add(new Element { X = x, Y = y, W = w, H = h, Radius = radius, Layer = layer, Color = color, Motion = motion, Item = Item });
 
     protected void Label(string text, float x, float y, float w, float h, float size, Role color, Align align = Align.Left, bool bold = false)
     {
         if (string.IsNullOrEmpty(text)) return;
-        Elements.Add(new Element { Text = text, X = x, Y = y, W = w, H = h, Size = size, Layer = 4, Color = color, Align = align, Bold = bold });
+        Elements.Add(new Element { Text = text, X = x, Y = y, W = w, H = h, Size = size, Layer = 4, Color = color, Align = align, Bold = bold, Item = Item });
     }
 }
 
@@ -85,7 +90,12 @@ internal sealed class Layout : Sheet
     /// <summary>How many rows fit. Tiles shows every category at once.</summary>
     public static int PageSize(bool home) => Style != Style.Tiles ? 7 : home ? 12 : 8;
 
+    /// <summary>Disconnect pops up after everything else.</summary>
+    public const int LastItem = 100;
+
     public readonly List<Target> Targets = new();
+
+    private void Hit(string id, float x, float y, float w, float h) => Targets.Add(new Target(id, x, y, w, h, Item));
 
     public Layout(MenuView view)
     {
@@ -113,7 +123,12 @@ internal sealed class Layout : Sheet
         int columns = view.Home ? 3 : 2;
         float width = (inner - gap * (columns - 1)) / columns;
         for (int i = 0; i < view.Rows.Count; i++)
+        {
+            Item = i + 1;
             Tile(view.Rows[i], left + i % columns * (width + gap), top + i / columns * (tile + gap), width, tile);
+        }
+
+        Item = 0;
 
         float tipTop = top + 4 * (tile + gap) - 3;
         Label(view.Tip, left + 2, tipTop, inner - 4, 17, 10, Role.Muted, Align.Center);
@@ -121,7 +136,9 @@ internal sealed class Layout : Sheet
         float footTop = Height - edge - 9 - foot;
         float button = view.Home ? (inner - gap) / 2 : 100;
         Solid(view.Home ? "Join Discord" : "Home", view.Home ? "discord" : "home", left, footTop, button, foot, Role.Row, Role.Text, 12, 2);
+        Item = LastItem;
         Solid("Disconnect", "leave", left + button + gap, footTop, button, foot, Role.Danger, Role.OnDanger, 12, 2);
+        Item = 0;
         if (view.Pages < 2) return;
         Solid("<", "page:-1", left + inner - 104, footTop, 34, foot, Role.Row, Role.Accent, 17, 2);
         Label(view.Page + 1 + "/" + view.Pages, left + inner - 70, footTop, 36, foot, 11, Role.Muted, Align.Center);
@@ -140,7 +157,7 @@ internal sealed class Layout : Sheet
         if (row.Kind != RowKind.Choice)
         {
             Label(row.Label, x + 7, y, w - 14, h, row.Go != null ? 11 : 13, row.On ? Role.OnAccent : Role.Text, Align.Center, true);
-            Targets.Add(new Target(row.Go ?? "row:" + row.Id, x, y, w, h));
+            Hit(row.Go ?? "row:" + row.Id, x, y, w, h);
             return;
         }
 
@@ -148,8 +165,8 @@ internal sealed class Layout : Sheet
         Label("<", x + 6, y + 19, 22, 23, 17, Role.Accent, Align.Center, true);
         Label(row.Value, x + 30, y + 19, w - 60, 23, 13, Role.Text, Align.Center, true);
         Label(">", x + w - 28, y + 19, 22, 23, 17, Role.Accent, Align.Center, true);
-        Targets.Add(new Target("prev:" + row.Id, x, y, w / 2, h));
-        Targets.Add(new Target("next:" + row.Id, x + w / 2, y, w / 2, h));
+        Hit("prev:" + row.Id, x, y, w / 2, h);
+        Hit("next:" + row.Id, x + w / 2, y, w / 2, h);
     }
 
     /// <summary>One column with a frame round every button and the page buttons at the bottom.</summary>
@@ -157,11 +174,19 @@ internal sealed class Layout : Sheet
     {
         Width = 256;
         Height = 415;
+        Item = LastItem;
         Solid("Disconnect", "leave", 20, 0, 216, 28, Role.Danger, Role.OnDanger, 12);
+        Item = 0;
         Box(0, 35, Width, 380, 16, 0, Role.Panel);
         Label(view.Status, 20, 43, 216, 14, 9, Role.Muted, Align.Center);
         Label("Chud Menu", 14, 58, 228, 38, 28, Role.Accent, Align.Center, true);
-        for (int i = 0; i < view.Rows.Count; i++) OldRow(view.Rows[i], 20, 107 + i * 33.4f, 216, 27.4f, true);
+        for (int i = 0; i < view.Rows.Count; i++)
+        {
+            Item = i + 1;
+            OldRow(view.Rows[i], 20, 107 + i * 33.4f, 216, 27.4f, true);
+        }
+
+        Item = 0;
         Framed("<", "page:-1", 20, 349, 104, 36);
         Framed(">", "page:1", 132, 349, 104, 36);
         Label(view.Tip, 14, 390, 228, 18, 9, Role.Muted, Align.Center);
@@ -172,13 +197,21 @@ internal sealed class Layout : Sheet
     {
         Width = 360;
         Height = 365;
+        Item = LastItem;
         Solid("Disconnect", "leave", 72, 0, 216, 26, Role.Danger, Role.OnDanger, 12);
+        Item = 0;
         Solid("<", "page:-1", 0, 61, 48, 288, Role.Row, Role.Text, 22);
         Solid(">", "page:1", 312, 61, 48, 288, Role.Row, Role.Text, 22);
         Box(60, 45, 240, 320, 16, 0, Role.Panel);
         Label("Chud Menu", 70, 51, 220, 32, 26, Role.Accent, Align.Center, true);
         Label(view.Status, 70, 83, 220, 14, 9, Role.Muted, Align.Center);
-        for (int i = 0; i < view.Rows.Count; i++) OldRow(view.Rows[i], 72, 101 + i * 35.6f, 216, 28, false);
+        for (int i = 0; i < view.Rows.Count; i++)
+        {
+            Item = i + 1;
+            OldRow(view.Rows[i], 72, 101 + i * 35.6f, 216, 28, false);
+        }
+
+        Item = 0;
         Label(view.Tip, 70, 346, 220, 16, 9, Role.Muted, Align.Center);
     }
 
@@ -193,13 +226,13 @@ internal sealed class Layout : Sheet
             Label("<", x + 6, y, 18, h, 14, Role.Accent, Align.Center, true);
             Label(">", x + w - 24, y, 18, h, 14, Role.Accent, Align.Center, true);
             Label(row.Label + ": " + row.Value, x + 24, y, w - 48, h, 12, ink, Align.Center, true);
-            Targets.Add(new Target("prev:" + row.Id, x, y, w / 2, h));
-            Targets.Add(new Target("next:" + row.Id, x + w / 2, y, w / 2, h));
+            Hit("prev:" + row.Id, x, y, w / 2, h);
+            Hit("next:" + row.Id, x + w / 2, y, w / 2, h);
             return;
         }
 
         Label(row.Label, x + 6, y, w - 12, h, 13, ink, Align.Center, true);
-        if (row.Kind != RowKind.Info) Targets.Add(new Target(row.Go ?? "row:" + row.Id, x, y, w, h));
+        if (row.Kind != RowKind.Info) Hit(row.Go ?? "row:" + row.Id, x, y, w, h);
     }
 
     private void Framed(string text, string id, float x, float y, float w, float h)
@@ -207,7 +240,7 @@ internal sealed class Layout : Sheet
         Box(x - 1.5f, y - 1.5f, w + 3, h + 3, 11, 1, Role.Track);
         Box(x, y, w, h, 10, 2, Role.Row);
         Label(text, x, y, w, h, 18, Role.Text, Align.Center, true);
-        Targets.Add(new Target(id, x, y, w, h));
+        Hit(id, x, y, w, h);
     }
 
     /// <summary>A plain button. On layer 0 it floats beside the panel and can be seen from behind.</summary>
@@ -215,7 +248,7 @@ internal sealed class Layout : Sheet
     {
         Box(x, y, w, h, 10, layer, color);
         Label(text, x, y, w, h, size, ink, Align.Center, true);
-        Targets.Add(new Target(id, x, y, w, h));
+        Hit(id, x, y, w, h);
     }
 }
 
