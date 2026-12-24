@@ -18,6 +18,8 @@ internal sealed class MenuView
     public string Title;
     public int Page, Pages;
     public string Status, Tip;
+    public string[] Tabs;
+    public int Tab, Line, Lines;
     public List<RowView> Rows = new();
 }
 
@@ -99,6 +101,96 @@ internal sealed class Layout : Sheet
         else if (Style == Style.Classic) Classic(view);
         else if (Style == Style.Frame) Frame(view);
         else Tiles(view);
+    }
+
+    public const int ScreenLines = 8, ScreenColumns = 2;
+    public const string TipLine = "tip";
+
+    private Layout() { }
+
+    public static Layout Screen(MenuView view)
+    {
+        var made = new Layout();
+        made.Window(view);
+        return made;
+    }
+
+    private void Window(MenuView view)
+    {
+        const float edge = 5, header = 66, side = 166, left = edge + 7 + side + 12, top = header + 12, line = 40, gap = 6, foot = 32;
+        Width = 790;
+        Height = 520;
+        Box(0, 0, Width, Height, 20, 0, Role.Case);
+        Box(edge, header, Width - edge * 2, Height - header - edge, 15, 1, Role.Panel);
+        Box(edge + 7, header + 7, side, Height - header - edge - 14, 11, 1.5f, Role.Rail);
+        Name(16, 4, 262, 58, 46, Role.OnCase);
+        Label(view.Title, Width - 320, 9, 300, 28, 20, Role.OnCase, Align.Right, true);
+        Label(view.Status, Width - 320, 38, 300, 18, 12, Role.OnCase, Align.Right);
+
+        for (int i = 0; i < view.Tabs.Length; i++)
+        {
+            Item = i + 1;
+            float y = top + 2 + i * 35;
+            bool here = i == view.Tab;
+            Box(edge + 13, y, side - 12, 30, 9, 2, here ? Role.Accent : Role.Row);
+            Label(view.Tabs[i], edge + 21, y, side - 28, 30, 14, here ? Role.OnAccent : Role.Text, Align.Center, true);
+            Hit("tab:" + i, edge + 13, y, side - 12, 30);
+        }
+
+        float inner = Width - left - 17, bar = view.Lines > ScreenLines ? 18 : 0;
+        float width = (inner - bar - gap) / ScreenColumns;
+        for (int i = 0; i < view.Rows.Count; i++)
+        {
+            Item = 21 + i;
+            ScreenRow(view.Rows[i], left + i % ScreenColumns * (width + gap), top + i / ScreenColumns * (line + gap), width, line);
+        }
+
+        Item = 0;
+        float tall = ScreenLines * (line + gap) - gap;
+        if (view.Rows.Count == 0) Label("Nothing is on.", left, top, inner, tall, 18, Role.Muted, Align.Center);
+        if (bar > 0)
+        {
+            float thumb = tall * ScreenLines / view.Lines, x = left + inner - 10;
+            Box(x, top, 10, tall, 5, 1.5f, Role.Rail);
+            Box(x, top + (tall - thumb) * view.Line / (view.Lines - ScreenLines), 10, thumb, 5, 2, Role.Accent);
+            Hit("scroll:-" + ScreenLines, x - 4, top, 18, tall / 2);
+            Hit("scroll:" + ScreenLines, x - 4, top + tall / 2, 18, tall / 2);
+        }
+
+        float footTop = Height - edge - 9 - foot;
+        Label(view.Tip, left, footTop - 26, inner, 20, 12, Role.Muted, Align.Center);
+        Elements[Elements.Count - 1].Motion = TipLine;
+        Item = 50;
+        Solid("Join Discord", "discord", left, footTop, (inner - gap) / 2, foot, Role.Row, Role.Text, 13, 2);
+        Item = LastItem;
+        Solid("Disconnect", "leave", left + (inner + gap) / 2, footTop, (inner - gap) / 2, foot, Role.Danger, Role.OnDanger, 13, 2);
+        Item = 0;
+    }
+
+    private void ScreenRow(RowView row, float x, float y, float w, float h)
+    {
+        if (row.Kind == RowKind.Info)
+        {
+            Label(row.Label, x + 8, y, w - 16, h, 13, Role.Muted, Align.Center);
+            return;
+        }
+
+        Box(x, y, w, h, 10, 2, row.On ? Role.Accent : Role.Row);
+        if (row.Kind != RowKind.Choice)
+        {
+            Label(row.Label, x + 10, y, w - 20, h, 11, row.On ? Role.OnAccent : Role.Text, Align.Center, true, true);
+            Hit("row:" + row.Id, x, y, w, h);
+            return;
+        }
+
+        float half = w * 0.54f;
+        Label(row.Label, x + 11, y, half - 13, h, 14, Role.Text, Align.Left, true);
+        Label("<", x + half, y, 24, h, 18, Role.Accent, Align.Center, true);
+        Label(row.Value, x + half + 24, y, w - half - 50, h, 14, Role.Text, Align.Center, true);
+        Label(">", x + w - 26, y, 24, h, 18, Role.Accent, Align.Center, true);
+        Hit("next:" + row.Id, x, y, half, h);
+        Hit("prev:" + row.Id, x + half, y, 26, h);
+        Hit("next:" + row.Id, x + half + 26, y, w - half - 26, h);
     }
 
     private void Name(float x, float y, float w, float h, float size, Role color)

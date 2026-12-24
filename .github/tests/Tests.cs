@@ -43,6 +43,20 @@ foreach (Style style in Enum.GetValues<Style>())
     Verify(new Layout(Home()), style, Layout.HasHome ? new[] { "tab:0", "tab:11", "discord" } : new[] { "discord", "tab:0", "tab:5" });
 }
 
+MenuView Window(int tab, int rows, int line = 0) => new()
+{
+    Title = tabs[tab], Tabs = tabs, Tab = tab, Line = line, Lines = (rows + 1) / 2, Status = "90 fps   0:42:17", Tip = "Every push throws you further",
+    Rows = Enumerable.Range(line * 2, Math.Max(0, Math.Min(16, rows - line * 2))).Select(i => sample[i % sample.Length]).Select((r, i) => new RowView { Id = r.Id + i, Label = r.Label, Kind = r.Kind, On = r.On, Value = r.Value }).ToList()
+};
+foreach (int rows in new[] { 0, 1, 16, 17, 40 })
+    for (int line = 0; line <= Math.Max(0, (rows + 1) / 2 - 8); line++)
+    {
+        Layout window = Layout.Screen(Window(2, rows, line));
+        Verify(window, "Window", tabs.Select((_, i) => "tab:" + i).Concat(new[] { "discord", "leave" }).Concat(rows > 16 ? new[] { "scroll:-8", "scroll:8" } : new string[0]));
+        Check(window.Elements.Count(e => e.Motion == Layout.TipLine) == 1, "Window: one tip");
+        Check(window.Targets.Where(t => t.Item > 0).All(t => window.Elements.Any(e => e.Item == t.Item)), "Window: every button moves");
+    }
+
 (string Title, string Detail, Tone Tone, string Tag)[] notes =
 {
     ("Chud Menu 1.0.0", "Press Y to open", Tone.Info, null), ("Fly", "Hold A to fly where you look", Tone.Done, "ON"),
@@ -65,7 +79,7 @@ foreach (Style style in Enum.GetValues<Style>())
     }
 }
 
-void Verify(Layout made, Style style, System.Collections.Generic.IEnumerable<string> needed)
+void Verify(Layout made, object style, System.Collections.Generic.IEnumerable<string> needed)
 {
     foreach (Element e in made.Elements)
         Check(e.X >= 0 && e.Y >= 0 && e.X + e.W <= made.Width + 0.01f && e.Y + e.H <= made.Height + 0.01f && e.W > 0 && e.H > 0, style + " keeps this inside: " + (e.Text ?? e.Color.ToString()));
@@ -127,6 +141,7 @@ if (args.Length > 0)
 {
     var html = new StringBuilder("<body style='margin:20px;background:#6d8a72;display:flex;flex-wrap:wrap;gap:20px;width:1340px'>");
     string N(float v) => v.ToString(CultureInfo.InvariantCulture);
+    foreach (Theme t in Theme.All) Picture(Layout.Screen(Window(2, 27)), t, "Window");
     foreach (Style style in Enum.GetValues<Style>())
     {
         Layout.Style = style;
@@ -149,7 +164,7 @@ if (args.Length > 0)
         {
             string color = "#" + t[e.Color].Hex.ToString("X6"), fade = "#" + t.Fade(e.Color).Hex.ToString("X6");
             string fill = color;
-            if (kind == null && e.Text == null)
+            if (kind is null or "Window" && e.Text == null)
             {
                 html.Append($"<linearGradient id='{color[1..]}{fade[1..]}' x1='0' y1='0' x2='0.3' y2='1'><stop stop-color='{color}'/><stop offset='1' stop-color='{fade}'/></linearGradient>");
                 fill = $"url(#{color[1..]}{fade[1..]})";

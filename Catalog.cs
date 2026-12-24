@@ -21,10 +21,10 @@ internal static class Catalog
 
     public static readonly List<Item> Items = new();
 
-    private static int tab, page;
+    private static int tab, page, line;
     private static bool home = true;
 
-    public static bool IsLive => !home && Tabs[tab].Any(i => i is Info);
+    public static string LiveText => string.Join("\n", Tabs[tab].OfType<Info>().Select(i => i.Text()));
 
     public static void Build()
     {
@@ -149,6 +149,28 @@ internal static class Catalog
         };
     }
 
+    public static MenuView ScreenView()
+    {
+        home = false;
+        List<Item> all = Shown();
+        int lines = (all.Count + Layout.ScreenColumns - 1) / Layout.ScreenColumns;
+        line = Mathf.Clamp(line, 0, Mathf.Max(0, lines - Layout.ScreenLines));
+        return new MenuView
+        {
+            Title = Names[tab], Tabs = Names, Tab = tab, Line = line, Lines = lines, Status = StatusLine(), Tip = ScreenTip,
+            Rows = all.Skip(line * Layout.ScreenColumns).Take(Layout.ScreenLines * Layout.ScreenColumns).Select(Row).ToList()
+        };
+    }
+
+    public const string ScreenTip = "Right mouse is grip, left mouse is trigger.  G is A, F is B, T is X.  Q closes this.";
+
+    public static string TipOf(string id)
+    {
+        string name = id == null ? "" : id.Substring(id.IndexOf(':') + 1);
+        string about = Shown().Find(i => i.Name == name)?.Tip;
+        return string.IsNullOrEmpty(about) ? ScreenTip : about;
+    }
+
     private static int Pages(int rows) => Mathf.Max(1, (rows + Layout.PageSize(home) - 1) / Layout.PageSize(home));
 
     private static List<RowView> Rows()
@@ -182,7 +204,7 @@ internal static class Catalog
             case "tab":
                 tab = int.Parse(arg);
                 home = false;
-                page = 0;
+                page = line = 0;
                 tip = "";
                 if (tab == SoundsTab) RefreshSounds();
                 return;
@@ -190,6 +212,9 @@ internal static class Catalog
                 home = true;
                 page = 0;
                 tip = "";
+                return;
+            case "scroll":
+                line += int.Parse(arg);
                 return;
             case "page":
                 int pages = Pages(Rows().Count);

@@ -41,7 +41,7 @@ internal static class Controls
     public static Hand Off => MenuOnRight ? Right : Left;
 
     public static bool IsVr { get; private set; }
-    public static bool MenuButton { get; private set; }
+    public static bool HandButton { get; private set; }
 
     public static bool ScreenButton { get; private set; }
 
@@ -65,7 +65,7 @@ internal static class Controls
 
         Keyboard keys = Keyboard.current;
         ScreenButton = keys != null && keys.qKey.isPressed;
-        MenuButton = ScreenButton || IsVr && Off.Secondary;
+        HandButton = IsVr && Off.Secondary;
         if (IsVr) return;
 
         Mouse mouse = Mouse.current;
@@ -74,6 +74,7 @@ internal static class Controls
         bool guns = MouseGuns && !UI.MenuHost.IsOpen;
         Aim.Set(guns && mouse.rightButton.isPressed, guns && mouse.leftButton.isPressed,
             keys.gKey.isPressed, keys.fKey.isPressed, Vector2.zero);
+        Off.Set(false, false, keys.tKey.isPressed, false, Vector2.zero);
     }
 
     public static Ray AimRay(Hand hand)

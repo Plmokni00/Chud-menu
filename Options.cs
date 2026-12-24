@@ -40,7 +40,7 @@ internal static class Options
         yield return new Choice { Name = "Button Click Sound", Tip = "What pressing sounds like", Options = Clicks.Names, Changed = Clicks.Select };
         yield return new Choice
         {
-            Name = "Menu Layout", Tip = "Slim and Classic are the older menus.", Options = new[] { "Tiles", "Slim", "Classic", "Frame" },
+            Name = "Menu Layout", Tip = "For the menu on your hand. Slim and Classic are the older ones.", Options = new[] { "Tiles", "Slim", "Classic", "Frame" },
             Changed = i => Layout.Style = (Style)i
         };
         yield return Switch("Menu Animations", "Unfolding, buttons popping up, the moving gradient, and notifications sliding in", on => MenuHost.Animate = on);

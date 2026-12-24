@@ -18,6 +18,7 @@ namespace UnityEngine.InputSystem
         public global::UnityEngine.InputSystem.Controls.KeyControl dKey { get => throw null; }
         public global::UnityEngine.InputSystem.Controls.KeyControl fKey { get => throw null; }
         public global::UnityEngine.InputSystem.Controls.KeyControl gKey { get => throw null; }
+        public global::UnityEngine.InputSystem.Controls.KeyControl tKey { get => throw null; }
         public global::UnityEngine.InputSystem.Controls.KeyControl qKey { get => throw null; }
         public global::UnityEngine.InputSystem.Controls.KeyControl sKey { get => throw null; }
         public global::UnityEngine.InputSystem.Controls.KeyControl spaceKey { get => throw null; }
@@ -28,6 +29,7 @@ namespace UnityEngine.InputSystem
         public static global::UnityEngine.InputSystem.Mouse current { get => throw null; }
         public global::UnityEngine.InputSystem.Controls.ButtonControl leftButton { get => throw null; }
         public global::UnityEngine.InputSystem.Controls.ButtonControl rightButton { get => throw null; }
+        public global::UnityEngine.InputSystem.Controls.DeltaControl scroll { get => throw null; }
     }
     public class Pointer : global::UnityEngine.InputSystem.InputDevice
     {
