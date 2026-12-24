@@ -82,7 +82,7 @@ internal sealed class MouseButtons : Mod
     {
         Mouse mouse = Mouse.current;
         if (Controls.IsVr || MenuHost.IsOpen || Controls.FlatCamera == null || mouse == null || !mouse.leftButton.isPressed) { Disable(); return; }
-        Ray ray = Controls.FlatCamera.ScreenPointToRay(mouse.position.ReadValue());
+        Ray ray = Controls.MouseRay;
         if (!Physics.Raycast(ray, out RaycastHit hit, 512f, Controls.AimMask)) return;
 
         Transform presser = Presser;

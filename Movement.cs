@@ -139,7 +139,7 @@ internal sealed class KeyboardFly : Mod
 
         Transform neck = Controls.Right.Controller.parent;
         bool looking = neck != null && mouse.rightButton.isPressed && !MenuHost.IsOpen;
-        Lock(looking && !FreeMouse && !(Controls.MouseGuns && Catalog.Items.Any(i => i is Gun { On: true })));
+        Lock(looking && !FreeMouse);
         bool started = looking && !wasLooking;
         wasLooking = looking;
         if (!looking) return;

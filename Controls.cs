@@ -77,11 +77,15 @@ internal static class Controls
         Off.Set(false, false, keys.tKey.isPressed, false, Vector2.zero);
     }
 
+    public static Ray MouseRay => Cursor.lockState == CursorLockMode.Locked
+        ? FlatCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f))
+        : FlatCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
+
     public static Ray AimRay(Hand hand)
     {
         if (IsVr || FlatCamera == null || Mouse.current == null) return new Ray(hand.Palm.position, hand.Pointing);
         Vector3 origin = hand.Palm.position;
-        Ray look = FlatCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
+        Ray look = MouseRay;
         Vector3 target = Physics.Raycast(look, out RaycastHit hit, 500f, AimMask) ? hit.point : look.GetPoint(100f);
         return new Ray(origin, target - origin);
     }
