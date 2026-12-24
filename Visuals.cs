@@ -16,19 +16,18 @@ internal static class Visuals
 {
     public static IEnumerable<Item> Items()
     {
-        yield return new TagLine("Cosmetic Name Tags", "Rare cosmetics above heads", 6, (rig, _) => string.Join(", ", RareCosmetics.Owned(rig)), red: true);
-        yield return new TagLine("ID Name Tags", "Player IDs above heads", 5, (rig, _) => rig.Creator.UserId);
-        yield return new TagLine("Platform Name Tags", "What everyone plays on", 4, (rig, _) => TagLine.Platform(rig));
-        yield return new TagLine("Name Tags", "Names above heads", 2, (rig, _) => rig.Creator.NickName);
-        yield return new TagLine("FPS Name Tags", "Everyone's FPS above their heads", 1, (rig, _) => TagLine.Fps(rig) + " FPS");
-        yield return new TagLine("ARS Nametags", "Marks people who are on the ARS list", 0, (rig, _) => AutoReport.Has(rig.Creator.UserId) ? "ARS" : null, AutoReport.Load, true);
+        yield return new TagLine("Cosmetic Name Tags", "Rare cosmetics above heads", 5, rig => string.Join(", ", RareCosmetics.Owned(rig)), red: true);
+        yield return new TagLine("ID Name Tags", "Player IDs above heads", 4, rig => rig.Creator.UserId);
+        yield return new TagLine("Platform Name Tags", "What everyone plays on", 3, rig => TagLine.Platform(rig));
+        yield return new TagLine("Name Tags", "Names above heads", 2, rig => rig.Creator.NickName);
+        yield return new TagLine("FPS Name Tags", "Everyone's FPS above their heads", 1, rig => TagLine.Fps(rig) + " FPS");
+        yield return new TagLine("ARS Nametags", "Marks people who are on the ARS list", 0, rig => AutoReport.Has(rig.Creator.UserId) ? "ARS" : null, AutoReport.Load, true);
         yield return new Tracers();
         yield return new Boxes();
         yield return new Skeletons();
         yield return new ThirdPerson();
         yield return new RareAlert();
         yield return new Chams();
-        yield return new TagLine("Distance Name Tags", "How far away everyone is", 3, (_, distance) => Mathf.RoundToInt(distance) + " m");
         yield return new Choice
         {
             Name = "Time of Day", Tip = "Only changes for you",
@@ -284,13 +283,13 @@ internal sealed class NameTags : PerPlayer<TextMeshPro>
         label.transform.localScale = Vector3.one * 0.001f * rig.scaleFactor * Mathf.Max(1f, away.magnitude / 12f);
         if (!refresh) return;
         label.color = Game.Visible(rig.playerColor);
-        label.text = Text(rig, Vector3.Distance(at, Game.Head.position));
+        label.text = Text(rig);
     }
 
     protected override void Remove(VRRig rig, TextMeshPro label) => Draw.Remove(label);
 
-    private static string Text(VRRig rig, float distance) =>
-        string.Join("\n", TagLine.Shown.Select(line => line.Show(rig, distance)).Where(text => text != null));
+    private static string Text(VRRig rig) =>
+        string.Join("\n", TagLine.Shown.Select(line => line.Show(rig)).Where(text => text != null));
 }
 
 internal sealed class TagLine : Mod
@@ -300,12 +299,12 @@ internal sealed class TagLine : Mod
     public static readonly AccessTools.FieldRef<VRRig, int> Fps = AccessTools.FieldRefAccess<VRRig, int>("fps");
     private static readonly NameTags Labels = new();
 
-    private readonly Func<VRRig, float, string> text;
+    private readonly Func<VRRig, string> text;
     private readonly bool red;
     private readonly int place;
     private readonly Action begin;
 
-    public TagLine(string name, string tip, int place, Func<VRRig, float, string> text, Action begin = null, bool red = false)
+    public TagLine(string name, string tip, int place, Func<VRRig, string> text, Action begin = null, bool red = false)
     {
         Name = name;
         Tip = tip;
@@ -315,9 +314,9 @@ internal sealed class TagLine : Mod
         this.begin = begin;
     }
 
-    public string Show(VRRig rig, float distance)
+    public string Show(VRRig rig)
     {
-        string line = text(rig, distance);
+        string line = text(rig);
         if (string.IsNullOrEmpty(line)) return null;
         if (red) return "<color=red>" + line + "</color>";
         return Regex.Replace(line, "<(?!/?color)", "<\u200B", RegexOptions.IgnoreCase) + "</color>";
