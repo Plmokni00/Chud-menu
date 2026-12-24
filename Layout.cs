@@ -25,8 +25,8 @@ internal sealed class MenuView
     public List<RowView> Rows = new();
 }
 
-/// <summary>Tiles is the newest. Slim and Classic are the older menus.</summary>
-internal enum Style { Tiles, Slim, Classic }
+/// <summary>Floating is the newest. Slim and Classic are the older menus.</summary>
+internal enum Style { Tiles, Slim, Classic, Floating }
 
 internal enum Align { Left, Center, Right }
 
@@ -43,6 +43,8 @@ internal sealed class Element
     public bool Bold;
     /// <summary>Gets bigger than <see cref="Size"/> when its button has room for it.</summary>
     public bool Grow;
+    /// <summary>Thick letters, for the name of the menu.</summary>
+    public bool Raised;
     /// <summary>The button it belongs to, counted from 1 in the order they pop up. 0 opens with the panel.</summary>
     public int Item;
 }
@@ -116,24 +118,28 @@ internal sealed class Layout : Sheet
     {
         if (Style == Style.Slim) Slim(view);
         else if (Style == Style.Classic) Classic(view);
+        else if (Style == Style.Floating) Floating(view);
         else Tiles(view);
+    }
+
+    /// <summary>The name of the menu, as big as it goes.</summary>
+    private void Name(float x, float y, float w, float h, float size, Role color)
+    {
+        Label("Chud Menu", x, y, w, h, size, color, Align.Center, true);
+        Elements[Elements.Count - 1].Raised = true;
     }
 
     /// <summary>A colored case with a dark screen in it, and big buttons side by side.</summary>
     private void Tiles(MenuView view)
     {
-        const float edge = 4, header = 46, left = 14, inner = 318, gap = 7, tile = 45, top = header + 10;
+        const float edge = 4, header = 76, left = 14, inner = 318, gap = 7, tile = 45, top = header + 10;
         Width = left * 2 + inner;
-        Height = 324;
+        Height = 354;
         Box(0, 0, Width, Height, 18, 0, Role.Case);
         Box(edge, header, Width - edge * 2, Height - header - edge, 14, 1, Role.Panel);
-        Label("Chud Menu", left + 2, 0, 170, header, 27, Role.OnCase, bold: true);
-        if (view.Home) Label(view.Status, Width - left - 122, 0, 120, header, 11, Role.OnCase, Align.Right);
-        else
-        {
-            Label(view.Title, Width - left - 122, 6, 120, 20, 14, Role.OnCase, Align.Right, true);
-            Label(view.Status, Width - left - 122, 25, 120, 14, 10, Role.OnCase, Align.Right);
-        }
+        Name(left, 1, inner, 54, 44, Role.OnCase);
+        if (!view.Home) Label(view.Title, left + 4, 53, 160, 19, 13, Role.OnCase, bold: true);
+        Label(view.Status, view.Home ? left : Width - left - 144, 53, view.Home ? inner : 140, 19, 11, Role.OnCase, view.Home ? Align.Center : Align.Right);
 
         int columns = view.Home ? 3 : 2;
         float width = (inner - gap * (columns - 1)) / columns;
@@ -188,46 +194,97 @@ internal sealed class Layout : Sheet
     private void Slim(MenuView view)
     {
         Width = 256;
-        Height = 415;
+        Height = 425;
         Item = LastItem;
         Solid("Disconnect", "leave", 20, 0, 216, 28, Role.Danger, Role.OnDanger, 12);
         Item = 0;
-        Box(0, 35, Width, 380, 16, 0, Role.Panel);
+        Box(0, 35, Width, 390, 16, 0, Role.Panel);
         Label(view.Status, 20, 43, 216, 14, 9, Role.Muted, Align.Center);
-        Label("Chud Menu", 14, 58, 228, 38, 28, Role.Accent, Align.Center, true);
+        Name(10, 55, 236, 58, 41, Role.Accent);
         for (int i = 0; i < view.Rows.Count; i++)
         {
             Item = i + 1;
-            OldRow(view.Rows[i], 20, 107 + i * 33.4f, 216, 27.4f, true);
+            OldRow(view.Rows[i], 20, 117 + i * 33.4f, 216, 27.4f, true);
         }
 
         Item = 0;
-        Framed("<", "page:-1", 20, 349, 104, 36);
-        Framed(">", "page:1", 132, 349, 104, 36);
-        Label(view.Tip, 14, 390, 228, 18, 9, Role.Muted, Align.Center);
+        Framed("<", "page:-1", 20, 359, 104, 36);
+        Framed(">", "page:1", 132, 359, 104, 36);
+        Label(view.Tip, 14, 400, 228, 18, 9, Role.Muted, Align.Center);
     }
 
     /// <summary>The first menu: page buttons down both sides and Disconnect on top.</summary>
     private void Classic(MenuView view)
     {
         Width = 360;
-        Height = 365;
+        Height = 375;
         Item = LastItem;
         Solid("Disconnect", "leave", 72, 0, 216, 26, Role.Danger, Role.OnDanger, 12);
         Item = 0;
-        Solid("<", "page:-1", 0, 61, 48, 288, Role.Row, Role.Text, 22);
-        Solid(">", "page:1", 312, 61, 48, 288, Role.Row, Role.Text, 22);
-        Box(60, 45, 240, 320, 16, 0, Role.Panel);
-        Label("Chud Menu", 70, 51, 220, 32, 26, Role.Accent, Align.Center, true);
-        Label(view.Status, 70, 83, 220, 14, 9, Role.Muted, Align.Center);
+        Solid("<", "page:-1", 0, 61, 48, 298, Role.Row, Role.Text, 22);
+        Solid(">", "page:1", 312, 61, 48, 298, Role.Row, Role.Text, 22);
+        Box(60, 45, 240, 330, 16, 0, Role.Panel);
+        Name(66, 44, 228, 56, 39, Role.Accent);
+        Label(view.Status, 70, 93, 220, 14, 9, Role.Muted, Align.Center);
         for (int i = 0; i < view.Rows.Count; i++)
         {
             Item = i + 1;
-            OldRow(view.Rows[i], 72, 101 + i * 35.6f, 216, 28, false);
+            OldRow(view.Rows[i], 72, 111 + i * 35.6f, 216, 28, false);
         }
 
         Item = 0;
-        Label(view.Tip, 70, 346, 220, 16, 9, Role.Muted, Align.Center);
+        Label(view.Tip, 70, 356, 220, 16, 9, Role.Muted, Align.Center);
+    }
+
+    /// <summary>No panel: the name, every row and every button is a slab of its own.</summary>
+    private void Floating(MenuView view)
+    {
+        const float row = 35, pitch = 42, first = 88;
+        Width = 300;
+        Height = first + pitch * 8 + 20;
+        Box(0, 0, Width, 80, 18, 0, Role.Case);
+        Name(8, 2, Width - 16, 58, 47, Role.OnCase);
+        Label(view.Status, 10, 58, Width - 20, 16, 11, Role.OnCase, Align.Center);
+
+        for (int i = 0; i < view.Rows.Count; i++)
+        {
+            Item = i + 1;
+            Slab(view.Rows[i], first + i * pitch, row);
+        }
+
+        const float foot = first + pitch * 7;
+        Item = 0;
+        Solid("<", "page:-1", 0, foot, 62, row, Role.Row, Role.Accent, 20);
+        Solid(">", "page:1", Width - 62, foot, 62, row, Role.Row, Role.Accent, 20);
+        Item = LastItem;
+        Solid("Disconnect", "leave", 69, foot, Width - 138, row, Role.Danger, Role.OnDanger, 13);
+        Item = 0;
+        if (string.IsNullOrEmpty(view.Tip)) return;
+        Box(0, foot + pitch, Width, 20, 10, 0, Role.Panel);
+        Label(view.Tip, 10, foot + pitch, Width - 20, 20, 10, Role.Muted, Align.Center);
+    }
+
+    private void Slab(RowView row, float y, float h)
+    {
+        Box(0, y, Width, h, 12, 0, row.On ? Role.Accent : Role.Row);
+        if (row.Kind != RowKind.Choice)
+        {
+            Role ink = row.Kind == RowKind.Info ? Role.Muted : row.On ? Role.OnAccent : Role.Text;
+            Label(row.Label, 14, y, Width - 28, h, 14, ink, Align.Center, true, true);
+            if (row.Kind != RowKind.Info) Hit(row.Go ?? "row:" + row.Id, 0, y, Width, h);
+            return;
+        }
+
+        // What it is on the left, what it is set to on the right.
+        const float chip = 132;
+        float left = Width - chip - 6;
+        Label(row.Label, 14, y, left - 22, h, 13, Role.Text, bold: true, grow: true);
+        Box(left, y + 5, chip, h - 10, 9, 1, Role.Panel);
+        Label("<", left + 4, y + 5, 18, h - 10, 16, Role.Accent, Align.Center, true);
+        Label(row.Value, left + 23, y + 5, chip - 46, h - 10, 12, Role.Text, Align.Center, true, true);
+        Label(">", left + chip - 22, y + 5, 18, h - 10, 16, Role.Accent, Align.Center, true);
+        Hit("prev:" + row.Id, 0, y, left + chip / 2, h);
+        Hit("next:" + row.Id, left + chip / 2, y, Width - left - chip / 2, h);
     }
 
     private void OldRow(RowView row, float x, float y, float w, float h, bool frame)

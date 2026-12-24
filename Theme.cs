@@ -55,6 +55,9 @@ internal sealed class Theme
     /// <summary>The sides of a thick piece. Lighter than a dark face, or you could not see how thick it is.</summary>
     public Rgb Side(Role role) => role is Role.Panel or Role.Row ? Track : this[role].Darker(0.5f);
 
+    /// <summary>The sides of thick letters.</summary>
+    public Rgb Letters(Role role) => role == Role.Accent ? Deep.Darker(0.65f) : Fade(Role.Case).Darker(0.5f);
+
     public static readonly Theme[] All =
     {
         new() { Name = "Purple", Panel = 0x191423, Rail = 0x100D18, Row = 0x29213B, Track = 0x433859, Accent = 0x7D5BD3, Deep = 0x4F34A0, WhiteOnAccent = true },

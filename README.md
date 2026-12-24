@@ -24,7 +24,7 @@ Without the game it builds against `.github/stubs`, which declares only the part
 
 - **VR:** hold Y to open the menu and press with your other hand. Guns: grip aims, trigger fires.
 - **PC:** hold Q to open it on your screen, with or without a headset, and click with the mouse. Right mouse aims, left mouse fires, F is B and G is A.
-- **Settings > Menu Layout** switches between Tiles, Slim and Classic.
+- **Settings > Menu Layout** switches between Tiles, Slim, Classic and Floating.
 - Put mp3, wav or ogg files in `Gorilla Tag/Chud Menu/Sounds` for the soundboard.
 
 ## Code

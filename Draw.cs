@@ -32,7 +32,7 @@ internal static class Draw
     }
 
     /// <summary>The older layouts have always been in Comic Sans.</summary>
-    private static TMP_FontAsset Font => Layout.Style == Style.Tiles
+    private static TMP_FontAsset Font => Layout.Style is Style.Tiles or Style.Floating
         ? newFont != null ? newFont : newFont = FirstFont("Bahnschrift", "Segoe UI", "Arial")
         : ComicSans;
 
@@ -91,7 +91,14 @@ internal static class Draw
         {
             TextAlignmentOptions align = e.Align == Align.Left ? TextAlignmentOptions.MidlineLeft
                 : e.Align == Align.Right ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.Midline;
-            return Label(parent, center + Vector3.back * 0.8f, e.W, e.H, e.Text, e.Size, theme[e.Color].ToColor(), align, e.Bold, e.Grow).gameObject;
+            center += Vector3.back * 0.8f;
+            if (e.Raised && solid)
+            {
+                // The same letters behind each other look like solid ones.
+                Color side = theme.Letters(e.Color).ToColor();
+                for (int i = 0; i < 5; i++, center += Vector3.back) Label(parent, center, e.W, e.H, e.Text, e.Size, side, align, e.Bold);
+            }
+            return Label(parent, center, e.W, e.H, e.Text, e.Size, theme[e.Color].ToColor(), align, e.Bold, e.Grow).gameObject;
         }
 
         Rgb color = theme[e.Color];
