@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Chud.Core;
 using Chud.Menu;
 using TMPro;
@@ -36,6 +37,7 @@ internal static class MenuHost
     private static float clock;
     private static float closeFrom;
     private static readonly Dictionary<int, Transform> Buttons = new();
+    private static readonly Dictionary<string, TMP_Text> Infos = new();
     private static int pressed;
     private static float pressedAt;
 
@@ -133,9 +135,12 @@ internal static class MenuHost
         if (Time.unscaledTime >= nextRefresh)
         {
             nextRefresh = Time.unscaledTime + 0.5f;
-            string now = Catalog.LiveText;
+            List<RowView> rows = Catalog.Live;
+            string now = string.Join("\n", rows.Select(r => r.Id));
             stale |= now != live;
             live = now;
+            foreach (RowView row in rows)
+                if (Infos.TryGetValue(row.Id, out TMP_Text text) && text != null && text.text != row.Label) text.text = row.Label;
             if (status != null) status.text = Catalog.StatusLine();
         }
 
@@ -387,12 +392,15 @@ internal static class MenuHost
         if (face != null) Object.Destroy(face.gameObject);
         face = Draw.Node("Face", root.transform, onScreen);
         status = about = null;
+        Infos.Clear();
         MenuView view = onScreen ? Catalog.ScreenView() : Catalog.View();
         layout = onScreen ? Layout.Screen(view) : new Layout(view);
 
         Draw.Fill(face, layout, Buttons, onScreen, (e, part) =>
         {
-            if (e.Motion == Layout.TipLine) about = part.GetComponent<TMP_Text>();
+            RowView info = e.Text == null ? null : view.Rows.Find(r => r.Kind == RowKind.Info && r.Label == e.Text);
+            if (info != null) Infos[info.Id] = part.GetComponent<TMP_Text>();
+            else if (e.Motion == Layout.TipLine) about = part.GetComponent<TMP_Text>();
             else if (e.Text != null && e.Text == view.Status) status = part.GetComponent<TMP_Text>();
         });
     }

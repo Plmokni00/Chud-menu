@@ -3,7 +3,6 @@ using System.Linq;
 using Chud.Core;
 using Chud.Menu;
 using Chud.UI;
-using UnityEngine;
 
 namespace Chud.Mods;
 
@@ -37,7 +36,7 @@ internal static class Players
         return new List<Item>
         {
             back,
-            new Command { Name = "Teleport to Them", Tip = "Takes you to where they are", Run = () => Game.TeleportTo(rig.transform.position + Vector3.up * 0.6f * Game.Scale) },
+            new Command { Name = "Teleport to Them", Tip = "Takes you to where they are", Run = () => Game.TeleportTo(rig.transform.position) },
             new Command { Name = muted ? "Unmute" : "Mute", Tip = "Only for you", Run = () => MuteGun.Toggle(rig) },
             new Command { Name = "Copy ID", Tip = "Puts their player ID on the clipboard", Run = () => Fun.Copy(rig.Creator.NickName + "'s ID", rig.Creator.UserId) },
             Line("Platform", () => TagLine.Platform(rig) ?? "Platform: unknown"),

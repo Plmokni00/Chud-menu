@@ -66,6 +66,8 @@ foreach (string query in new[] { null, "", "speed", new string('w', 24) })
         Verify(Layout.Screen(view), "Search box", query == null ? new[] { "search" } : new[] { "search", "done" });
     }
 
+SearchTests.Run(Check);
+
 var board = new KeyLayout();
 Inside(board, "Keyboard");
 foreach (char key in "1234567890qwertyuiopasdfghjklzxcvbnm ") Check(board.Targets.Count(t => t.Id == "type:" + key) == 1, "Keyboard: one key for " + key);

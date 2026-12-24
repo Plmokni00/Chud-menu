@@ -34,7 +34,7 @@ internal static class Catalog
     private static bool AtHome => home && Query == "" && inside == null;
     private static string Title => inside != null ? insideName : Query != "" ? "Search" : Names[tab];
 
-    public static string LiveText => string.Join("\n", inside == null ? Tabs[tab].OfType<Info>().Select(LabelOf) : inside().Select(LabelOf));
+    public static List<RowView> Live => (inside == null ? Tabs[tab].Where(i => i is Info) : inside()).Select(Row).ToList();
 
     public static void Open(string name, Func<List<Item>> items)
     {
@@ -195,7 +195,9 @@ internal static class Catalog
         };
     }
 
-    public const string ScreenTip = "Right mouse is grip, left mouse is trigger. G is A, F is B, T is X. Q closes this.";
+    public static string ScreenTip => MenuHost.Typing
+        ? "Type to search. Enter keeps the results, Esc clears them."
+        : "Right mouse is grip, left mouse is trigger. G is A, F is B, T is X. Q closes this.";
 
     public static string TipOf(string id)
     {
@@ -217,12 +219,10 @@ internal static class Catalog
         return rows;
     }
 
-    private static string LabelOf(Item item) => item is Info info ? info.Text() : item.Name;
-
     private static RowView Row(Item item) => new()
     {
         Id = item.Name,
-        Label = LabelOf(item),
+        Label = item is Info info ? info.Text() : item.Name,
         Kind = item switch { Mod => RowKind.Switch, Choice => RowKind.Choice, Info => RowKind.Info, _ => RowKind.Command },
         On = item is Mod { On: true },
         Value = (item as Choice)?.Value
@@ -259,15 +259,11 @@ internal static class Catalog
                 Type("");
                 tab = int.Parse(arg);
                 home = false;
-                page = line = 0;
-                tip = "";
                 if (tab == SoundsTab) RefreshSounds();
                 return;
             case "home":
                 Type("");
                 home = true;
-                page = 0;
-                tip = "";
                 return;
             case "scroll":
                 line += int.Parse(arg);

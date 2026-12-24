@@ -24,7 +24,7 @@ Without the game it builds against `.github/stubs`, which declares only the part
 
 - **VR:** hold Y to open the menu and press with your other hand. Guns: grip aims, trigger fires.
 - **PC:** press Q to open the window on your screen, with or without a headset. Click with the mouse, scroll for more, right click a setting to go back one, and drag the top bar to move it. When it is closed, right mouse is grip, left mouse is trigger, G is A, F is B and T is X.
-- **Search:** on PC, click the box at the top of the window and type. In VR, press Search on the first page: a keyboard comes up in front of you with the menu above it, and both follow you. Press the keys with either hand. Close, or your menu button, puts the menu back on your hand.
+- **Search:** on PC, click the box at the top of the window and type. In VR, press Search on the first page: a keyboard comes up in front of you with the menu above it, and both follow you. Press the keys with either hand. Close ends the search. If you hold Y to open the menu, hold it while you press Close to get the menu back on your hand, or it closes too. Your menu button also ends the search, and with Toggle Menu on it closes the menu. On PC, Enter keeps the results and Esc clears them.
 - **Room Mods > Players** lists everyone in the room. Pick someone to teleport to them, mute them, copy their ID, or see their platform, FPS and rare cosmetics.
 - **Settings > Menu Layout** switches between Tiles, Slim, Classic and Frame.
 - Put mp3, wav or ogg files in `Gorilla Tag/Chud Menu/Sounds` for the soundboard.
