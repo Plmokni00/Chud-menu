@@ -57,7 +57,7 @@ internal sealed class Plate : MonoBehaviour
         plate.to = raised ? theme.Fade(e.Color).ToColor() : plate.from;
         plate.side = theme.Side(e.Color).ToColor();
         plate.moves = raised && e.Color is Role.Accent or Role.Case;
-        plate.Build(e.Radius, raised && e.Layer >= 2);
+        plate.Build(e.Radius, raised && e.Layer == 2);
         return plate.gameObject;
     }
 

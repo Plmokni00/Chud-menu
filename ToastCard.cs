@@ -90,10 +90,4 @@ internal sealed class ToastCard : Sheet
                 break;
         }
     }
-
-    private void Bar(float x, float y, float length, float turn, Role ink)
-    {
-        Box(x - length / 2, y - 1.5f, length, 3, 1.5f, 3, ink);
-        Elements[Elements.Count - 1].Turn = turn;
-    }
 }

@@ -65,11 +65,17 @@ internal abstract class Sheet
 
     public const float Thick = 17, Raise = 6;
 
-    public static float Front(float layer) => layer >= 2 ? -Raise : -layer;
+    public static float Front(float layer) => layer >= 2 ? -Raise - 0.8f * (layer - 2) : -layer;
     public static float Back(float layer) => layer == 0 ? Thick : layer >= 2 ? 0 : 1;
 
     protected void Box(float x, float y, float w, float h, float radius, float layer, Role color, string motion = null) =>
         Elements.Add(new Element { X = x, Y = y, W = w, H = h, Radius = radius, Layer = layer, Color = color, Motion = motion, Item = Item });
+
+    protected void Bar(float x, float y, float length, float turn, Role color, float layer = 3)
+    {
+        Box(x - length / 2, y - 1.5f, length, 3, 1.5f, layer, color);
+        Elements[Elements.Count - 1].Turn = turn;
+    }
 
     protected void Label(string text, float x, float y, float w, float h, float size, Role color, Align align = Align.Left, bool bold = false, bool grow = false)
     {
@@ -117,27 +123,28 @@ internal sealed class Layout : Sheet
 
     private void Window(MenuView view)
     {
-        const float edge = 5, header = 66, side = 166, left = edge + 7 + side + 12, top = header + 12, line = 40, gap = 6, foot = 32;
-        Width = 790;
-        Height = 520;
+        const float edge = 4, header = 68, side = 168, left = edge + 8 + side + 12, top = header + 12, line = 40, gap = 8, foot = 32;
+        Width = 792;
+        Height = 532;
         Box(0, 0, Width, Height, 20, 0, Role.Case);
-        Box(edge, header, Width - edge * 2, Height - header - edge, 15, 1, Role.Panel);
-        Box(edge + 7, header + 7, side, Height - header - edge - 14, 11, 1.5f, Role.Rail);
-        Name(16, 4, 262, 58, 46, Role.OnCase);
-        Label(view.Title, Width - 320, 9, 300, 28, 20, Role.OnCase, Align.Right, true);
-        Label(view.Status, Width - 320, 38, 300, 18, 12, Role.OnCase, Align.Right);
+        Box(edge, header, Width - edge * 2, Height - header - edge, 16, 1, Role.Panel);
+        Box(edge + 8, header + 8, side, Height - header - edge - 16, 12, 1.5f, Role.Rail);
+        Name(20, 4, 268, 60, 46, Role.OnCase);
+        Elements[Elements.Count - 1].Align = Align.Left;
+        Label(view.Title, Width - 320, 10, 304, 28, 20, Role.OnCase, Align.Right, true);
+        Label(view.Status, Width - 320, 40, 304, 16, 12, Role.OnCase, Align.Right);
 
         for (int i = 0; i < view.Tabs.Length; i++)
         {
             Item = i + 1;
-            float y = top + 2 + i * 35;
+            float y = header + 17 + i * 36;
             bool here = i == view.Tab;
-            Box(edge + 13, y, side - 12, 30, 9, 2, here ? Role.Accent : Role.Row);
-            Label(view.Tabs[i], edge + 21, y, side - 28, 30, 14, here ? Role.OnAccent : Role.Text, Align.Center, true);
-            Hit("tab:" + i, edge + 13, y, side - 12, 30);
+            Box(edge + 16, y, side - 16, 30, 8, 2, here ? Role.Accent : Role.Row);
+            Label(view.Tabs[i], edge + 24, y, side - 32, 30, 14, here ? Role.OnAccent : Role.Text, Align.Center, true);
+            Hit("tab:" + i, edge + 16, y, side - 16, 30);
         }
 
-        float inner = Width - left - 17, bar = view.Lines > ScreenLines ? 18 : 0;
+        float inner = Width - left - edge - 12, bar = view.Lines > ScreenLines ? 20 : 0;
         float width = (inner - bar - gap) / ScreenColumns;
         for (int i = 0; i < view.Rows.Count; i++)
         {
@@ -147,23 +154,23 @@ internal sealed class Layout : Sheet
 
         Item = 0;
         float tall = ScreenLines * (line + gap) - gap;
-        if (view.Rows.Count == 0) Label("Nothing is on.", left, top, inner, tall, 18, Role.Muted, Align.Center);
+        if (view.Rows.Count == 0) Label("Nothing is on", left, top, inner, tall, 18, Role.Muted, Align.Center);
         if (bar > 0)
         {
-            float thumb = tall * ScreenLines / view.Lines, x = left + inner - 10;
-            Box(x, top, 10, tall, 5, 1.5f, Role.Rail);
-            Box(x, top + (tall - thumb) * view.Line / (view.Lines - ScreenLines), 10, thumb, 5, 2, Role.Accent);
-            Hit("scroll:-" + ScreenLines, x - 4, top, 18, tall / 2);
-            Hit("scroll:" + ScreenLines, x - 4, top + tall / 2, 18, tall / 2);
+            float thumb = tall * ScreenLines / view.Lines, x = left + inner - 8;
+            Box(x, top, 8, tall, 4, 1.5f, Role.Rail);
+            Box(x, top + (tall - thumb) * view.Line / (view.Lines - ScreenLines), 8, thumb, 4, 2, Role.Track);
+            Hit("scroll:-" + ScreenLines, x - 8, top, 20, tall / 2);
+            Hit("scroll:" + ScreenLines, x - 8, top + tall / 2, 20, tall / 2);
         }
 
-        float footTop = Height - edge - 9 - foot;
-        Label(view.Tip, left, footTop - 26, inner, 20, 12, Role.Muted, Align.Center);
+        float footTop = Height - edge - 12 - foot;
+        Label(view.Tip, left, top + tall + 4, inner, 20, 12, Role.Muted, Align.Center);
         Elements[Elements.Count - 1].Motion = TipLine;
         Item = 50;
-        Solid("Join Discord", "discord", left, footTop, (inner - gap) / 2, foot, Role.Row, Role.Text, 13, 2);
+        Solid("Join Discord", "discord", left, footTop, (inner - gap) / 2, foot, Role.Row, Role.Text, 15, 2, false);
         Item = LastItem;
-        Solid("Disconnect", "leave", left + (inner + gap) / 2, footTop, (inner - gap) / 2, foot, Role.Danger, Role.OnDanger, 13, 2);
+        Solid("Disconnect", "leave", left + (inner + gap) / 2, footTop, (inner - gap) / 2, foot, Role.Danger, Role.OnDanger, 15, 2, false);
         Item = 0;
     }
 
@@ -183,14 +190,12 @@ internal sealed class Layout : Sheet
             return;
         }
 
-        float half = w * 0.54f;
-        Label(row.Label, x + 11, y, half - 13, h, 14, Role.Text, Align.Left, true);
-        Label("<", x + half, y, 24, h, 18, Role.Accent, Align.Center, true);
-        Label(row.Value, x + half + 24, y, w - half - 50, h, 14, Role.Text, Align.Center, true);
-        Label(">", x + w - 26, y, 24, h, 18, Role.Accent, Align.Center, true);
-        Hit("next:" + row.Id, x, y, half, h);
-        Hit("prev:" + row.Id, x + half, y, 26, h);
-        Hit("next:" + row.Id, x + half + 26, y, w - half - 26, h);
+        Label(row.Label, x + 30, y + 3, w - 60, 16, 11, Role.Muted, Align.Center, true);
+        Label(row.Value, x + 30, y + 16, w - 60, 22, 15, Role.Text, Align.Center, true);
+        Arrow(-1, x + 16, y + h / 2, 10);
+        Arrow(1, x + w - 16, y + h / 2, 10);
+        Hit("prev:" + row.Id, x, y, 36, h);
+        Hit("next:" + row.Id, x + 36, y, w - 36, h);
     }
 
     private void Name(float x, float y, float w, float h, float size, Role color)
@@ -201,14 +206,14 @@ internal sealed class Layout : Sheet
 
     private void Tiles(MenuView view)
     {
-        const float edge = 4, header = 76, left = 14, inner = 318, gap = 7, tile = 45, top = header + 10;
+        const float edge = 4, header = 76, left = 16, inner = 316, gap = 8, tile = 44, top = header + 12, foot = 32;
         Width = left * 2 + inner;
-        Height = 354;
+        Height = 356;
         Box(0, 0, Width, Height, 18, 0, Role.Case);
         Box(edge, header, Width - edge * 2, Height - header - edge, 14, 1, Role.Panel);
         Name(left, 1, inner, 54, 44, Role.OnCase);
-        if (!view.Home) Label(view.Title, left + 4, 53, 160, 19, 13, Role.OnCase, bold: true);
-        Label(view.Status, view.Home ? left : Width - left - 144, 53, view.Home ? inner : 140, 19, 11, Role.OnCase, view.Home ? Align.Center : Align.Right);
+        if (!view.Home) Label(view.Title, left, 54, 160, 18, 13, Role.OnCase, bold: true);
+        Label(view.Status, view.Home ? left : left + inner - 144, 54, view.Home ? inner : 144, 18, 11, Role.OnCase, view.Home ? Align.Center : Align.Right);
 
         int columns = view.Home ? 3 : 2;
         float width = (inner - gap * (columns - 1)) / columns;
@@ -219,20 +224,17 @@ internal sealed class Layout : Sheet
         }
 
         Item = 0;
-
-        float tipTop = top + 4 * (tile + gap) - 3;
-        Label(view.Tip, left + 2, tipTop, inner - 4, 17, 10, Role.Muted, Align.Center);
-        const float foot = 32;
-        float footTop = Height - edge - 9 - foot;
+        Label(view.Tip, left, top + 4 * (tile + gap) - 6, inner, 16, 10, Role.Muted, Align.Center);
+        float footTop = Height - edge - 12 - foot;
         float button = view.Home ? (inner - gap) / 2 : 100;
         Solid(view.Home ? "Join Discord" : "Home", view.Home ? "discord" : "home", left, footTop, button, foot, Role.Row, Role.Text, 12, 2);
         Item = LastItem;
         Solid("Disconnect", "leave", left + button + gap, footTop, button, foot, Role.Danger, Role.OnDanger, 12, 2);
         Item = 0;
         if (view.Pages < 2) return;
-        Solid("<", "page:-1", left + inner - 104, footTop, 34, foot, Role.Row, Role.Accent, 17, 2);
-        Label(view.Page + 1 + "/" + view.Pages, left + inner - 70, footTop, 36, foot, 11, Role.Muted, Align.Center);
-        Solid(">", "page:1", left + inner - 34, footTop, 34, foot, Role.Row, Role.Accent, 17, 2);
+        Turn(-1, left + inner - 100, footTop, 32, foot);
+        Label(view.Page + 1 + "/" + view.Pages, left + inner - 68, footTop, 36, foot, 11, Role.Muted, Align.Center);
+        Turn(1, left + inner - 32, footTop, 32, foot);
     }
 
     private void Tile(RowView row, float x, float y, float w, float h)
@@ -251,10 +253,10 @@ internal sealed class Layout : Sheet
             return;
         }
 
-        Label(row.Label, x + 7, y + 3, w - 14, 18, 11, Role.Muted, Align.Center, true, true);
-        Label("<", x + 6, y + 19, 22, 23, 17, Role.Accent, Align.Center, true);
-        Label(row.Value, x + 30, y + 19, w - 60, 23, 13, Role.Text, Align.Center, true, true);
-        Label(">", x + w - 28, y + 19, 22, 23, 17, Role.Accent, Align.Center, true);
+        Label(row.Label, x + 8, y + 3, w - 16, 16, 11, Role.Muted, Align.Center, true);
+        Label(row.Value, x + 28, y + 18, w - 56, 22, 13, Role.Text, Align.Center, true, true);
+        Arrow(-1, x + 16, y + 29, 9);
+        Arrow(1, x + w - 16, y + 29, 9);
         Hit("prev:" + row.Id, x, y, w / 2, h);
         Hit("next:" + row.Id, x + w / 2, y, w / 2, h);
     }
@@ -262,88 +264,89 @@ internal sealed class Layout : Sheet
     private void Slim(MenuView view)
     {
         Width = 256;
-        Height = 425;
+        Height = 424;
         Item = LastItem;
         Solid("Disconnect", "leave", 20, 0, 216, 28, Role.Danger, Role.OnDanger, 12);
         Item = 0;
-        Box(0, 35, Width, 390, 16, 0, Role.Panel);
-        Label(view.Status, 20, 43, 216, 14, 9, Role.Muted, Align.Center);
-        Name(10, 55, 236, 58, 41, Role.Accent);
+        Box(0, 36, Width, 388, 16, 0, Role.Panel);
+        Label(view.Status, 20, 44, 216, 14, 9, Role.Muted, Align.Center);
+        Name(10, 56, 236, 56, 41, Role.Accent);
         for (int i = 0; i < view.Rows.Count; i++)
         {
             Item = i + 1;
-            OldRow(view.Rows[i], 20, 117 + i * 33.4f, 216, 27.4f, true);
+            OldRow(view.Rows[i], 20, 116 + i * 34, 216, 28, true);
         }
 
         Item = 0;
-        Framed("<", "page:-1", 20, 359, 104, 36);
-        Framed(">", "page:1", 132, 359, 104, 36);
-        Label(view.Tip, 14, 400, 228, 18, 9, Role.Muted, Align.Center);
+        Turn(-1, 20, 360, 104, 36, 2, true);
+        Turn(1, 132, 360, 104, 36, 2, true);
+        Label(view.Tip, 20, 402, 216, 16, 9, Role.Muted, Align.Center);
     }
 
     private void Classic(MenuView view)
     {
         Width = 360;
-        Height = 375;
+        Height = 372;
         Item = LastItem;
-        Solid("Disconnect", "leave", 72, 0, 216, 26, Role.Danger, Role.OnDanger, 12);
+        Solid("Disconnect", "leave", 72, 0, 216, 28, Role.Danger, Role.OnDanger, 12);
         Item = 0;
-        Solid("<", "page:-1", 0, 61, 48, 298, Role.Row, Role.Text, 22);
-        Solid(">", "page:1", 312, 61, 48, 298, Role.Row, Role.Text, 22);
-        Box(60, 45, 240, 330, 16, 0, Role.Panel);
-        Name(66, 44, 228, 56, 39, Role.Accent);
-        Label(view.Status, 70, 93, 220, 14, 9, Role.Muted, Align.Center);
+        Turn(-1, 0, 60, 48, 296, 0);
+        Turn(1, 312, 60, 48, 296, 0);
+        Box(60, 44, 240, 328, 16, 0, Role.Panel);
+        Name(66, 44, 228, 52, 39, Role.Accent);
+        Label(view.Status, 72, 94, 216, 14, 9, Role.Muted, Align.Center);
         for (int i = 0; i < view.Rows.Count; i++)
         {
             Item = i + 1;
-            OldRow(view.Rows[i], 72, 111 + i * 35.6f, 216, 28, false);
+            OldRow(view.Rows[i], 72, 112 + i * 34, 216, 28, false);
         }
 
         Item = 0;
-        Label(view.Tip, 70, 356, 220, 16, 9, Role.Muted, Align.Center);
+        Label(view.Tip, 72, 350, 216, 16, 9, Role.Muted, Align.Center);
     }
 
     private void Frame(MenuView view)
     {
-        const float left = 20, inner = 230, top = 75;
+        const float left = 20, inner = 230, top = 72;
         Width = 270;
-        Height = 394;
-        Box(0, 27, Width, 354, 24, 0, Role.Case);
-        Box(8, 35, Width - 16, 338, 16, 1, Role.Panel);
-        Box(18, 0, Width - 36, 55, 16, 2, Role.Case);
-        Name(21, 1, Width - 42, 53, 40, Role.OnCase);
-        if (!view.Home) Label(view.Title + "  " + (view.Page + 1) + "/" + view.Pages, left + 2, 58, 124, 15, 11, Role.Accent, bold: true);
-        Label(view.Status, view.Home ? left : left + 130, 58, view.Home ? inner : 100, 15, 9.5f, Role.Muted, view.Home ? Align.Center : Align.Right);
+        Height = 392;
+        Box(0, 28, Width, 352, 24, 0, Role.Case);
+        Box(8, 36, Width - 16, 336, 16, 1, Role.Panel);
+        Box(10, 0, Width - 20, 52, 16, 2, Role.Case);
+        Name(20, 0, Width - 40, 52, 40, Role.OnCase);
+        if (!view.Home) Label(view.Title + "  " + (view.Page + 1) + "/" + view.Pages, left, 54, 126, 16, 11, Role.Text, bold: true);
+        Label(view.Status, view.Home ? left : left + 130, 54, view.Home ? inner : 100, 16, 9.5f, Role.Muted, view.Home ? Align.Center : Align.Right);
 
         int columns = view.Home ? 2 : 1;
-        float pitch = view.Home ? 39 : 33.5f, width = (inner - 6 * (columns - 1)) / columns;
+        float row = view.Home ? 32 : 28, gap = view.Home ? 8 : 6, width = (inner - gap * (columns - 1)) / columns;
         for (int i = 0; i < view.Rows.Count; i++)
         {
             Item = i + 1;
-            OldRow(view.Rows[i], left + i % columns * (width + 6), top + i / columns * pitch, width, pitch - 5, false);
+            OldRow(view.Rows[i], left + i % columns * (width + gap), top + i / columns * (row + gap), width, row, false);
         }
 
         Item = 0;
-        Label(view.Tip, left, 306, inner, 15, 9.5f, Role.Muted, Align.Center);
-        Solid("<", "page:-1", left, 323, 54, 30, Role.Row, Role.Accent, 18, 2);
-        Solid(view.Home ? "Join Discord" : "Home", view.Home ? "discord" : "home", left + 60, 323, inner - 120, 30, Role.Row, Role.Text, 12, 2);
-        Solid(">", "page:1", left + inner - 54, 323, 54, 30, Role.Row, Role.Accent, 18, 2);
+        Label(view.Tip, left, 306, inner, 16, 9.5f, Role.Muted, Align.Center);
+        Turn(-1, left, 324, 52, 28);
+        Solid(view.Home ? "Join Discord" : "Home", view.Home ? "discord" : "home", left + 60, 324, inner - 120, 28, Role.Row, Role.Text, 12, 2);
+        Turn(1, left + inner - 52, 324, 52, 28);
         Item = LastItem;
-        Solid("Disconnect", "leave", 54, 360, Width - 108, 34, Role.Danger, Role.OnDanger, 13, 2);
+        Solid("Disconnect", "leave", 56, 360, Width - 112, 32, Role.Danger, Role.OnDanger, 13, 2);
         Item = 0;
     }
 
     private void OldRow(RowView row, float x, float y, float w, float h, bool frame)
     {
         Role ink = row.Kind == RowKind.Info ? Role.Muted : row.On ? Role.OnAccent : Role.Text;
-        if (frame && !row.On) Box(x - 1.5f, y - 1.5f, w + 3, h + 3, 10, 1, Role.Track);
-        Box(x, y, w, h, 9, 2, row.On ? Role.Accent : Role.Row);
+        if (frame && !row.On) Outline(x, y, w, h);
+        Box(x, y, w, h, 10, 2, row.On ? Role.Accent : Role.Row);
 
         if (row.Kind == RowKind.Choice)
         {
-            Label("<", x + 6, y, 18, h, 14, Role.Accent, Align.Center, true);
-            Label(">", x + w - 24, y, 18, h, 14, Role.Accent, Align.Center, true);
-            Label(row.Label + ": " + row.Value, x + 24, y, w - 48, h, 12, ink, Align.Center, true, true);
+            Label(row.Label, x + 24, y, w - 48, 13, 10, Role.Muted, Align.Center, true);
+            Label(row.Value, x + 24, y + 12, w - 48, 16, 13, Role.Text, Align.Center, true);
+            Arrow(-1, x + 14, y + h / 2, 8);
+            Arrow(1, x + w - 14, y + h / 2, 8);
             Hit("prev:" + row.Id, x, y, w / 2, h);
             Hit("next:" + row.Id, x + w / 2, y, w / 2, h);
             return;
@@ -353,20 +356,27 @@ internal sealed class Layout : Sheet
         if (row.Kind != RowKind.Info) Hit(row.Go ?? "row:" + row.Id, x, y, w, h);
     }
 
-    private void Framed(string text, string id, float x, float y, float w, float h)
+    private void Outline(float x, float y, float w, float h) => Box(x - 1.5f, y - 1.5f, w + 3, h + 3, 11.5f, 1, Role.Track);
+
+    private void Turn(int way, float x, float y, float w, float h, float layer = 2, bool frame = false)
     {
-        Box(x - 1.5f, y - 1.5f, w + 3, h + 3, 11, 1, Role.Track);
-        Box(x, y, w, h, 10, 2, Role.Row);
-        Label(text, x, y, w, h, 18, Role.Text, Align.Center, true);
-        Hit(id, x, y, w, h);
+        if (frame) Outline(x, y, w, h);
+        Box(x, y, w, h, 10, layer, Role.Row);
+        Arrow(way, x + w / 2, y + h / 2, 12, layer + 1);
+        Hit("page:" + way, x, y, w, h);
     }
 
-    private void Solid(string text, string id, float x, float y, float w, float h, Role color, Role ink, float size, float layer = 0)
+    private void Arrow(int way, float x, float y, float length, float layer = 3)
+    {
+        float up = (length - 3) * 0.3536f;
+        Bar(x, y - up, length, 45 * way, Role.Text, layer);
+        Bar(x, y + up, length, -45 * way, Role.Text, layer);
+    }
+
+    private void Solid(string text, string id, float x, float y, float w, float h, Role color, Role ink, float size, float layer = 0, bool grow = true)
     {
         Box(x, y, w, h, 10, layer, color);
-        bool word = text.Length > 1;
-        float edge = word ? 9 : 0;
-        Label(text, x + edge, y, w - edge * 2, h, size, ink, Align.Center, true, word);
+        Label(text, x + 9, y, w - 18, h, size, ink, Align.Center, true, grow);
         Hit(id, x, y, w, h);
     }
 }

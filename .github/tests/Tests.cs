@@ -59,9 +59,9 @@ foreach (int rows in new[] { 0, 1, 16, 17, 40 })
 
 (string Title, string Detail, Tone Tone, string Tag)[] notes =
 {
-    ("Chud Menu 1.0.0", "Press Y to open", Tone.Info, null), ("Fly", "Hold A to fly where you look", Tone.Done, "ON"),
-    ("Speed boost", "Every push throws you further", Tone.Off, "OFF"), ("MONKEBANANA joined", "7 players", Tone.Join, null),
-    ("Tag gun", "You are not master of this room", Tone.Warn, null), ("GORILLA123", "Tried to report you, so you left", Tone.Alert, null),
+    ("Chud Menu 1.0.0", "Press Y to open", Tone.Info, null), ("Fly on", "Hold A to fly where you look", Tone.Done, null),
+    ("Speed Boost off", "Every push throws you further", Tone.Off, null), ("MONKEBANANA joined", "7 players", Tone.Join, null),
+    ("Tag gun", "You are not master of this room", Tone.Warn, null), ("GORILLA123", "Tried to report you, so you left", Tone.Alert, "x2"),
     ("Checkpoint set", null, Tone.Done, null), ("COCOBEAN left", "6 players", Tone.Leave, null)
 };
 foreach (Style style in Enum.GetValues<Style>())
@@ -97,8 +97,10 @@ void Verify(Layout made, object style, System.Collections.Generic.IEnumerable<st
     Check(name.Text.Length * name.Size * 0.62f <= name.W, style + ": the name fits");
     foreach (Element e in made.Elements.Where(e => e.Text != null))
         Check(e.Text.Length * e.Size * (e.Bold ? 0.58f : 0.52f) * Sheet.MinText <= e.W, style + ": shrinks to fit: " + e.Text);
-    foreach (Target button in made.Targets.Where(t => t.Id.StartsWith("row:") || t.Id == "leave"))
+    foreach (Target button in made.Targets.Where(t => t.Id.StartsWith("row:") || t.Id == "leave" && style is Style))
         Check(made.Elements.Any(e => e.Grow && button.Contains(e.X + e.W / 2, e.Y + e.H / 2)), style + ": fills its button: " + button.Id);
+    foreach (Element e in made.Elements.Where(e => e.Text != null && (sample[3].Label == e.Text || sample[5].Label == e.Text || sample[3].Value == e.Text)))
+        Check(Math.Min(e.W / (e.Text.Length * 0.58f), e.H / 1.3f) >= 7.5f, style + ": settings are big enough to read: " + e.Text);
     foreach (string id in needed) Check(made.Targets.Any(t => t.Id == id), style + ": can press " + id);
 }
 

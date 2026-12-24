@@ -82,7 +82,7 @@ internal static class Catalog
         if (on && !worked) mod.On = false;
         mod.Retry = on && !worked && !tell;
         if (tell && !worked) Toasts.Show(mod.Name, "Something went wrong", Tone.Alert);
-        else if (tell) Toasts.Show(mod.Name, mod.Tip, on ? Tone.Done : Tone.Off, on ? "ON" : "OFF");
+        else if (tell) Toasts.Show(mod.Name + (on ? " on" : " off"), mod.Tip, on ? Tone.Done : Tone.Off);
         Config.Changed();
         MenuHost.Redraw();
     }
@@ -144,7 +144,7 @@ internal static class Catalog
             Page = page,
             Pages = pages,
             Status = StatusLine(),
-            Tip = empty ? "Nothing is on." : tip,
+            Tip = empty ? "Nothing is on" : tip,
             Rows = rows.Skip(page * size).Take(size).ToList()
         };
     }
@@ -162,7 +162,7 @@ internal static class Catalog
         };
     }
 
-    public const string ScreenTip = "Right mouse is grip, left mouse is trigger.  G is A, F is B, T is X.  Q closes this.";
+    public const string ScreenTip = "Right mouse is grip, left mouse is trigger. G is A, F is B, T is X. Q closes this.";
 
     public static string TipOf(string id)
     {

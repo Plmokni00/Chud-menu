@@ -44,7 +44,7 @@ internal sealed class Theme
         _ => White
     };
 
-    public Rgb Fade(Role role) => role == Role.Accent || role == Role.Case && Case == null ? Deep : this[role].Darker(role == Role.Row ? 0.75f : 0.55f);
+    public Rgb Fade(Role role) => role == Role.Text ? White : role == Role.Accent || role == Role.Case && Case == null ? Deep : this[role].Darker(role == Role.Row ? 0.75f : 0.55f);
 
     public Rgb Side(Role role) => role is Role.Panel or Role.Row ? Track : this[role].Darker(0.5f);
 
