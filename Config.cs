@@ -9,14 +9,13 @@ using UnityEngine;
 
 namespace Chud.Core;
 
-/// <summary>Saves what is switched on, every setting's option, and pins. Everything is stored by name.</summary>
+/// <summary>Saves what is switched on and every setting's option. Everything is stored by name.</summary>
 internal static class Config
 {
     private sealed class Data
     {
         public List<string> On = new();
         public Dictionary<string, string> Settings = new();
-        public List<string> Pins = new();
     }
 
     public static string Folder => Path.Combine(Paths.GameRootPath, "Chud Menu");
@@ -84,9 +83,6 @@ internal static class Config
                 bool on = data?.On != null ? mod.Remembered && data.On.Contains(mod.Name) : mod.DefaultOn;
                 Catalog.Set(mod, on, false);
             }
-
-            Catalog.Pins.Clear();
-            if (data?.Pins != null) Catalog.Pins.UnionWith(data.Pins);
         }
         finally { loading = false; }
     }
@@ -96,8 +92,7 @@ internal static class Config
         var data = new Data
         {
             On = Catalog.Items.OfType<Mod>().Where(m => m.On && m.Remembered).Select(m => m.Name).ToList(),
-            Settings = Catalog.Items.OfType<Choice>().ToDictionary(c => c.Name, c => c.Value),
-            Pins = Catalog.Pins.ToList()
+            Settings = Catalog.Items.OfType<Choice>().ToDictionary(c => c.Name, c => c.Value)
         };
 
         Directory.CreateDirectory(Folder);

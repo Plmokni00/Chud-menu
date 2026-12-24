@@ -13,38 +13,33 @@ internal static class Catalog
 {
     private static readonly string[] Names =
     {
-        "Pinned Mods", "Enabled Mods", "Movement Mods", "Visual Mods", "Fun Mods", "Rig Mods",
-        "Infection Mods", "Master Mods", "Room Mods", "Misc Mods", "Soundboard", "Settings", "Credits"
+        "Settings", "Enabled Mods", "Movement Mods", "Visual Mods", "Fun Mods", "Misc Mods",
+        "Rig Mods", "Infection Mods", "Room Mods", "Master Mods", "Soundboard", "Credits"
     };
-    private const int PinnedTab = 0, ActiveTab = 1, SoundsTab = 10;
+    private const int ActiveTab = 1, SoundsTab = 10;
 
     private static readonly List<Item>[] Tabs = Names.Select(_ => new List<Item>()).ToArray();
 
     /// <summary>Everything that can be saved. Sound files are left out: they come and go with the folder.</summary>
     public static readonly List<Item> Items = new();
 
-    public static readonly HashSet<string> Pins = new();
-
-    private static int tab = 2, page;
+    private static int tab, page;
     private static bool home = true;
 
-    /// <summary>The older layouts have a page that leads to the tabs, because they have no room for them.</summary>
-    private static bool HasHome => Layout.Style != Style.New;
-
     /// <summary>True while the open tab shows values that change by themselves.</summary>
-    public static bool IsLive => !(HasHome && home) && Tabs[tab].Any(i => i is Info);
+    public static bool IsLive => !home && Tabs[tab].Any(i => i is Info);
 
     public static void Build()
     {
+        Add("Settings", Options.Items());
         Add("Movement Mods", Movement.Items());
         Add("Visual Mods", Visuals.Items());
         Add("Fun Mods", Fun.Items());
+        Add("Misc Mods", Safety.Items());
         Add("Rig Mods", BodyMods.Items());
         Add("Infection Mods", TagMods.Items());
-        Add("Master Mods", MasterMods.Items());
         Add("Room Mods", RoomMods.Items());
-        Add("Misc Mods", Safety.Items());
-        Add("Settings", Options.Items());
+        Add("Master Mods", MasterMods.Items());
         Add("Credits", Options.Credits());
         RefreshSounds();
     }
@@ -132,12 +127,8 @@ internal static class Catalog
 
     // ---- what the menu shows ----
 
-    private static List<Item> Shown() => tab switch
-    {
-        PinnedTab => Items.Where(i => Pins.Contains(i.Name)).ToList(),
-        ActiveTab => Items.Where(i => i is Mod { On: true, DefaultOn: false }).ToList(),
-        _ => Tabs[tab]
-    };
+    private static List<Item> Shown() =>
+        tab == ActiveTab ? Items.Where(i => i is Mod { On: true, DefaultOn: false }).ToList() : Tabs[tab];
 
     public static bool ShowFps, ShowTime;
 
@@ -151,30 +142,32 @@ internal static class Catalog
     public static MenuView View()
     {
         List<RowView> rows = Rows();
-        const int size = Layout.RowsPerPage;
+        int size = Layout.PageSize(home);
         int pages = Pages(rows.Count);
         page = Mathf.Clamp(page, 0, pages - 1);
-        bool empty = rows.All(r => r.Go != null) && !(HasHome && home);
+        bool empty = !home && rows.All(r => r.Go != null);
         return new MenuView
         {
-            Tabs = Names,
-            Tab = tab,
+            Home = home,
+            Title = Names[tab],
             Page = page,
             Pages = pages,
             Status = StatusLine(),
-            CanLeave = Game.InRoom,
-            Tip = !empty ? tip : tab == PinnedTab ? "Press the dot left of any mod to keep it here." : "Nothing is on.",
+            Tip = empty ? "Nothing is on." : tip,
             Rows = rows.Skip(page * size).Take(size).ToList()
         };
     }
 
-    private static int Pages(int rows) => Mathf.Max(1, (rows + Layout.RowsPerPage - 1) / Layout.RowsPerPage);
+    private static int Pages(int rows) => Mathf.Max(1, (rows + Layout.PageSize(home) - 1) / Layout.PageSize(home));
 
     private static List<RowView> Rows()
     {
-        if (HasHome && home) return Names.Select((name, i) => new RowView { Label = name, Kind = RowKind.Command, Go = "tab:" + i }).ToList();
-        List<RowView> rows = Shown().Select(Row).ToList();
-        if (HasHome) rows.Insert(0, new RowView { Label = "Exit " + Names[tab], Kind = RowKind.Command, Go = "home" });
+        List<RowView> rows = home
+            ? Names.Select((name, i) => new RowView { Label = name, Kind = RowKind.Command, Go = "tab:" + i }).ToList()
+            : Shown().Select(Row).ToList();
+        // Tiles has its own buttons for these.
+        if (Layout.Style != Style.Tiles)
+            rows.Insert(0, new RowView { Label = home ? "Join Discord" : "Exit " + Names[tab], Kind = RowKind.Command, Go = home ? "discord" : "home" });
         return rows;
     }
 
@@ -184,9 +177,7 @@ internal static class Catalog
         Label = item is Info info ? info.Text() : item.Name,
         Kind = item switch { Mod => RowKind.Switch, Choice => RowKind.Choice, Info => RowKind.Info, _ => RowKind.Command },
         On = item is Mod { On: true },
-        Value = (item as Choice)?.Value,
-        Pinned = Pins.Contains(item.Name),
-        CanPin = item is not Info && Items.Contains(item)
+        Value = (item as Choice)?.Value
     };
 
     // ---- presses ----
@@ -216,6 +207,9 @@ internal static class Catalog
                 int pages = Pages(Rows().Count);
                 page = (page + int.Parse(arg) + pages) % pages;
                 return;
+            case "discord":
+                Application.OpenURL("https://discord.gg/3kzkDTFbH7");
+                return;
             case "leave":
                 RoomMods.Leave();
                 return;
@@ -224,13 +218,6 @@ internal static class Catalog
         Item item = Shown().Find(i => i.Name == arg);
         if (item == null) return;
         tip = item.Tip ?? "";
-        if (verb == "pin")
-        {
-            if (!Pins.Remove(arg)) Pins.Add(arg);
-            Config.Changed();
-            return;
-        }
-
         switch (item)
         {
             case Mod mod:

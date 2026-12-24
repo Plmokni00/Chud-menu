@@ -31,7 +31,7 @@ internal static class Draw
     }
 
     /// <summary>The older layouts have always been in Comic Sans.</summary>
-    private static TMP_FontAsset Font => Layout.Style == Style.New
+    private static TMP_FontAsset Font => Layout.Style == Style.Tiles
         ? newFont != null ? newFont : newFont = FirstFont("Bahnschrift", "Segoe UI", "Arial")
         : oldFont != null ? oldFont : oldFont = FirstFont("Comic Sans MS", "Segoe UI", "Arial");
 

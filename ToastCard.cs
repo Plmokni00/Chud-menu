@@ -24,7 +24,7 @@ internal sealed class ToastCard : Sheet
         float left;
         switch (Layout.Style)
         {
-            case Style.Modern:
+            case Style.Slim:
                 // Framed like its buttons, in the colour of the message.
                 Box(0, 0, Width, Height, 14, 0, fill);
                 Box(1.8f, 1.8f, Width - 3.6f, Height - 3.6f, 12.4f, 1, Role.Panel);
@@ -32,7 +32,7 @@ internal sealed class ToastCard : Sheet
                 Icon(tone, 24, 24, ink);
                 left = 47;
                 break;
-            case Style.Normal:
+            case Style.Classic:
                 // The icon floats beside the panel, like its page buttons.
                 Box(0, 0, 40, Height, 10, 0, fill);
                 Icon(tone, 20, 24, ink);

@@ -15,8 +15,8 @@ internal static class Cosmetics
 
     public static IEnumerable<Item> Items()
     {
-        yield return new UnlockCosmetics();
         yield return Safety.Switch("Unlock VIM/Subscription", "Only on your side. Stay out of VIM-only rooms with it on.", false, on => Subscribed = on);
+        yield return new UnlockCosmetics();
         yield return new MirrorCycle("SS tryon all cosmetics (Mirror)", "At the mirror: goes through every cosmetic one by one", true);
         yield return new MirrorCycle("Remove all cosmetics (Mirror)", "At the mirror: takes off everything you wear", false);
     }

@@ -18,31 +18,28 @@ internal static class Fun
     {
         foreach (Item item in Cosmetics.Items()) yield return item;
         yield return new Boop();
+        yield return new IdGun();
+        yield return new OrbitGun();
+        yield return new SlingshotAim();
+        yield return new RainbowMonke("Random Color Spaz", "Changes color fast. Others see it while you are at the stump.", () => UnityEngine.Random.ColorHSV(0f, 1f, 1f, 1f, 1f, 1f));
         yield return new Splash();
-        yield return Movement.Numbers("Water Splash Speed", "Time between splashes", 4, v => SplashDelay = v, 0.05f, 0.1f, 0.15f, 0.2f, 0.25f, 0.3f, 0.4f, 0.5f, 0.75f, 1f).In("s");
+        yield return new Command { Name = "Group kick all (Stump)", Tip = "Private rooms only. Kicks everyone in stump, then you rejoin.", Run = RoomMods.GroupKick };
+        yield return new Command { Name = "Get ID Self", Tip = "Puts your player ID on the clipboard", Run = () => Copy("Your ID", PhotonNetwork.LocalPlayer?.UserId) };
         yield return new Bugs("Grab All Bugs", "Hold grip and they come to your hand. Grab them once first.", null);
         yield return new Bugs("Grab Green Bug", "Hold grip to bring green Doug. Grab him once first.", "PlumpBeetle2");
         yield return new Bugs("Grab Doug the Bug", "Hold grip to bring Doug. Grab him once first.", "PlumpBeetle");
         yield return new Bugs("Spaz Bugs", "They fly back and forth between your hands", null, true);
-        yield return new AirDrawing();
-        yield return new Command { Name = "Clear Drawing", Tip = "Wipes what you drew in the air", Run = AirDrawing.Clear };
-        yield return new HandTrails();
-        yield return new OrbitGun();
-        yield return new SlingshotAim();
-        yield return new Command { Name = "Group kick all (Stump)", Tip = "Private rooms only. Kicks everyone in stump, then you rejoin.", Run = RoomMods.GroupKick };
-        yield return new RainbowMonke("Rainbow Monke", "Fades through every color. Others see it while you are at the stump.", () => Color.HSVToRGB(Time.time * 0.25f % 1f, 1f, 1f));
-        yield return new RainbowMonke("Random Color Spaz", "Changes color fast. Others see it while you are at the stump.", () => UnityEngine.Random.ColorHSV(0f, 1f, 1f, 1f, 1f, 1f));
-        yield return new FpsSpoof();
-        yield return Movement.Numbers("FPS Spoofer Settings", "What FPS Spoofer shows", 3, v => FpsSpoof.Value = (int)v, 0f, 20f, 45f, 60f, 67f, 72f, 80f, 85f, 120f, 200f, 225f);
-        yield return Safety.Switch("Random FPS", "FPS Spoofer picks a new number every 3 seconds", false, on => FpsSpoof.Random = on);
         yield return new Command { Name = "lowercase name", Tip = "Only Chud Menu users see it. The game shows everyone capitals.", Run = () => Rename(n => n.ToLowerInvariant()) };
+        yield return new FpsSpoof();
         yield return new Command
         {
             Name = "Random Capital Name", Tip = "Only Chud Menu users see it. The game shows everyone capitals.",
             Run = () => Rename(n => string.Concat(n.Select((c, i) => i % 2 == 0 ? char.ToUpperInvariant(c) : char.ToLowerInvariant(c))))
         };
-        yield return new Command { Name = "Get ID Self", Tip = "Puts your player ID on the clipboard", Run = () => Copy("Your ID", PhotonNetwork.LocalPlayer?.UserId) };
-        yield return new IdGun();
+        yield return new AirDrawing();
+        yield return new Command { Name = "Clear Drawing", Tip = "Wipes what you drew in the air", Run = AirDrawing.Clear };
+        yield return new HandTrails();
+        yield return new RainbowMonke("Rainbow Monke", "Fades through every color. Others see it while you are at the stump.", () => Color.HSVToRGB(Time.time * 0.25f % 1f, 1f, 1f));
     }
 
     public static void Copy(string what, string text)
@@ -284,7 +281,7 @@ internal sealed class FpsSpoof : Mod
     private static int shown;
     private float peak, reroll;
 
-    public FpsSpoof() { Name = "FPS Spoofer"; Tip = "Others see the number below as your FPS"; }
+    public FpsSpoof() { Name = "FPS Spoofer"; Tip = "Others see the FPS you pick in Settings"; }
 
     public override void Enable()
     {

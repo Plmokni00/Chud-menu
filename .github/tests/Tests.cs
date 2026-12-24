@@ -15,30 +15,31 @@ void Check(bool ok, string what)
     Environment.Exit(1);
 }
 
-string[] tabs = { "Pinned Mods", "Enabled Mods", "Movement Mods", "Visual Mods", "Fun Mods", "Rig Mods", "Infection Mods", "Master Mods", "Room Mods", "Misc Mods", "Soundboard", "Settings", "Credits" };
-RowView Switch(string name, bool on, bool pinned = false) => new() { Id = name, Label = name, Kind = RowKind.Switch, On = on, Pinned = pinned, CanPin = true };
-RowView Choice(string name, string value) => new() { Id = name, Label = name, Kind = RowKind.Choice, Value = value, CanPin = true };
+string[] tabs = { "Settings", "Enabled Mods", "Movement Mods", "Visual Mods", "Fun Mods", "Misc Mods", "Rig Mods", "Infection Mods", "Room Mods", "Master Mods", "Soundboard", "Credits" };
+RowView Switch(string name, bool on) => new() { Id = name, Label = name, Kind = RowKind.Switch, On = on };
+RowView Choice(string name, string value) => new() { Id = name, Label = name, Kind = RowKind.Choice, Value = value };
+RowView[] sample =
+{
+    Switch("Fly", true), Switch("Joystick Fly", false), Switch("SS tryon all cosmetics (Mirror)", false), Choice("Speed Boost Settings", "Unbelievably Fast"),
+    Switch("Speed Boost", true), Choice("Controller Predictions Settings", "Extreme"), new RowView { Id = "stump", Label = "Teleport to Stump", Kind = RowKind.Command }, Switch("Spider monke", false)
+};
 MenuView Move() => new()
 {
-    Tabs = tabs, Tab = 2, Page = 0, Pages = 4, Status = "90 fps   0:42:17", CanLeave = true, Tip = "Every push throws you further",
-    Rows =
-    {
-        Switch("Fly", true, true), Switch("Joystick Fly", false), Switch("SS tryon all cosmetics (Mirror)", false), Choice("Fly Speed", "12"),
-        Switch("Speed Boost", true), Choice("Controller Predictions Settings", "Extreme"), new RowView { Id = "stump", Label = "Teleport to Stump", Kind = RowKind.Command, CanPin = true }
-    }
+    Title = "Movement Mods", Page = 1, Pages = 3, Status = "90 fps   0:42:17", Tip = "Every push throws you further", Rows = sample.Take(Layout.PageSize(false)).ToList()
 };
-
 MenuView Home() => new()
 {
-    Tabs = tabs, Pages = 2, Status = "90 fps   0:42:17", Rows = tabs.Take(7).Select((t, i) => new RowView { Label = t, Kind = RowKind.Command, Go = "tab:" + i }).ToList()
+    Home = true, Title = tabs[0], Status = "90 fps   0:42:17", Pages = Layout.Style == Style.Tiles ? 1 : 2,
+    Rows = tabs.Select((t, i) => new RowView { Label = t, Kind = RowKind.Command, Go = "tab:" + i })
+        .Prepend(new RowView { Label = "Join Discord", Kind = RowKind.Command, Go = "discord" }).Skip(Layout.Style == Style.Tiles ? 1 : 0).Take(Layout.PageSize(true)).ToList()
 };
-string[] presses = { "row:Fly", "pin:Fly", "prev:Fly Speed", "next:Fly Speed", "row:stump", "leave", "page:-1", "page:1" };
+string[] presses = { "row:Fly", "prev:Speed Boost Settings", "next:Speed Boost Settings", "row:stump", "leave", "page:-1", "page:1" };
 
 foreach (Style style in Enum.GetValues<Style>())
 {
     Layout.Style = style;
-    Verify(new Layout(Move()), style, style == Style.New ? presses.Append("tab:0").Append("tab:12") : presses);
-    if (style != Style.New) Verify(new Layout(Home()), style, new[] { "tab:0", "tab:6" });
+    Verify(new Layout(Move()), style, style == Style.Tiles ? presses.Append("home").Append("row:Spider monke") : presses);
+    Verify(new Layout(Home()), style, style == Style.Tiles ? new[] { "tab:0", "tab:11", "discord" } : new[] { "discord", "tab:0", "tab:5" });
 }
 
 (string Title, string Detail, Tone Tone, string Tag)[] notes =
@@ -85,7 +86,7 @@ void Verify(Layout made, Style style, System.Collections.Generic.IEnumerable<str
     foreach (string id in needed) Check(made.Targets.Any(t => t.Id == id), style + ": can press " + id);
 }
 
-Layout.Style = Style.New;
+Layout.Style = Style.Tiles;
 var layout = new Layout(Move());
 Target fly = layout.Targets.First(t => t.Id == "row:Fly");
 float x = fly.X + fly.W / 2, y = fly.Y + fly.H / 2;
@@ -111,6 +112,7 @@ foreach (Theme t in Theme.All)
     Check(Contrast(t.Text, t.Row) >= 7, t.Name + ": row text");
     Check(Contrast(t.Muted, t.Panel) >= 4.5 && Contrast(t.Muted, t.Rail) >= 4.5, t.Name + ": quiet text");
     Check(Contrast(t.OnAccent, t.Accent) >= 4.5, t.Name + ": text on the accent");
+    Check(Contrast(t[Role.OnCase], t[Role.Case]) >= 4.5 && Light(t[Role.Case]) < 0.7, t.Name + ": the top of Tiles");
     Check(Contrast(t.OnDanger, t.Danger) >= 4.5, t.Name + ": text on red");
     Check(Contrast(t.OnWarn, t.Warn) >= 4.5 && Contrast(t.Text, t.Track) >= 4.5, t.Name + ": notification icons");
     Check(Contrast(t.Accent, t.Row) >= 4, t.Name + ": a lit button stands out");
@@ -126,7 +128,7 @@ if (args.Length > 0)
     {
         Layout.Style = style;
         foreach (Theme t in Theme.All) Picture(new Layout(Move()), t);
-        if (style != Style.New) Picture(new Layout(Home()), Theme.All[0]);
+        Picture(new Layout(Home()), Theme.All[0]);
     }
     foreach (Style style in Enum.GetValues<Style>())
     {

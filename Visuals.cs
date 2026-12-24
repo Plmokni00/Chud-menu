@@ -16,19 +16,19 @@ internal static class Visuals
 {
     public static IEnumerable<Item> Items()
     {
+        yield return new TagLine("Cosmetic Name Tags", "Rare cosmetics above heads", 6, (rig, _) => string.Join(", ", RareCosmetics.Owned(rig)), red: true);
+        yield return new TagLine("ID Name Tags", "Player IDs above heads", 5, (rig, _) => rig.Creator.UserId);
+        yield return new TagLine("Platform Name Tags", "What everyone plays on", 4, (rig, _) => TagLine.Platform(rig));
+        yield return new TagLine("Name Tags", "Names above heads", 2, (rig, _) => rig.Creator.NickName);
+        yield return new TagLine("FPS Name Tags", "Everyone's FPS above their heads", 1, (rig, _) => TagLine.Fps(rig) + " FPS");
+        yield return new TagLine("ARS Nametags", "Marks people who are on the ARS list", 0, (rig, _) => AutoReport.Has(rig.Creator.UserId) ? "ARS" : null, AutoReport.Load, true);
         yield return new Tracers();
         yield return new Boxes();
         yield return new Skeletons();
+        yield return new ThirdPerson();
         yield return new RareAlert();
         yield return new Chams();
-        yield return new TagLine("Name Tags", "Names above heads", 2, (rig, _) => rig.Creator.NickName);
         yield return new TagLine("Distance Name Tags", "How far away everyone is", 3, (_, distance) => Mathf.RoundToInt(distance) + " m");
-        yield return new TagLine("FPS Name Tags", "Everyone's FPS above their heads", 1, (rig, _) => TagLine.Fps(rig) + " FPS");
-        yield return new TagLine("Platform Name Tags", "What everyone plays on", 4, (rig, _) => TagLine.Platform(rig));
-        yield return new TagLine("Cosmetic Name Tags", "Rare cosmetics above heads", 6, (rig, _) => string.Join(", ", RareCosmetics.Owned(rig)), red: true);
-        yield return new TagLine("ID Name Tags", "Player IDs above heads", 5, (rig, _) => rig.Creator.UserId);
-        yield return new TagLine("ARS Nametags", "Marks people who are on the ARS list", 0, (rig, _) => AutoReport.Has(rig.Creator.UserId) ? "ARS" : null, AutoReport.Load, true);
-        yield return new ThirdPerson();
         yield return new Choice
         {
             Name = "Time of Day", Tip = "Only changes for you",

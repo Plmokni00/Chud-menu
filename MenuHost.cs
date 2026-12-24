@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Chud.Core;
 using Chud.Menu;
 using TMPro;
@@ -10,7 +9,7 @@ namespace Chud.UI;
 /// <summary>Shows the panel on your hand (or in front of the camera), and turns finger and mouse into presses.</summary>
 internal static class MenuHost
 {
-    private const float Millimetre = 0.001f, OpenTime = 0.16f, SlideTime = 0.12f;
+    private const float Millimetre = 0.001f, OpenTime = 0.16f;
 
     public static bool HoldToOpen = true, Animate = true, Haptics = true;
     public static float Size = 1f;
@@ -24,11 +23,6 @@ internal static class MenuHost
     private static TextMeshPro status;
     private static bool buttonWas, stale;
     private static float shown, nextPress, nextRefresh;
-
-    // Moving parts slide from where they were on the last draw.
-    private static readonly Dictionary<string, Vector3> Rest = new();
-    private static readonly List<(Transform Part, Vector3 From, Vector3 To)> Sliding = new();
-    private static float slide = 1f;
 
     public static void Redraw() => stale = true;
 
@@ -46,7 +40,6 @@ internal static class MenuHost
         IsOpen = open;
         if (!open) return;
         Finger.Disarm();
-        Rest.Clear();
         stale = true;
     }
 
@@ -72,7 +65,6 @@ internal static class MenuHost
         if (stale && IsOpen) Build();
         if (root == null) return;
         Place();
-        Slide();
         if (IsOpen && shown >= 1f) Press();
     }
 
@@ -137,7 +129,6 @@ internal static class MenuHost
         if (face != null) Object.Destroy(face.gameObject);
         face = new GameObject("Face").transform;
         face.SetParent(root.transform, false);
-        Sliding.Clear();
         status = null;
 
         MenuView view = Catalog.View();
@@ -147,23 +138,6 @@ internal static class MenuHost
         {
             GameObject part = Draw.Part(face, layout, e);
             if (e.Text != null && e.Text == view.Status) status = part.GetComponent<TextMeshPro>();
-            if (e.Motion == null) continue;
-            Vector3 center = part.transform.localPosition;
-            if (Animate && Rest.TryGetValue(e.Motion, out Vector3 from) && from != center)
-            {
-                Sliding.Add((part.transform, from, center));
-                slide = 0f;
-            }
-            Rest[e.Motion] = center;
         }
-    }
-
-    private static void Slide()
-    {
-        if (slide >= 1f) return;
-        slide = Mathf.Min(1f, slide + Time.unscaledDeltaTime / SlideTime);
-        float eased = 1f - (1f - slide) * (1f - slide);
-        foreach ((Transform part, Vector3 from, Vector3 to) in Sliding)
-            if (part != null) part.localPosition = Vector3.Lerp(from, to, eased);
     }
 }

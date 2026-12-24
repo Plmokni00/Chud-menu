@@ -20,45 +20,31 @@ internal static class Movement
         yield return new Fly();
         yield return new StickFly();
         yield return new KeyboardFly();
-        yield return Numbers("Fly Speed", "For every kind of flying", 6, v => FlySpeed = v, 2f, 3f, 4f, 5f, 6f, 7f, 8f, 9f, 10f, 11f, 12f, 13f, 14f, 15f, 16f, 17f, 18f, 19f, 20f, 35f, 60f);
-        yield return Numbers("WASD Sense", "Mouse speed for WASD Fly", 4, v => KeyboardFly.Sense = v, 0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.25f, 2.5f, 2.75f, 3f);
-        yield return Safety.Switch("No Mouse Lock", "WASD Fly leaves your mouse free while you look around", false, on => KeyboardFly.FreeMouse = on);
         yield return new SpeedBoost();
-        yield return new Choice
-        {
-            Name = "Speed Boost Settings", Tip = "The high ones get you reported in public rooms", Default = 1,
-            Options = new[] { "Normal", "Slightly Fast", "Fast", "Faster", "Much Faster", "Very Fast", "Extremely Fast", "Incredibly Fast", "Unbelievably Fast", "Maximum" },
-            Changed = i => SpeedBoost.Level = i
-        };
         yield return new Choice
         {
             Name = "Gravity", Tip = "How hard you get pulled down. None holds you still in the air.",
             Options = new[] { "Normal", "Moon", "None", "Heavy", "Up" }, Changed = SetGravity
         };
-        yield return new LongArms();
-        yield return Numbers("Arm Length", "How much Long Arms adds", 1, v => LongArms.Amount = v, 1.08f, 1.15f, 1.25f, 1.4f, 1.6f);
+        yield return new Noclip();
         yield return new Platforms();
         yield return new Choice
         {
             Name = "Platform Type", Tip = "Sticky ones hold your hand in place", Options = new[] { "Flat", "Sticky" },
             Changed = i => Platforms.Sticky = i == 1
         };
-        yield return new Noclip();
         yield return new Pull();
-        yield return Named("Pull Power", "How far each Pull Mod step goes", 2, v => Pull.Amount = v,
-            ("Slightly Weak", 0.15f), ("Normal", 0.25f), ("Slightly Strong", 0.4f), ("Strong", 0.5f), ("Stronger", 0.75f),
-            ("Much Stronger", 1f), ("Very Strong", 1.5f), ("Extremely Strong", 2f), ("Maximum", 2.5f));
-        yield return new HandLead();
-        yield return Named("Controller Predictions Settings", "How far ahead your hands go", 0, v => HandLead.Amount = v,
-            ("Low", 0.00625f), ("Normal", 0.0125f), ("High", 0.025f), ("Extreme", 0.05f));
+        yield return new TeleportGun();
+        yield return new Command { Name = "Teleport to Stump", Tip = "Takes you to the tree house in Forest", Run = () => Game.TeleportTo(new Vector3(-66.871f, 12.086f, -82.637f)) };
+        yield return new GroundSlam();
         yield return new WallWalk();
+        yield return new HandLead();
+        yield return new LongArms();
+        yield return Numbers("Arm Length", "How much Long Arms adds", 1, v => LongArms.Amount = v, 1.08f, 1.15f, 1.25f, 1.4f, 1.6f);
         yield return new Thrusters();
         yield return new Grapple();
-        yield return new GroundSlam();
-        yield return new TeleportGun();
         yield return new Command { Name = "Set Checkpoint", Tip = "Remembers where you are standing", Run = SaveCheckpoint };
         yield return new Command { Name = "Go to Checkpoint", Tip = "Takes you back to it", Run = GoToCheckpoint };
-        yield return new Command { Name = "Teleport to Stump", Tip = "Takes you to the tree house in Forest", Run = () => Game.TeleportTo(new Vector3(-66.871f, 12.086f, -82.637f)) };
     }
 
     /// <summary>A setting whose options are plain numbers.</summary>

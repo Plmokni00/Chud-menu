@@ -10,21 +10,23 @@ internal sealed class RowView
     /// <summary>What pressing it does, when that is not simply "row:" and the id.</summary>
     public string Go;
     public RowKind Kind;
-    public bool On, Pinned, CanPin;
+    public bool On;
 }
 
 /// <summary>Everything the menu shows at one moment.</summary>
 internal sealed class MenuView
 {
-    public string[] Tabs;
-    public int Tab, Page, Pages;
+    /// <summary>The page that leads to every category.</summary>
+    public bool Home;
+    /// <summary>The open category.</summary>
+    public string Title;
+    public int Page, Pages;
     public string Status, Tip;
-    public bool CanLeave;
     public List<RowView> Rows = new();
 }
 
-/// <summary>New has tabs down the side. The other two are the older menus, where a home page leads to the rest.</summary>
-internal enum Style { New, Modern, Normal }
+/// <summary>Tiles is the newest. Slim and Classic are the older menus.</summary>
+internal enum Style { Tiles, Slim, Classic }
 
 internal enum Align { Left, Center, Right }
 
@@ -78,42 +80,80 @@ internal abstract class Sheet
 /// </summary>
 internal sealed class Layout : Sheet
 {
-    public const int RowsPerPage = 7;
     public static Style Style;
 
-    private const float NewWidth = 356f, NewHeight = 350f, RailWidth = 100f, Pad = 10f;
-    private const float RowHeight = 32f, RowPitch = 35f, RowsTop = 50f, HeaderHeight = 42f;
-    private const float Left = RailWidth + Pad, Inner = NewWidth - RailWidth - Pad * 2f;
-    private const float FootTop = NewHeight - Pad - 28f;
+    /// <summary>How many rows fit. Tiles shows every category at once.</summary>
+    public static int PageSize(bool home) => Style != Style.Tiles ? 7 : home ? 12 : 8;
 
     public readonly List<Target> Targets = new();
 
     public Layout(MenuView view)
     {
-        if (Style == Style.Modern) Modern(view);
-        else if (Style == Style.Normal) Normal(view);
-        else New(view);
+        if (Style == Style.Slim) Slim(view);
+        else if (Style == Style.Classic) Classic(view);
+        else Tiles(view);
     }
 
-    private void New(MenuView view)
+    /// <summary>A colored case with a dark screen in it, and big buttons side by side.</summary>
+    private void Tiles(MenuView view)
     {
-        Width = NewWidth;
-        Height = NewHeight;
-        Box(0, 0, Width, Height, 14, 0, Role.Panel);
-        Box(0, 0, RailWidth, Height, 14, 1, Role.Rail);
-        // One dark band across the top and down the side, with the name running over both.
-        Box(0, 0, Width, HeaderHeight, 14, 1, Role.Rail);
-        Label("Chud Menu", Pad + 4, 0, 180, HeaderHeight, 22, Role.Accent, bold: true);
-        Label(view.Status, Width - Pad - 104, 0, 100, HeaderHeight, 9, Role.Muted, Align.Right);
-        Rail(view);
-        for (int i = 0; i < view.Rows.Count; i++) Row(view.Rows[i], RowsTop + i * RowPitch);
-        if (view.Rows.Count == 0) Label(view.Tip, Left + 2, RowsTop, Inner - 4, 40, 10, Role.Muted);
-        else Label(view.Tip, Left + 2, RowsTop + RowsPerPage * RowPitch - 3, Inner - 4, 17, 8.5f, Role.Muted);
-        Foot(view);
+        const float edge = 4, header = 46, left = 14, inner = 318, gap = 7, tile = 45, top = header + 10;
+        Width = left * 2 + inner;
+        Height = 324;
+        Box(0, 0, Width, Height, 18, 0, Role.Case);
+        Box(edge, header, Width - edge * 2, Height - header - edge, 14, 1, Role.Panel);
+        Label("Chud Menu", left + 2, 0, 170, header, 27, Role.OnCase, bold: true);
+        if (view.Home) Label(view.Status, Width - left - 122, 0, 120, header, 11, Role.OnCase, Align.Right);
+        else
+        {
+            Label(view.Title, Width - left - 122, 6, 120, 20, 14, Role.OnCase, Align.Right, true);
+            Label(view.Status, Width - left - 122, 25, 120, 14, 10, Role.OnCase, Align.Right);
+        }
+
+        int columns = view.Home ? 3 : 2;
+        float width = (inner - gap * (columns - 1)) / columns;
+        for (int i = 0; i < view.Rows.Count; i++)
+            Tile(view.Rows[i], left + i % columns * (width + gap), top + i / columns * (tile + gap), width, tile);
+
+        float tipTop = top + 4 * (tile + gap) - 3;
+        Label(view.Tip, left + 2, tipTop, inner - 4, 17, 10, Role.Muted, Align.Center);
+        const float foot = 32;
+        float footTop = Height - edge - 9 - foot;
+        float button = view.Home ? (inner - gap) / 2 : 100;
+        Solid(view.Home ? "Join Discord" : "Home", view.Home ? "discord" : "home", left, footTop, button, foot, Role.Row, Role.Text, 12, 2);
+        Solid("Disconnect", "leave", left + button + gap, footTop, button, foot, Role.Danger, Role.OnDanger, 12, 2);
+        if (view.Pages < 2) return;
+        Solid("<", "page:-1", left + inner - 104, footTop, 34, foot, Role.Row, Role.Accent, 17, 2);
+        Label(view.Page + 1 + "/" + view.Pages, left + inner - 70, footTop, 36, foot, 11, Role.Muted, Align.Center);
+        Solid(">", "page:1", left + inner - 34, footTop, 34, foot, Role.Row, Role.Accent, 17, 2);
+    }
+
+    private void Tile(RowView row, float x, float y, float w, float h)
+    {
+        if (row.Kind == RowKind.Info)
+        {
+            Label(row.Label, x + 6, y, w - 12, h, 12, Role.Muted, Align.Center);
+            return;
+        }
+
+        Box(x, y, w, h, 10, 2, row.On ? Role.Accent : Role.Row);
+        if (row.Kind != RowKind.Choice)
+        {
+            Label(row.Label, x + 7, y, w - 14, h, row.Go != null ? 11 : 13, row.On ? Role.OnAccent : Role.Text, Align.Center, true);
+            Targets.Add(new Target(row.Go ?? "row:" + row.Id, x, y, w, h));
+            return;
+        }
+
+        Label(row.Label, x + 7, y + 3, w - 14, 18, 11, Role.Muted, Align.Center, true);
+        Label("<", x + 6, y + 19, 22, 23, 17, Role.Accent, Align.Center, true);
+        Label(row.Value, x + 30, y + 19, w - 60, 23, 13, Role.Text, Align.Center, true);
+        Label(">", x + w - 28, y + 19, 22, 23, 17, Role.Accent, Align.Center, true);
+        Targets.Add(new Target("prev:" + row.Id, x, y, w / 2, h));
+        Targets.Add(new Target("next:" + row.Id, x + w / 2, y, w / 2, h));
     }
 
     /// <summary>One column with a frame round every button and the page buttons at the bottom.</summary>
-    private void Modern(MenuView view)
+    private void Slim(MenuView view)
     {
         Width = 256;
         Height = 415;
@@ -128,7 +168,7 @@ internal sealed class Layout : Sheet
     }
 
     /// <summary>The first menu: page buttons down both sides and Disconnect on top.</summary>
-    private void Normal(MenuView view)
+    private void Classic(MenuView view)
     {
         Width = 360;
         Height = 365;
@@ -147,24 +187,19 @@ internal sealed class Layout : Sheet
         Role ink = row.Kind == RowKind.Info ? Role.Muted : row.On ? Role.OnAccent : Role.Text;
         if (frame && !row.On) Box(x - 1.5f, y - 1.5f, w + 3, h + 3, 10, 1, Role.Track);
         Box(x, y, w, h, 9, 2, row.On ? Role.Accent : Role.Row);
-        // The label stays in the middle of the button, so both sides give up the same space.
-        float side = row.CanPin ? 24 : 6;
-        if (row.CanPin) Pin(row, x, y, h, 3);
 
         if (row.Kind == RowKind.Choice)
         {
-            Label("<", x + side, y, 18, h, 14, Role.Accent, Align.Center, true);
+            Label("<", x + 6, y, 18, h, 14, Role.Accent, Align.Center, true);
             Label(">", x + w - 24, y, 18, h, 14, Role.Accent, Align.Center, true);
-            Label(row.Label + ": " + row.Value, x + side + 18, y, w - side - 42, h, 12, ink, Align.Center, true);
-            Targets.Add(new Target("prev:" + row.Id, x + 25, y, w / 2 - 25, h));
+            Label(row.Label + ": " + row.Value, x + 24, y, w - 48, h, 12, ink, Align.Center, true);
+            Targets.Add(new Target("prev:" + row.Id, x, y, w / 2, h));
             Targets.Add(new Target("next:" + row.Id, x + w / 2, y, w / 2, h));
             return;
         }
 
-        Label(row.Label, x + side, y, w - side * 2, h, 13, ink, Align.Center, true);
-        if (row.Kind == RowKind.Info) return;
-        float from = row.CanPin ? 25 : 0;
-        Targets.Add(new Target(row.Go ?? "row:" + row.Id, x + from, y, w - from, h));
+        Label(row.Label, x + 6, y, w - 12, h, 13, ink, Align.Center, true);
+        if (row.Kind != RowKind.Info) Targets.Add(new Target(row.Go ?? "row:" + row.Id, x, y, w, h));
     }
 
     private void Framed(string text, string id, float x, float y, float w, float h)
@@ -175,92 +210,12 @@ internal sealed class Layout : Sheet
         Targets.Add(new Target(id, x, y, w, h));
     }
 
-    /// <summary>A button that floats beside the panel.</summary>
-    private void Solid(string text, string id, float x, float y, float w, float h, Role color, Role ink, float size)
+    /// <summary>A plain button. On layer 0 it floats beside the panel and can be seen from behind.</summary>
+    private void Solid(string text, string id, float x, float y, float w, float h, Role color, Role ink, float size, float layer = 0)
     {
-        Box(x, y, w, h, 10, 0, color);
+        Box(x, y, w, h, 10, layer, color);
         Label(text, x, y, w, h, size, ink, Align.Center, true);
         Targets.Add(new Target(id, x, y, w, h));
-    }
-
-    private void Pin(RowView row, float x, float y, float h, int layer)
-    {
-        float mid = y + h / 2f;
-        Box(x + 9, mid - 4, 8, 8, 4, layer, row.On ? Role.OnAccent : row.Pinned ? Role.Accent : Role.Track);
-        if (!row.Pinned) Box(x + 11, mid - 2, 4, 4, 2, layer + 0.5f, row.On ? Role.Accent : Role.Row);
-        Targets.Add(new Target("pin:" + row.Id, x, y, 25, h));
-    }
-
-    private void Rail(MenuView view)
-    {
-        float pitch = (Height - RowsTop - Pad + 3) / view.Tabs.Length;
-        for (int i = 0; i < view.Tabs.Length; i++)
-        {
-            float y = RowsTop + i * pitch;
-            bool here = i == view.Tab;
-            if (here) Box(5, y, RailWidth - 10, pitch - 3, 7, 2, Role.Accent, "tab");
-            Label(view.Tabs[i], Pad, y, RailWidth - Pad * 2, pitch - 3, 10, here ? Role.OnAccent : Role.Muted, bold: here);
-            Targets.Add(new Target("tab:" + i, 3, y - 1.5f, RailWidth - 6, pitch));
-        }
-    }
-
-    private void Row(RowView row, float y)
-    {
-        float right = Left + Inner;
-        float textX = Left + 10;
-        // The whole button lights up while the mod is on.
-        Role ink = row.On ? Role.OnAccent : Role.Text;
-        Box(Left, y, Inner, RowHeight, 9, 1, row.On ? Role.Accent : Role.Row);
-
-        if (row.CanPin)
-        {
-            Pin(row, Left, y, RowHeight, 2);
-            textX = Left + 26;
-        }
-
-        float control = right - 8;
-        switch (row.Kind)
-        {
-            case RowKind.Choice:
-                control = right - 106;
-                Label("<", control, y, 20, RowHeight, 14, Role.Accent, Align.Center, true);
-                Label(row.Value, control + 20, y, 64, RowHeight, 9.5f, Role.Text, Align.Center, true);
-                Label(">", control + 84, y, 20, RowHeight, 14, Role.Accent, Align.Center, true);
-                Targets.Add(new Target("prev:" + row.Id, control - 1, y, 53, RowHeight));
-                Targets.Add(new Target("next:" + row.Id, control + 52, y, 54, RowHeight));
-                break;
-            case RowKind.Command:
-                control = right - 24;
-                Label(">", control, y, 16, RowHeight, 14, Role.Muted, Align.Center, true);
-                break;
-        }
-
-        if (row.Kind is RowKind.Switch or RowKind.Command)
-            Targets.Add(new Target("row:" + row.Id, textX - 1, y, right - textX + 1, RowHeight));
-        Label(row.Label, textX, y, control - textX - 4, RowHeight, 11.5f, row.Kind == RowKind.Info ? Role.Muted : ink, bold: row.On);
-    }
-
-    private void Foot(MenuView view)
-    {
-        if (view.CanLeave)
-        {
-            Box(Left, FootTop, 92, 28, 9, 1, Role.Danger);
-            Label("Leave room", Left, FootTop, 92, 28, 10.5f, Role.OnDanger, Align.Center, true);
-            Targets.Add(new Target("leave", Left, FootTop, 92, 28));
-        }
-
-        if (view.Pages < 2) return;
-        float right = Left + Inner;
-        Step("<", "page:-1", right - 104);
-        Label(view.Page + 1 + " / " + view.Pages, right - 70, FootTop, 36, 28, 9.5f, Role.Muted, Align.Center);
-        Step(">", "page:1", right - 34);
-    }
-
-    private void Step(string glyph, string id, float x)
-    {
-        Box(x, FootTop, 34, 28, 9, 1, Role.Row);
-        Label(glyph, x, FootTop, 34, 28, 14, Role.Accent, Align.Center, true);
-        Targets.Add(new Target(id, x, FootTop, 34, 28));
     }
 }
 

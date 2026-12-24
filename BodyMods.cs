@@ -14,10 +14,6 @@ internal static class BodyMods
     {
         yield return new Freeze();
         yield return new Invisible();
-        yield return new CarryBody();
-        yield return new CopyGun();
-        yield return new StareGun();
-        yield return new Pose("Look At Closest", "Your head follows whoever is nearest", StareAtClosest);
         yield return new Flip();
         yield return new Choice
         {
@@ -34,6 +30,10 @@ internal static class BodyMods
         });
         yield return new Pose("Natsuki Neck", "Snaps your neck to the right", rig =>
             rig.head.rigTarget.rotation = Game.Head.rotation * Quaternion.Euler(0f, 0f, -90f));
+        yield return new CarryBody();
+        yield return new CopyGun();
+        yield return new StareGun();
+        yield return new Pose("Look At Closest", "Your head follows whoever is nearest", StareAtClosest);
         yield return new Pose("Head Spin", "Round and round", rig =>
             rig.head.rigTarget.rotation = Game.Head.rotation * Quaternion.Euler(0f, Time.time * 540f % 360f, 0f));
         yield return new Pose("Backwards Head", "Look the wrong way", rig =>

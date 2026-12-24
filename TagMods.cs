@@ -17,8 +17,6 @@ internal static class TagMods
         yield return new TagGun();
         yield return new TagEveryone();
         yield return new TagAura();
-        yield return Movement.Named("Tag Aura Range", "5m and up can get you reported", 4, v => AuraRange = v,
-            ("Off", 0f), ("0.5m", 0.5f), ("1m", 1f), ("1.5m", 1.5f), ("2m", 2f), ("2.5m", 2.5f), ("3m", 3f), ("4m", 4f), ("5m", 5f), ("6m", 6f));
         yield return new AuraRing();
         yield return new TagAlarm();
         yield return new NoFreeze();
@@ -132,9 +130,10 @@ internal sealed class TagAura : Mod
     public override void Tick()
     {
         if (Time.time < next) return;
-        next = Time.time + 0.1f;
-        VRRig near = Game.Others().Find(r => TagMods.CanTag(r) && Vector3.Distance(r.transform.position, Game.Me.transform.position) < TagMods.AuraRange);
-        if (near != null) GameMode.ReportTag(near.Creator);
+        List<VRRig> near = Game.Others().FindAll(r => TagMods.CanTag(r) && Vector3.Distance(r.transform.position, Game.Me.transform.position) < TagMods.AuraRange);
+        foreach (VRRig rig in near) GameMode.ReportTag(rig.Creator);
+        // Over 50 tags a second gets you reported.
+        next = Time.time + Mathf.Max(0.1f, near.Count * 0.025f);
     }
 }
 
