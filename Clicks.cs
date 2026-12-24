@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using UnityEngine;
 
 namespace Chud.UI;
@@ -21,7 +23,7 @@ internal static class Clicks
         if (kind >= Clips.Length || Clips[kind] != null) return;
         Mods.Soundboard.Load(Folder + Files[kind], clip =>
         {
-            Clips[kind] = clip;
+            Clips[kind] = WithoutSilence(clip);
             if (waiting && Kind == kind) Play();
         });
     }
@@ -36,5 +38,18 @@ internal static class Clicks
         }
         waiting = Clips[Kind] == null;
         if (!waiting) source.PlayOneShot(Clips[Kind], Volume);
+    }
+
+    private static AudioClip WithoutSilence(AudioClip clip)
+    {
+        var samples = new float[clip.samples * clip.channels];
+        if (!clip.GetData(samples, 0)) return clip;
+        float loudest = samples.Max(sample => Mathf.Abs(sample));
+        int start = Array.FindIndex(samples, sample => Mathf.Abs(sample) > loudest * 0.05f) / clip.channels - clip.frequency / 1000;
+        if (start <= 0) return clip;
+        AudioClip trimmed = AudioClip.Create("Chud click", clip.samples - start, clip.channels, clip.frequency, false);
+        trimmed.SetData(samples.Skip(start * clip.channels).ToArray(), 0);
+        UnityEngine.Object.Destroy(clip);
+        return trimmed;
     }
 }
