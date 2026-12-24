@@ -18,7 +18,7 @@ RowView Switch(string name, bool on) => new() { Id = name, Label = name, Kind = 
 RowView Choice(string name, string value) => new() { Id = name, Label = name, Kind = RowKind.Choice, Value = value };
 RowView[] sample =
 {
-    Switch("Fly", true), Switch("Joystick Fly", false), Switch("SS tryon all cosmetics (Mirror)", false), Choice("Speed Boost Settings", "Unbelievably Fast"),
+    Switch("Fly", true), Switch("Joystick Fly", false), Switch("Unlock VIM/Subscription", false), Choice("Speed Boost Settings", "Unbelievably Fast"),
     Switch("Speed Boost", true), Choice("Controller Predictions Settings", "Extreme"), new RowView { Id = "stump", Label = "Teleport to Stump", Kind = RowKind.Command }, Switch("Spider monke", false)
 };
 MenuView Move() => new()
