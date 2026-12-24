@@ -59,18 +59,19 @@ internal static class Controls
     public static void Poll()
     {
         IsVr = XRSettings.isDeviceActive;
-        ControllerInputPoller p = ControllerInputPoller.instance;
-        Left.Set(p.leftGrab, p.leftControllerIndexFloat > 0.7f, p.leftControllerPrimaryButton, p.leftControllerSecondaryButton, p.leftControllerPrimary2DAxis);
-        Right.Set(p.rightGrab, p.rightControllerIndexFloat > 0.7f, p.rightControllerPrimaryButton, p.rightControllerSecondaryButton, p.rightControllerPrimary2DAxis);
-
         Keyboard keys = Keyboard.current;
-        ScreenButton = keys != null && keys.qKey.isPressed;
-        HandButton = IsVr && Off.Secondary;
-        if (IsVr) return;
-
         Mouse mouse = Mouse.current;
-        if (keys == null || mouse == null) return;
+        ScreenButton = keys != null && keys.qKey.isPressed;
+        if (IsVr || keys == null || mouse == null)
+        {
+            ControllerInputPoller p = ControllerInputPoller.instance;
+            Left.Set(p.leftGrab, p.leftControllerIndexFloat > 0.7f, p.leftControllerPrimaryButton, p.leftControllerSecondaryButton, p.leftControllerPrimary2DAxis);
+            Right.Set(p.rightGrab, p.rightControllerIndexFloat > 0.7f, p.rightControllerPrimaryButton, p.rightControllerSecondaryButton, p.rightControllerPrimary2DAxis);
+            HandButton = IsVr && Off.Secondary;
+            return;
+        }
 
+        HandButton = false;
         bool guns = MouseGuns && !UI.MenuHost.IsOpen;
         Aim.Set(guns && mouse.rightButton.isPressed, guns && mouse.leftButton.isPressed,
             keys.gKey.isPressed, keys.fKey.isPressed, Vector2.zero);
