@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace Chud.UI;
 
-/// <summary>Notifications at the lower left of your view, in VR and on a flat screen.</summary>
 internal static class Toasts
 {
     private sealed class Toast
@@ -24,11 +23,9 @@ internal static class Toasts
     public static bool Enabled = true;
     public static float Seconds = 3f;
 
-    // Oldest first. The newest sits at the bottom.
     private static readonly List<Toast> Live = new();
     private static GameObject root;
 
-    /// <summary>A message with the title of one still on screen takes its place.</summary>
     public static void Show(string title, string detail = null, Tone tone = Tone.Info, string tag = null)
     {
         if (!Enabled) return;
@@ -42,7 +39,6 @@ internal static class Toasts
         {
             Object.Destroy(toast.Card);
             toast.Card = null;
-            // A small bump, so you notice that it changed.
             toast.Shown = Mathf.Min(toast.Shown, 0.7f);
         }
 
@@ -93,7 +89,6 @@ internal static class Toasts
         {
             if (made) root = new GameObject("Chud notifications");
             Transform head = Game.Head;
-            // Trails your head a little, which is easier on the eyes than being stuck to it.
             Quaternion turn = made ? head.rotation : Quaternion.Slerp(root.transform.rotation, head.rotation, 1f - Mathf.Exp(-16f * Time.unscaledDeltaTime));
             root.transform.SetPositionAndRotation(head.position + turn * new Vector3(-0.2f, -0.2f, 0.75f) * Game.Scale, turn);
             root.transform.localScale = Vector3.one * 0.001f * Game.Scale;
@@ -105,7 +100,6 @@ internal static class Toasts
         if (made) root = new GameObject("Chud notifications");
         const float away = 0.5f;
         Vector3 corner = view.ViewportToWorldPoint(new Vector3(0f, 0f, away));
-        // Sized by the height of the screen, whatever the field of view is.
         float size = Vector3.Distance(corner, view.ViewportToWorldPoint(new Vector3(0f, 1f, away))) / 720f;
         Transform t = view.transform;
         root.transform.SetPositionAndRotation(corner + (t.right * 138f + t.up * 44f) * size, t.rotation);
@@ -123,7 +117,6 @@ internal static class Toasts
         card.localPosition = new Vector3(-70f * (1f - eased), toast.Slot * (48f + Gap), 0f);
         card.localScale = Vector3.one * Mathf.Max(0.001f, 0.6f + 0.4f * eased) * (toast.Shown > 0f ? 1f : 0f);
 
-        // Runs out towards the left.
         float left = Mathf.Clamp01((toast.Until - Time.unscaledTime) / toast.Life);
         toast.Timer.localScale = new Vector3(Mathf.Max(left, 0.001f), 1f, 1f);
         toast.Timer.localPosition = toast.TimerRest + Vector3.left * toast.TimerWidth * (1f - left) / 2f;

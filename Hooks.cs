@@ -58,7 +58,6 @@ internal static class HandTapHook
         !Off || __instance.isLocal || audioClipIndex < 336 || audioClipIndex > 338;
 }
 
-/// <summary>Every way another player can throw or carry you.</summary>
 internal static class Shove
 {
     public static bool Off;
@@ -79,7 +78,6 @@ internal static class Shove
     private static class Grabbed { private static bool Prefix() => !Off; }
 }
 
-/// <summary>Many game classes share these callbacks, so <see cref="RoomMods"/> drops the repeats.</summary>
 internal static class RoomHooks
 {
     [HarmonyPatch(typeof(MonoBehaviourPunCallbacks), "OnPlayerEnteredRoom")]
@@ -92,7 +90,6 @@ internal static class RoomHooks
     private static class Joined { private static void Postfix() => RoomMods.JoinedRoom(); }
 }
 
-/// <summary>Shows names as typed, in the player's own color.</summary>
 [HarmonyPatch(typeof(VRRig), "SetNameTagText")]
 internal static class NameHook
 {
@@ -101,7 +98,6 @@ internal static class NameHook
         if (__instance.playerText1 == null || NetworkSystem.Instance == null) return;
         string name = __instance.Creator != null ? __instance.Creator.NickName : NetworkSystem.Instance.GetMyNickName();
         if (string.IsNullOrEmpty(name)) return;
-        // Long names and size tags could cover the whole screen.
         if (name.Length > 32) name = name.Substring(0, 32);
         __instance.playerText1.text = name.Replace("<size", "<SIZE").Replace("size=", "SIZE=");
         Paint(__instance);
@@ -114,7 +110,6 @@ internal static class NameHook
     }
 }
 
-/// <summary>The game turns your own name white or gold here.</summary>
 [HarmonyPatch(typeof(VRRig), "OnSubscriptionData")]
 internal static class OwnNameColorHook
 {
@@ -127,7 +122,6 @@ internal static class NameColorHook
     private static void Postfix(VRRig __instance) => NameHook.Paint(__instance);
 }
 
-/// <summary>Updates a player's tag as soon as they change their name.</summary>
 [HarmonyPatch(typeof(GorillaGameManager), "OnPlayerPropertiesUpdate")]
 internal static class RenameHook
 {
@@ -139,14 +133,12 @@ internal static class RenameHook
     }
 }
 
-/// <summary>A scoreboard row that is still half empty makes the game report that player for a bad name.</summary>
 [HarmonyPatch(typeof(GorillaPlayerScoreboardLine), "UpdatePlayerText")]
 internal static class ScoreboardHook
 {
     private static bool Prefix(GorillaPlayerScoreboardLine __instance, Object ___playerName) => __instance.linePlayer != null && ___playerName != null;
 }
 
-/// <summary>A broken voice packet from another player is skipped instead of cutting off everyone's voice.</summary>
 [HarmonyPatch]
 internal static class VoicePacketHook
 {

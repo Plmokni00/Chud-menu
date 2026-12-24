@@ -6,10 +6,6 @@ using UnityEngine;
 
 namespace Chud.Mods;
 
-/// <summary>
-/// Changes what your microphone sends while it keeps running. Restarting it or changing its quality is not an option:
-/// other players' games drop a voice after 10 restarts in 10 minutes, and any voice that is not at the game's own quality.
-/// </summary>
 internal sealed class Mic : IProcessor<float>, IProcessor<short>
 {
     private sealed class Sound
@@ -31,15 +27,12 @@ internal sealed class Mic : IProcessor<float>, IProcessor<short>
         this.channels = channels;
     }
 
-    /// <summary>The game makes a new voice in every room, so call this before relying on it.</summary>
-    /// <returns>False when nothing is being recorded.</returns>
     public static bool Attach()
     {
         Recorder recorder = Game.Tagger.myRecorder;
         if (recorder == null || recorder.Voice is not LocalVoiceFramedBase voice || voice.Info.FrameSize == 0) return false;
         if (voice == tapped) return true;
 
-        // Sound arrives here at the microphone's own rate, not at the rate it is sent.
         var mic = new Mic((int)((long)voice.FrameSize * voice.Info.SamplingRate / voice.Info.FrameSize), voice.Info.Channels);
         if (voice is LocalVoiceFramed<float> floats) floats.AddPreProcessor(mic);
         else if (voice is LocalVoiceFramed<short> shorts) shorts.AddPreProcessor(mic);
@@ -48,7 +41,6 @@ internal sealed class Mic : IProcessor<float>, IProcessor<short>
         return true;
     }
 
-    /// <summary>Sends this instead of your voice until Stop.</summary>
     public static void Play(AudioClip clip) => sound = new Sound { Data = Mono(clip), Rate = clip.frequency };
 
     public static void Stop() => sound = null;
@@ -66,8 +58,6 @@ internal sealed class Mic : IProcessor<float>, IProcessor<short>
         }
         return mono;
     }
-
-    // ---- on the voice thread ----
 
     public float[] Process(float[] buf)
     {

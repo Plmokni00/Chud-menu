@@ -1,12 +1,9 @@
 namespace Chud.UI;
 
-/// <summary>What a notification is about. Decides its icon and colour.</summary>
 internal enum Tone { Info, Done, Off, Warn, Alert, Join, Leave }
 
-/// <summary>One notification, drawn to match the menu layout. Millimetres from its top-left corner.</summary>
 internal sealed class ToastCard : Sheet
 {
-    /// <summary>The bar that runs out has this <see cref="Element.Motion"/>.</summary>
     public const string Timer = "timer";
 
     public ToastCard(string title, string detail, Tone tone, string tag)
@@ -25,7 +22,6 @@ internal sealed class ToastCard : Sheet
         switch (Layout.Style)
         {
             case Style.Slim:
-                // Framed like its buttons, in the colour of the message.
                 Box(0, 0, Width, Height, 14, 0, fill);
                 Box(1.8f, 1.8f, Width - 3.6f, Height - 3.6f, 12.4f, 1, Role.Panel);
                 Box(11, 11, 26, 26, 13, 2, fill);
@@ -33,7 +29,6 @@ internal sealed class ToastCard : Sheet
                 left = 47;
                 break;
             case Style.Classic:
-                // The icon floats beside the panel, like its page buttons.
                 Box(0, 0, 40, Height, 10, 0, fill);
                 Icon(tone, 20, 24, ink);
                 Box(46, 0, Width - 46, Height, 12, 0, Role.Panel);
@@ -66,7 +61,6 @@ internal sealed class ToastCard : Sheet
         Box(left, 40, right - left, 2.6f, 1.3f, 3, fill, Timer);
     }
 
-    // Icons are made of bars, because not every font has the signs for them.
     private void Icon(Tone tone, float x, float y, Role ink)
     {
         switch (tone)

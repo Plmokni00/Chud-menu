@@ -52,7 +52,6 @@ internal static class Fun
     private static void Rename(System.Func<string, string> change)
     {
         if (string.IsNullOrEmpty(PhotonNetwork.LocalPlayer?.NickName)) return;
-        // Without its color tags, which would stop working in another case.
         PhotonNetwork.LocalPlayer.NickName = change(Regex.Replace(PhotonNetwork.LocalPlayer.NickName, "</?color[^>]*>", ""));
         Game.Me.UpdateName();
         Toasts.Show("You are now", PhotonNetwork.LocalPlayer.NickName, Tone.Done);
@@ -115,7 +114,6 @@ internal sealed class Bugs : Mod
     private readonly List<ThrowableBug> found = new();
     private float nextScan, nextAsk;
 
-    /// <param name="skin">Which bug, by the name of its material; null for all of them.</param>
     public Bugs(string name, string tip, string skin, bool juggle = false)
     {
         Name = name;
@@ -143,7 +141,6 @@ internal sealed class Bugs : Mod
             ThrowableBug bug = found[i];
             if (bug == null) continue;
             if (ask && !bug.IsMyItem()) bug.WorldShareableRequestOwnership();
-            // Otherwise it goes home as soon as it is far from where it lives.
             bug.maxDistanceFromOriginBeforeRespawn = bug.maxDistanceFromTargetPlayerBeforeRespawn = float.MaxValue;
             bug.transform.position = juggle
                 ? Vector3.Lerp(Controls.Left.Palm.position, Controls.Right.Palm.position, (Mathf.Sin(Time.time * 6f + i * 2f) + 1f) / 2f)
@@ -157,7 +154,6 @@ internal sealed class Bugs : Mod
         if (skin == null) return true;
         Transform model = bug.transform.Find("model/PlumpBeetle");
         if (model == null || !model.TryGetComponent(out Renderer renderer) || renderer.sharedMaterial == null) return false;
-        // The green one's name starts with the other one's, so compare the number too.
         bool green = renderer.sharedMaterial.name.Contains("PlumpBeetle2");
         return green == (skin == "PlumpBeetle2");
     }
@@ -269,7 +265,6 @@ internal sealed class RainbowMonke : Mod
     }
 }
 
-/// <summary>Shows other players an FPS number of your choice.</summary>
 internal sealed class FpsSpoof : Mod
 {
     private const int SteadyBelow = 67;
@@ -302,7 +297,6 @@ internal sealed class FpsSpoof : Mod
             return;
         }
 
-        // High numbers dip along with your real FPS, so they do not sit suspiciously still.
         float real = 1f / Mathf.Max(Time.smoothDeltaTime, 0.001f);
         peak = Mathf.Max(real, peak - Time.unscaledDeltaTime);
         shown = Value <= SteadyBelow ? Value : Mathf.Clamp(Mathf.RoundToInt(Value - (peak - real)), 0, Value);

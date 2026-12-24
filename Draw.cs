@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace Chud.UI;
 
-/// <summary>Shapes, text and materials. Meshes and materials are made once and shared.</summary>
 internal static class Draw
 {
     private static readonly Dictionary<(float, float, float, float), Mesh> Boxes = new();
@@ -18,7 +17,6 @@ internal static class Draw
 
     private static Shader Flat => flat != null ? flat : flat = Find("Unlit/Color", "Universal Render Pipeline/Unlit", "GUI/Text Shader");
 
-    /// <summary>Drawn over everything, walls included.</summary>
     public static Shader SeeThrough => seeThrough != null ? seeThrough : seeThrough = Find("GUI/Text Shader", "Unlit/Color");
 
     private static Shader Find(params string[] names)
@@ -31,14 +29,12 @@ internal static class Draw
         return null;
     }
 
-    /// <summary>The older layouts have always been in Comic Sans.</summary>
     private static TMP_FontAsset Font => Layout.Style is not (Style.Slim or Style.Classic)
         ? newFont != null ? newFont : newFont = FirstFont("Bahnschrift", "Segoe UI", "Arial")
         : ComicSans;
 
     public static TMP_FontAsset ComicSans => oldFont != null ? oldFont : oldFont = FirstFont("Comic Sans MS", "Segoe UI", "Arial");
 
-    /// <summary>The first of these the computer has, otherwise the game's own.</summary>
     private static TMP_FontAsset FirstFont(params string[] families)
     {
         if (Shader.Find("TextMeshPro/Mobile/Distance Field") != null)
@@ -61,7 +57,6 @@ internal static class Draw
         return Flats[color.Hex] = new Material(Flat) { color = color.ToColor() };
     }
 
-    /// <summary>Fades from one color to the other and back, and <see cref="MoveGradients"/> keeps it flowing.</summary>
     private static Material Gradient(Rgb from, Rgb to)
     {
         if (Gradients.TryGetValue((from.Hex, to.Hex), out Material made) && made != null) return made;
@@ -80,8 +75,6 @@ internal static class Draw
             if (gradient != null) gradient.mainTextureOffset = new Vector2(0f, time * 0.15f % 1f);
     }
 
-    /// <summary>Makes one piece of a sheet, with the middle of the sheet at the middle of the parent.</summary>
-    /// <param name="solid">Thick, with gradients, like the menu. Otherwise thin and plain, like the notifications.</param>
     public static GameObject Part(Transform parent, Sheet sheet, Element e, bool solid = false)
     {
         Theme theme = Theme.Current;
@@ -94,7 +87,6 @@ internal static class Draw
             center += Vector3.back * 0.8f;
             if (e.Raised && solid)
             {
-                // The same letters behind each other look like solid ones.
                 Color side = theme.Letters(e.Color).ToColor();
                 for (int i = 0; i < 5; i++, center += Vector3.back) Label(parent, center, e.W, e.H, e.Text, e.Size, side, align, e.Bold);
             }
@@ -111,7 +103,6 @@ internal static class Draw
         return box;
     }
 
-    /// <param name="size">Letter height in the parent's units.</param>
     public static TextMeshPro Label(Transform parent, Vector3 center, float width, float height, string text, float size, Color color, TextAlignmentOptions align, bool bold, bool grow = false)
     {
         var go = new GameObject("Label");
@@ -158,7 +149,6 @@ internal static class Draw
 
     public static void Tint(LineRenderer line, Color color) => line.sharedMaterial.color = color;
 
-    /// <summary>Removes an object together with the material that was made just for it.</summary>
     public static void Remove(Component part)
     {
         if (part == null) return;
@@ -166,7 +156,6 @@ internal static class Draw
         Object.Destroy(part.gameObject);
     }
 
-    /// <summary>A rounded slab facing -Z, wound clockwise as the viewer sees it. The face is one material, the sides and back another.</summary>
     private static Mesh RoundedBox(float width, float height, float radius, float depth)
     {
         if (Boxes.TryGetValue((width, height, radius, depth), out Mesh made) && made != null) return made;
@@ -177,7 +166,6 @@ internal static class Draw
         var points = new List<Vector3> { Vector3.zero };
         for (int corner = 0; corner < 4; corner++)
         {
-            // Corners in order: top right, bottom right, bottom left, top left.
             var center = new Vector3(corner < 2 ? w - radius : radius - w, corner == 0 || corner == 3 ? h - radius : radius - h);
             for (int i = 0; i <= steps; i++)
             {
@@ -202,7 +190,6 @@ internal static class Draw
         mesh.subMeshCount = 2;
         mesh.SetTriangles(face, 0);
         mesh.SetTriangles(sides, 1);
-        // Slanted a little, so the gradient runs from corner to corner.
         mesh.SetUVs(0, points.ConvertAll(p => new Vector2(0f, 0.5f + 0.75f * p.y / height - 0.25f * p.x / width)));
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();

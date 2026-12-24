@@ -8,7 +8,6 @@ using UnityEngine.InputSystem;
 
 namespace Chud.Mods;
 
-/// <summary>The settings and credits tabs.</summary>
 internal static class Options
 {
     private static int preset;
@@ -43,7 +42,7 @@ internal static class Options
         yield return new Choice { Name = "Button Click Sound", Tip = "What pressing sounds like", Options = Clicks.Names, Changed = Clicks.Select };
         yield return new Choice
         {
-            Name = "Menu Layout", Tip = "Slim and Classic are the older menus.", Options = new[] { "Tiles", "Slim", "Classic", "Frame", "Split" },
+            Name = "Menu Layout", Tip = "Slim and Classic are the older menus.", Options = new[] { "Tiles", "Slim", "Classic", "Frame" },
             Changed = i => Layout.Style = (Style)i
         };
         yield return Switch("Menu Animations", "Unfolding, buttons popping up, the moving gradient, and notifications sliding in", on => MenuHost.Animate = on);
@@ -99,7 +98,6 @@ internal static class Options
     }
 }
 
-/// <summary>Holds your right hand's button presser where you click, so the game's own buttons work with a mouse.</summary>
 internal sealed class MouseButtons : Mod
 {
     private Vector3? rest;
@@ -109,7 +107,6 @@ internal sealed class MouseButtons : Mod
     public override void Tick()
     {
         Mouse mouse = Mouse.current;
-        // The menu gets the click while it is open.
         if (Controls.IsVr || MenuHost.IsOpen || Controls.FlatCamera == null || mouse == null || !mouse.leftButton.isPressed) { Disable(); return; }
         Ray ray = Controls.FlatCamera.ScreenPointToRay(mouse.position.ReadValue());
         if (!Physics.Raycast(ray, out RaycastHit hit, 512f, Controls.AimMask)) return;

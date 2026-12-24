@@ -36,7 +36,6 @@ internal static class Safety
         new() { Name = name, Tip = tip, DefaultOn = on, Changed = changed };
 }
 
-/// <summary>Leaves the room when a hand gets near your report button.</summary>
 internal sealed class AntiReport : Mod
 {
     private GameObject zone;
@@ -60,7 +59,6 @@ internal sealed class AntiReport : Mod
         zone.transform.localScale = Vector3.one * Safety.ReportRange * 2f;
         if (Time.time < next) return;
 
-        // There can be a scoreboard in every map, so all of your lines count.
         foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines)
         {
             if (line == null || line.linePlayer == null || !line.linePlayer.IsLocal || line.reportButton == null) continue;
@@ -136,7 +134,6 @@ internal static class ReportLog
     }
 }
 
-/// <summary>ARS: reports players who are on the shared list by Industry.</summary>
 internal sealed class AutoReport : Mod
 {
     private const string Url = "https://raw.githubusercontent.com/AutoReportSystem/ARSPlayerIDs/refs/heads/main/Player%20Ids.txt";
@@ -184,7 +181,6 @@ internal sealed class AutoReport : Mod
     }
 }
 
-/// <summary>Stops drawing Monke Blocks builds, which can be big enough to freeze the game.</summary>
 internal sealed class HideBlocks : Mod
 {
     private readonly List<GameObject> hidden = new();

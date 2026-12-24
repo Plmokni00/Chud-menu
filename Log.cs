@@ -11,7 +11,6 @@ internal static class Log
 
     public static void Error(string message, Exception ex) => Source?.LogError(message + ": " + ex);
 
-    /// <summary>Runs a step that must never take the rest of the frame down with it.</summary>
     public static bool Try(string what, Action step)
     {
         try { step?.Invoke(); return true; }

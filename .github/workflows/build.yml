@@ -25,7 +25,6 @@ jobs:
           path: bin/Release/netstandard2.1/Chud Menu.dll
           if-no-files-found: error
 
-  # Pushing a tag such as v1.0.0 puts the DLL on the Releases page.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
@@ -36,7 +35,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Chud Menu
-      # The release already exists when it was made on the website; then only the DLL is missing.
       - run: gh release upload "$GITHUB_REF_NAME" "Chud Menu.dll" --clobber || gh release create "$GITHUB_REF_NAME" "Chud Menu.dll" --title "Chud Menu $GITHUB_REF_NAME" --latest --notes "Put Chud.Menu.dll in Gorilla Tag/BepInEx/plugins and delete any older Chud Menu DLL. Needs BepInEx 5."
         env:
           GH_TOKEN: ${{ github.token }}

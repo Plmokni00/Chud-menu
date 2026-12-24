@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace Chud.Core;
 
-/// <summary>
-/// Lets one mod at a time decide where everyone else sees your gorilla. Meanwhile <see cref="GhostBody"/> shows
-/// where you really are.
-/// </summary>
 internal static class RigPose
 {
     private static object owner;
@@ -29,14 +25,12 @@ internal static class RigPose
         drive = null;
     }
 
-    /// <summary>Called in place of the game's own update of your gorilla.</summary>
     public static void Apply(VRRig rig)
     {
         if (!Log.Try("Rig pose", () => drive(rig))) Release(owner);
     }
 }
 
-/// <summary>A saved gorilla pose, relative to nothing: world space.</summary>
 internal readonly struct Pose3
 {
     private readonly Pose body, head, left, right;

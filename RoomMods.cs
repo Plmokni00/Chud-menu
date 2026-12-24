@@ -43,8 +43,6 @@ internal static class RoomMods
 
     public static string MasterName() => PhotonNetwork.MasterClient?.NickName ?? "nobody";
 
-    // ---- moving between rooms ----
-
     public static string Clean(string text) =>
         new((text ?? "").Trim().Where(char.IsLetterOrDigit).Take(10).ToArray());
 
@@ -101,7 +99,6 @@ internal static class RoomMods
         if (!Game.InRoom || !NetworkSystem.Instance.SessionIsPrivate) { Toasts.Show("Only works in private rooms", null, Tone.Warn); return; }
         string room = PhotonNetwork.CurrentRoom.Name;
         GorillaComputer computer = GorillaComputer.instance;
-        // Players' games report it as a kick unless you have both been in stump for over 4 seconds.
         var stump = computer.friendJoinCollider.playerIDsCurrentlyTouching;
         if (!stump.Any(p => p.UserID == PhotonNetwork.LocalPlayer.UserId) || stump.Any(p => Time.time - p.EnteredTime < 5f))
         {
@@ -114,7 +111,6 @@ internal static class RoomMods
 
     private static IEnumerator ComeBack(string room)
     {
-        // Wait until the group really has moved; if it never does, there is nothing to come back from.
         float limit = Time.unscaledTime + 30f;
         while (!Game.InRoom || PhotonNetwork.CurrentRoom.Name == room)
         {
@@ -124,8 +120,6 @@ internal static class RoomMods
         yield return new WaitForSeconds(3f);
         Join(room);
     }
-
-    // ---- who is here ----
 
     private static string lastMove;
     private static int lastMoveFrame, lastJoinFrame;

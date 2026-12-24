@@ -12,7 +12,6 @@ using UnityEngine.Networking;
 
 namespace Chud.Mods;
 
-/// <summary>Plays the files in "Chud Menu/Sounds" through your microphone.</summary>
 internal static class Soundboard
 {
     private static string Folder => Path.Combine(Config.Folder, "Sounds");
@@ -35,7 +34,6 @@ internal static class Soundboard
             string name = Path.GetFileNameWithoutExtension(file);
             yield return new Command
             {
-                // Rows are found by name, so two files that differ only in type keep theirs.
                 Name = files.Count(f => string.Equals(Path.GetFileNameWithoutExtension(f), name, StringComparison.OrdinalIgnoreCase)) > 1 ? Path.GetFileName(file) : name, Tip = "Plays through your microphone",
                 Run = () => Load(new Uri(file).AbsoluteUri, clip => Play(clip))
             };
@@ -73,7 +71,6 @@ internal static class Soundboard
             _ => AudioType.MPEG
         };
 
-        // Downloads are kept, so they are there at once next time and without internet.
         string kept = url.StartsWith("http") ? Path.Combine(Config.Folder, "Cache", Uri.UnescapeDataString(Path.GetFileName(url))) : null;
         bool cached = kept != null && File.Exists(kept);
         using UnityWebRequest request = UnityWebRequestMultimedia.GetAudioClip(cached ? new Uri(kept).AbsoluteUri : url, type);
@@ -95,7 +92,6 @@ internal static class Soundboard
         else Toasts.Show("Couldn't load that sound", Uri.UnescapeDataString(Path.GetFileName(url)), Tone.Alert);
     }
 
-    /// <summary>Hands over null when it could not be loaded.</summary>
     public static void LoadText(string url, Action<string> done) => Runner.Instance.StartCoroutine(FetchText(url, done));
 
     private static IEnumerator FetchText(string url, Action<string> done)
@@ -116,8 +112,6 @@ internal static class Soundboard
         speaker.PlayOneShot(clip, loud ? 2f : 1f);
     }
 
-    /// <summary>Plays for you and, through your microphone, for the room.</summary>
-    /// <param name="keep">True when the caller plays this clip again later. Those are the menu's own, and play louder for you.</param>
     public static void Play(AudioClip clip, bool keep = false)
     {
         if (clip == null) return;
@@ -138,7 +132,6 @@ internal static class Soundboard
         ending = Runner.Instance.StartCoroutine(StopAfter(clip.length + 0.3f));
     }
 
-    /// <summary>A computer with no microphone sends nothing, which leaves nothing to put a sound into.</summary>
     private static void SendSilenceWithoutMic()
     {
         Recorder recorder = Game.Tagger.myRecorder;

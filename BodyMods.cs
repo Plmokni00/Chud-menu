@@ -7,7 +7,6 @@ using UnityEngine;
 
 namespace Chud.Mods;
 
-/// <summary>Things that change how other people see your gorilla.</summary>
 internal static class BodyMods
 {
     public static IEnumerable<Item> Items()
@@ -42,7 +41,6 @@ internal static class BodyMods
         yield return new Pose("Swap Hands", "Left is right and right is left", SwapHands);
     }
 
-    /// <summary>Turns the body, then puts the head and hands back where they really are.</summary>
     private static void Turn(VRRig rig, Quaternion rotation)
     {
         rig.transform.rotation = rotation;
@@ -101,7 +99,6 @@ internal static class BodyMods
     }
 }
 
-/// <summary>A small change on top of your normal pose. Several can be on at once.</summary>
 internal sealed class Pose : Mod
 {
     private readonly System.Action<VRRig> change;
@@ -240,7 +237,6 @@ internal sealed class HandLead : Mod
     public override void RigTick(VRRig rig)
     {
         if (Time.deltaTime < 0.0001f) return;
-        // Measured from the head, so running does not count as moving your hands.
         Vector3 center = rig.head.rigTarget.position;
         Lead(rig.leftHand.rigTarget, center, ref left, ref leftSpeed);
         Lead(rig.rightHand.rigTarget, center, ref right, ref rightSpeed);

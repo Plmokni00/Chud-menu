@@ -9,10 +9,8 @@ using Object = UnityEngine.Object;
 
 namespace Chud.Core;
 
-/// <summary>A see-through copy of your gorilla that stays on your real body while a mod has the visible one elsewhere.</summary>
 internal static class GhostBody
 {
-    // By name, because half of these are only here to be thrown away.
     private static readonly HashSet<string> Unwanted = new()
     {
         "PhotonTransformView", "PhotonView", "AutoSyncTransforms", "TagEffectsPackToggle", "RigidbodyWaterInteraction",
@@ -24,7 +22,6 @@ internal static class GhostBody
     private static Renderer[] skins;
     private static int madeAt;
 
-    /// <summary>True while the copy is being made, when it does not have its own identity yet.</summary>
     public static bool Copying { get; private set; }
 
     public static bool Is(VRRig rig) => Copying || (ghost != null && rig == ghost);
@@ -38,7 +35,6 @@ internal static class GhostBody
         }
 
         if (ghost == null) Make();
-        // Removed parts only disappear at the end of the frame, and must be gone before the copy wakes up.
         if (ghost == null || Time.frameCount <= madeAt) return;
         if (!ghost.gameObject.activeSelf) ghost.gameObject.SetActive(true);
         Follow();
@@ -99,7 +95,6 @@ internal static class GhostBody
         foreach (VRRig inner in ghost.GetComponentsInChildren<VRRig>(true))
             if (inner != ghost) Object.Destroy(inner.gameObject);
 
-        // Cosmetics and anything you hold belong to the real gorilla.
         var cosmetics = new CosmeticsController.CosmeticSet();
         if (CosmeticsController.instance != null) cosmetics.ClearSet(CosmeticsController.instance.nullItem);
         ghost.cosmeticSet = cosmetics;
@@ -127,8 +122,6 @@ internal static class GhostBody
         made.renderQueue = 3000;
         return made;
     }
-
-    // The copy must never run the start-up code of a real player.
 
     [HarmonyPatch(typeof(VRRig), "Awake")]
     private static class NoAwake { private static bool Prefix(VRRig __instance) => !Is(__instance); }

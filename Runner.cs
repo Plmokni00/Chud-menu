@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace Chud.Core;
 
-/// <summary>The one MonoBehaviour. Everything per-frame starts here, in a fixed order.</summary>
 internal sealed class Runner : MonoBehaviour
 {
     public static Runner Instance { get; private set; }

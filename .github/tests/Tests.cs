@@ -6,8 +6,6 @@ using System.Net;
 using System.Text;
 using Chud.UI;
 
-// Run with: dotnet run --project .github/tests            checks the panel
-//           dotnet run --project .github/tests out.html   also draws it, one panel per theme
 void Check(bool ok, string what)
 {
     if (ok) return;
@@ -40,7 +38,7 @@ foreach (Style style in Enum.GetValues<Style>())
     Layout.Style = style;
     Verify(new Layout(Move()), style, style switch
     {
-        Style.Tiles or Style.Split => presses.Append("home").Append("row:Spider monke"), Style.Frame => presses.Append("home"), _ => presses
+        Style.Tiles => presses.Append("home").Append("row:Spider monke"), Style.Frame => presses.Append("home"), _ => presses
     });
     Verify(new Layout(Home()), style, Layout.HasHome ? new[] { "tab:0", "tab:11", "discord" } : new[] { "discord", "tab:0", "tab:5" });
 }
@@ -80,13 +78,9 @@ void Verify(Layout made, Style style, System.Collections.Generic.IEnumerable<str
             Check(apart, style + ": " + p.Id + " and " + q.Id + " overlap");
         }
 
-    Element[] names = made.Elements.Where(e => e.Raised).ToArray();
-    Element name = names[0];
-    Check(string.Join(" ", names.Select(e => e.Text)) == "Chud Menu", style + ": says Chud Menu");
-    Check(name.Size >= made.Elements.Where(e => e.Text != null && !e.Raised).Max(e => e.Size) * 1.7f, style + ": the name is the biggest thing on it");
-    // Bold letters are at most about 0.62 of their size wide on average.
+    Element name = made.Elements.Single(e => e.Text == "Chud Menu");
+    Check(name.Raised && name.Size >= made.Elements.Where(e => e.Text != null && e != name).Max(e => e.Size) * 1.7f, style + ": the name is the biggest thing on it");
     Check(name.Text.Length * name.Size * 0.62f <= name.W, style + ": the name fits");
-    // Ordinary letters are at most about 0.52 wide, bold ones 0.58.
     foreach (Element e in made.Elements.Where(e => e.Text != null))
         Check(e.Text.Length * e.Size * (e.Bold ? 0.58f : 0.52f) * Sheet.MinText <= e.W, style + ": shrinks to fit: " + e.Text);
     foreach (Target button in made.Targets.Where(t => t.Id.StartsWith("row:") || t.Id == "leave"))
@@ -115,7 +109,6 @@ double Light(Rgb c)
     return 0.2126 * Channel((c.Hex >> 16) & 255) + 0.7152 * Channel((c.Hex >> 8) & 255) + 0.0722 * Channel(c.Hex & 255);
 }
 double Contrast(Rgb a, Rgb b) { double p = Light(a), q = Light(b); return (Math.Max(p, q) + 0.05) / (Math.Min(p, q) + 0.05); }
-// Text has to read well on both ends of the gradient behind it.
 double Worst(Theme t, Role ink, Role back) => Math.Min(Contrast(t[ink], t[back]), Contrast(t[ink], t.Fade(back)));
 foreach (Theme t in Theme.All)
 {
@@ -146,7 +139,6 @@ if (args.Length > 0)
         foreach (Theme t in Theme.All)
             foreach (var note in notes) Picture(new ToastCard(note.Title, note.Detail, note.Tone, note.Tag), t, "toast " + style + t.Name);
     }
-    // Sizes text to fit, like the game does.
     html.Append("<script>for (const t of document.querySelectorAll('text')) { const size = +t.getAttribute('font-size'); t.setAttribute('font-size', Math.min(size * t.dataset.max, size * t.dataset.w / t.getComputedTextLength(), Math.max(size, t.dataset.h / 1.3))); }</script>");
     File.WriteAllText(args[0], html.ToString());
 

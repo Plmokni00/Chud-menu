@@ -14,7 +14,6 @@
     <Compile Include="*.cs" />
   </ItemGroup>
 
-  <!-- On a computer with the game: build against the game itself. -->
   <ItemGroup Condition="'$(HasGame)' == 'true'">
     <Reference Include="$(GameDir)\BepInEx\core\BepInEx.dll;$(GameDir)\BepInEx\core\0Harmony.dll" Private="false" />
     <Reference Include="$(GameLibs)\Assembly-CSharp.dll;$(GameLibs)\UnityEngine*.dll;$(GameLibs)\PlayFab.dll" Private="false" />
@@ -26,7 +25,6 @@
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GameDir)\BepInEx\plugins" />
   </Target>
 
-  <!-- Anywhere else, GitHub included: build against the declarations in .github/stubs. -->
   <ItemGroup Condition="'$(HasGame)' != 'true'">
     <PackageReference Include="BepInEx.Core" Version="5.4.21" ExcludeAssets="runtime" />
     <PackageReference Include="UnityEngine.Modules" Version="6000.2.9" ExcludeAssets="runtime" />

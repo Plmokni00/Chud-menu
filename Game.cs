@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace Chud.Core;
 
-/// <summary>The parts of the game the mods touch, in one place.</summary>
 internal static class Game
 {
     public static GTPlayer Player => GTPlayer.Instance;
@@ -24,7 +23,6 @@ internal static class Game
     public static GorillaTagManager Infection => GorillaGameManager.instance as GorillaTagManager;
     public static GorillaPaintbrawlManager Paintbrawl => GorillaGameManager.instance as GorillaPaintbrawlManager;
 
-    /// <summary>Everyone else in the room. A copy, because the game edits its list mid-frame.</summary>
     public static List<VRRig> Others()
     {
         var rigs = new List<VRRig>();
@@ -48,7 +46,6 @@ internal static class Game
         return Visible(rig.playerColor);
     }
 
-    /// <summary>Black players would vanish against dark maps.</summary>
     public static Color Visible(Color c) => c.maxColorComponent < 0.15f ? Color.white : new Color(c.r, c.g, c.b, 1f);
 
     public static Vector3 HeadOf(VRRig rig) =>
@@ -87,7 +84,6 @@ internal static class Game
     }
 }
 
-/// <summary>Replaces gravity while any mod asks for it. The most recent request wins.</summary>
 internal static class Gravity
 {
     private static readonly List<(object Owner, Func<Vector3> Pull)> Requests = new();

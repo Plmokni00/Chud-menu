@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace Chud.UI;
 
-/// <summary>Swaps the text on the two notice boards in the stump, and puts it back.</summary>
 internal static class Boards
 {
     private const string Room = "Environment Objects/LocalObjects_Prefab/TreeRoom/";
@@ -42,7 +41,6 @@ internal static class Boards
                 if (sign == null || !sign.TryGetComponent(out Found[i])) continue;
             }
 
-            // The game fills these in late, so remember whatever it last wrote.
             if (Found[i].text == Signs[i].Text) continue;
             Original[i] = Found[i].text;
             Found[i].text = Signs[i].Text;

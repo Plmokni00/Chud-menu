@@ -1,6 +1,5 @@
 namespace Chud.UI;
 
-/// <summary>A colour as 0xRRGGBB. Free of Unity types so the layout can be tested and previewed outside the game.</summary>
 internal readonly struct Rgb
 {
     public readonly int Hex;
@@ -14,7 +13,6 @@ internal readonly struct Rgb
 
 internal enum Role { Panel, Rail, Row, Track, Text, Muted, Accent, OnAccent, Danger, OnDanger, Warn, OnWarn, Case, OnCase }
 
-/// <summary>A color set. Text is only ever white, gray or black, whichever reads best on what is behind it.</summary>
 internal sealed class Theme
 {
     public string Name;
@@ -23,13 +21,10 @@ internal sealed class Theme
     public Rgb Panel, Rail, Row, Track, Accent;
     public Rgb Danger = 0xA33127, Warn = 0xE88F3C;
 
-    /// <summary>What the accent fades to.</summary>
     public Rgb Deep;
 
-    /// <summary>For accents dark enough to need it.</summary>
     public bool WhiteOnAccent;
 
-    /// <summary>The top and the edge of Tiles, for themes whose accent is too light for that much of it.</summary>
     public Rgb? Case;
 
     public Rgb this[Role role] => role switch
@@ -49,13 +44,10 @@ internal sealed class Theme
         _ => White
     };
 
-    /// <summary>The other end of a color's gradient.</summary>
     public Rgb Fade(Role role) => role == Role.Accent || role == Role.Case && Case == null ? Deep : this[role].Darker(role == Role.Row ? 0.75f : 0.55f);
 
-    /// <summary>The sides of a thick piece. Lighter than a dark face, or you could not see how thick it is.</summary>
     public Rgb Side(Role role) => role is Role.Panel or Role.Row ? Track : this[role].Darker(0.5f);
 
-    /// <summary>The sides of thick letters.</summary>
     public Rgb Letters(Role role) => role == Role.Accent ? Deep.Darker(0.65f) : Fade(Role.Case).Darker(0.5f);
 
     public static readonly Theme[] All =

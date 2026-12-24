@@ -9,7 +9,6 @@ using UnityEngine;
 
 namespace Chud.Core;
 
-/// <summary>Saves what is switched on and every setting's option. Everything is stored by name.</summary>
 internal static class Config
 {
     private sealed class Data
@@ -96,7 +95,6 @@ internal static class Config
         };
 
         Directory.CreateDirectory(Folder);
-        // Written beside the real file first, so a crash mid-save cannot destroy the old one.
         string temp = path + ".tmp";
         File.WriteAllText(temp, JsonConvert.SerializeObject(data, Formatting.Indented));
         if (File.Exists(path)) File.Replace(temp, path, path + ".bak");

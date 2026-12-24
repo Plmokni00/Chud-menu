@@ -48,7 +48,6 @@ internal static class Movement
         yield return new Command { Name = "Go to Checkpoint", Tip = "Takes you back to it", Run = GoToCheckpoint };
     }
 
-    /// <summary>A setting whose options are plain numbers.</summary>
     public static Choice Numbers(string name, string tip, int start, System.Action<float> changed, params float[] values) => new()
     {
         Name = name, Tip = tip, Default = start,
@@ -56,13 +55,11 @@ internal static class Movement
         Changed = i => changed(values[i])
     };
 
-    /// <summary>A setting whose options are numbers with a name.</summary>
     public static Choice Named(string name, string tip, int start, System.Action<float> changed, params (string Name, float Value)[] options) => new()
     {
         Name = name, Tip = tip, Default = start, Options = System.Array.ConvertAll(options, o => o.Name), Changed = i => changed(options[i].Value)
     };
 
-    /// <summary>Puts a unit behind every option.</summary>
     public static Choice In(this Choice choice, string unit)
     {
         choice.Options = System.Array.ConvertAll(choice.Options, o => o + unit);
@@ -126,7 +123,6 @@ internal sealed class StickFly : Mod
         if (Mathf.Abs(rise) < 0.12f) rise = 0f;
         Vector3 forward = Vector3.ProjectOnPlane(Game.Head.forward, Vector3.up).normalized;
         Vector3 right = Vector3.ProjectOnPlane(Game.Head.right, Vector3.up).normalized;
-        // Always called, so letting go of the sticks hovers in place.
         Game.MoveBy((forward * move.y + right * move.x + Vector3.up * rise).normalized * Movement.FlySpeed * Time.deltaTime);
     }
 
@@ -160,7 +156,6 @@ internal sealed class KeyboardFly : Mod
 
         Transform neck = Controls.Right.Controller.parent;
         bool looking = neck != null && mouse.rightButton.isPressed && !MenuHost.IsOpen;
-        // The same button aims guns, and a locked mouse cannot point at anything.
         Lock(looking && !FreeMouse && !(Controls.MouseGuns && Catalog.Items.Any(i => i is Gun { On: true })));
         bool started = looking && !wasLooking;
         wasLooking = looking;
@@ -198,7 +193,6 @@ internal sealed class SpeedBoost : Mod
     private static readonly float[] Speeds = { 7.5f, 8f, 9f, 10f, 11f, 12f, 13f, 14f, 15f, 16f };
     private static readonly float[] Pushes = { 1.1f, 1.5f, 1.6f, 1.7f, 1.8f, 1.9f, 2f, 2.15f, 2.3f, 2.45f };
 
-    // In public rooms the game reports you at twice what tagged players get, so this stays below that.
     private const float Limit = 1.9f;
 
     public static int Level = 1;
@@ -210,14 +204,12 @@ internal sealed class SpeedBoost : Mod
 
     public override void Disable() => active = false;
 
-    /// <summary>The game writes both numbers fresh every frame, so this runs straight after and never stacks up.</summary>
     public static void Apply()
     {
         if (!active) return;
         GorillaGameManager mode = GorillaGameManager.instance;
         Game.Player.maxJumpSpeed = mode == null ? Speeds[Level] : Mathf.Min(Speeds[Level], mode.fastJumpLimit * Limit);
         Game.Player.jumpMultiplier = mode == null ? Pushes[Level] : Mathf.Min(Pushes[Level], mode.fastJumpMultiplier * Limit);
-        // Keeps you from bouncing off the ground at high speeds.
         Vector3 speed = Game.Body.linearVelocity;
         if (Game.Player.BodyOnGround && speed.y > 0f) Game.Body.linearVelocity = new Vector3(speed.x, 0f, speed.z);
     }
@@ -272,7 +264,6 @@ internal sealed class Platforms : Mod
         Slab(root, new Vector3(0f, -0.02f, 0f), new Vector3(0.025f, 0.28f, 0.38f), true);
         if (!Sticky) return root;
 
-        // Six unseen walls close around the hand, so it cannot slide off in any direction.
         const float gap = 0.1f, thick = 0.03f, side = gap * 2f + thick;
         for (int axis = 0; axis < 3; axis++)
         {
@@ -318,7 +309,6 @@ internal sealed class Noclip : Mod
         {
             solid = Game.Player.locomotionEnabledLayers;
             excluded = Game.Body.excludeLayers;
-            // Only what you can stand on: trigger zones keep working, so maps still load as you pass.
             Game.Body.excludeLayers = excluded | solid;
             Game.Player.locomotionEnabledLayers = 0;
         }
@@ -376,7 +366,6 @@ internal sealed class WallWalk : Mod
         if (Game.Player.IsHandTouching(true) || Game.Player.IsHandTouching(false))
         {
             Vector3 normal = LastTouch(Game.Player).normal;
-            // Turning from the current pose keeps the view from spinning when the surface changes.
             if (normal.sqrMagnitude > 0.5f) target = Quaternion.FromToRotation(tilt * Vector3.up, normal) * tilt;
         }
 

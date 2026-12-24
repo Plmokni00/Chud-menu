@@ -7,45 +7,35 @@ internal enum RowKind { Command, Switch, Choice, Info }
 internal sealed class RowView
 {
     public string Id, Label, Value;
-    /// <summary>What pressing it does, when that is not simply "row:" and the id.</summary>
     public string Go;
     public RowKind Kind;
     public bool On;
 }
 
-/// <summary>Everything the menu shows at one moment.</summary>
 internal sealed class MenuView
 {
-    /// <summary>The page that leads to every category.</summary>
     public bool Home;
-    /// <summary>The open category.</summary>
     public string Title;
     public int Page, Pages;
     public string Status, Tip;
     public List<RowView> Rows = new();
 }
 
-/// <summary>Slim and Classic are the older menus.</summary>
-internal enum Style { Tiles, Slim, Classic, Frame, Split }
+internal enum Style { Tiles, Slim, Classic, Frame }
 
 internal enum Align { Left, Center, Right }
 
-/// <summary>A filled rounded box, or a line of text when <see cref="Text"/> is set.</summary>
 internal sealed class Element
 {
     public float X, Y, W, H, Radius, Size;
-    /// <summary>Degrees clockwise.</summary>
     public float Turn;
     public float Layer;
     public Role Color;
     public string Text, Motion;
     public Align Align;
     public bool Bold;
-    /// <summary>Gets bigger than <see cref="Size"/> when its button has room for it.</summary>
     public bool Grow;
-    /// <summary>Thick letters, for the name of the menu.</summary>
     public bool Raised;
-    /// <summary>The button it belongs to, counted from 1 in the order they pop up. 0 opens with the panel.</summary>
     public int Item;
 }
 
@@ -60,25 +50,19 @@ internal readonly struct Target
     public bool Contains(float x, float y) => x >= X && x < X + W && y >= Y && y < Y + H;
 }
 
-/// <summary>Boxes and text on a flat surface, for the menu and the notifications.</summary>
 internal abstract class Sheet
 {
-    /// <summary>The space it takes, buttons beside the panel included.</summary>
     public float Width { get; protected set; }
     public float Height { get; protected set; }
-    /// <summary>Text shrinks to fit its button, down to this much of its size. After that it is cut off.</summary>
     public const float MinText = 0.5f;
-    /// <summary>How much bigger than its size text on a button gets.</summary>
     public const float MaxText = 1.8f;
 
     public readonly List<Element> Elements = new();
 
     protected int Item;
 
-    /// <summary>How thick the menu is, and how far its buttons stand out.</summary>
     public const float Thick = 17, Raise = 6;
 
-    /// <summary>Where a layer starts and ends, counted away from you.</summary>
     public static float Front(float layer) => layer >= 2 ? -Raise : -layer;
     public static float Back(float layer) => layer == 0 ? Thick : layer >= 2 ? 0 : 1;
 
@@ -88,7 +72,6 @@ internal abstract class Sheet
     protected void Label(string text, float x, float y, float w, float h, float size, Role color, Align align = Align.Left, bool bold = false, bool grow = false)
     {
         if (string.IsNullOrEmpty(text)) return;
-        // On whatever it is written on.
         float layer = 0;
         foreach (Element e in Elements)
             if (e.Text == null && e.Layer > layer && x + w / 2 >= e.X && x + w / 2 < e.X + e.W && y + h / 2 >= e.Y && y + h / 2 < e.Y + e.H) layer = e.Layer;
@@ -96,21 +79,14 @@ internal abstract class Sheet
     }
 }
 
-/// <summary>
-/// Places the menu. Units are millimetres from the top-left corner of the panel; no Unity types, so the tests
-/// and the preview use exactly what the game draws.
-/// </summary>
 internal sealed class Layout : Sheet
 {
     public static Style Style;
 
-    /// <summary>Has its own Home and Discord buttons, and shows every category at once.</summary>
     public static bool HasHome => Style is not (Style.Slim or Style.Classic);
 
-    /// <summary>How many rows fit.</summary>
-    public static int PageSize(bool home) => home && HasHome ? 12 : Style is Style.Tiles or Style.Split ? 8 : 7;
+    public static int PageSize(bool home) => home && HasHome ? 12 : Style == Style.Tiles ? 8 : 7;
 
-    /// <summary>Disconnect pops up after everything else.</summary>
     public const int LastItem = 100;
 
     public readonly List<Target> Targets = new();
@@ -122,18 +98,15 @@ internal sealed class Layout : Sheet
         if (Style == Style.Slim) Slim(view);
         else if (Style == Style.Classic) Classic(view);
         else if (Style == Style.Frame) Frame(view);
-        else if (Style == Style.Split) Split(view);
         else Tiles(view);
     }
 
-    /// <summary>The name of the menu, as big as it goes.</summary>
-    private void Name(string text, float x, float y, float w, float h, float size, Role color)
+    private void Name(float x, float y, float w, float h, float size, Role color)
     {
-        Label(text, x, y, w, h, size, color, Align.Center, true);
+        Label("Chud Menu", x, y, w, h, size, color, Align.Center, true);
         Elements[Elements.Count - 1].Raised = true;
     }
 
-    /// <summary>A colored case with a dark screen in it, and big buttons side by side.</summary>
     private void Tiles(MenuView view)
     {
         const float edge = 4, header = 76, left = 14, inner = 318, gap = 7, tile = 45, top = header + 10;
@@ -141,7 +114,7 @@ internal sealed class Layout : Sheet
         Height = 354;
         Box(0, 0, Width, Height, 18, 0, Role.Case);
         Box(edge, header, Width - edge * 2, Height - header - edge, 14, 1, Role.Panel);
-        Name("Chud Menu", left, 1, inner, 54, 44, Role.OnCase);
+        Name(left, 1, inner, 54, 44, Role.OnCase);
         if (!view.Home) Label(view.Title, left + 4, 53, 160, 19, 13, Role.OnCase, bold: true);
         Label(view.Status, view.Home ? left : Width - left - 144, 53, view.Home ? inner : 140, 19, 11, Role.OnCase, view.Home ? Align.Center : Align.Right);
 
@@ -194,7 +167,6 @@ internal sealed class Layout : Sheet
         Hit("next:" + row.Id, x + w / 2, y, w / 2, h);
     }
 
-    /// <summary>One column with a frame round every button and the page buttons at the bottom.</summary>
     private void Slim(MenuView view)
     {
         Width = 256;
@@ -204,7 +176,7 @@ internal sealed class Layout : Sheet
         Item = 0;
         Box(0, 35, Width, 390, 16, 0, Role.Panel);
         Label(view.Status, 20, 43, 216, 14, 9, Role.Muted, Align.Center);
-        Name("Chud Menu", 10, 55, 236, 58, 41, Role.Accent);
+        Name(10, 55, 236, 58, 41, Role.Accent);
         for (int i = 0; i < view.Rows.Count; i++)
         {
             Item = i + 1;
@@ -217,7 +189,6 @@ internal sealed class Layout : Sheet
         Label(view.Tip, 14, 400, 228, 18, 9, Role.Muted, Align.Center);
     }
 
-    /// <summary>The first menu: page buttons down both sides and Disconnect on top.</summary>
     private void Classic(MenuView view)
     {
         Width = 360;
@@ -228,7 +199,7 @@ internal sealed class Layout : Sheet
         Solid("<", "page:-1", 0, 61, 48, 298, Role.Row, Role.Text, 22);
         Solid(">", "page:1", 312, 61, 48, 298, Role.Row, Role.Text, 22);
         Box(60, 45, 240, 330, 16, 0, Role.Panel);
-        Name("Chud Menu", 66, 44, 228, 56, 39, Role.Accent);
+        Name(66, 44, 228, 56, 39, Role.Accent);
         Label(view.Status, 70, 93, 220, 14, 9, Role.Muted, Align.Center);
         for (int i = 0; i < view.Rows.Count; i++)
         {
@@ -240,21 +211,20 @@ internal sealed class Layout : Sheet
         Label(view.Tip, 70, 356, 220, 16, 9, Role.Muted, Align.Center);
     }
 
-    /// <summary>A thick colored frame, with the name and Disconnect on plates over its edges.</summary>
     private void Frame(MenuView view)
     {
-        const float left = 22, inner = 256, top = 84;
-        Width = 300;
-        Height = 436;
-        Box(0, 30, Width, 392, 26, 0, Role.Case);
-        Box(9, 39, Width - 18, 374, 18, 1, Role.Panel);
-        Box(20, 0, Width - 40, 62, 18, 2, Role.Case);
-        Name("Chud Menu", 24, 1, Width - 48, 60, 44, Role.OnCase);
-        if (!view.Home) Label(view.Title + "  " + (view.Page + 1) + "/" + view.Pages, left + 2, 66, 138, 16, 12, Role.Accent, bold: true);
-        Label(view.Status, view.Home ? left : left + 144, 66, view.Home ? inner : 110, 16, 10, Role.Muted, view.Home ? Align.Center : Align.Right);
+        const float left = 20, inner = 230, top = 75;
+        Width = 270;
+        Height = 394;
+        Box(0, 27, Width, 354, 24, 0, Role.Case);
+        Box(8, 35, Width - 16, 338, 16, 1, Role.Panel);
+        Box(18, 0, Width - 36, 55, 16, 2, Role.Case);
+        Name(21, 1, Width - 42, 53, 40, Role.OnCase);
+        if (!view.Home) Label(view.Title + "  " + (view.Page + 1) + "/" + view.Pages, left + 2, 58, 124, 15, 11, Role.Accent, bold: true);
+        Label(view.Status, view.Home ? left : left + 130, 58, view.Home ? inner : 100, 15, 9.5f, Role.Muted, view.Home ? Align.Center : Align.Right);
 
         int columns = view.Home ? 2 : 1;
-        float pitch = view.Home ? 43 : 37, width = (inner - 6 * (columns - 1)) / columns;
+        float pitch = view.Home ? 39 : 33.5f, width = (inner - 6 * (columns - 1)) / columns;
         for (int i = 0; i < view.Rows.Count; i++)
         {
             Item = i + 1;
@@ -262,45 +232,13 @@ internal sealed class Layout : Sheet
         }
 
         Item = 0;
-        Label(view.Tip, left, 340, inner, 16, 10, Role.Muted, Align.Center);
-        Solid("<", "page:-1", left, 358, 60, 33, Role.Row, Role.Accent, 20, 2);
-        Solid(view.Home ? "Join Discord" : "Home", view.Home ? "discord" : "home", left + 67, 358, inner - 134, 33, Role.Row, Role.Text, 12, 2);
-        Solid(">", "page:1", left + inner - 60, 358, 60, 33, Role.Row, Role.Accent, 20, 2);
+        Label(view.Tip, left, 306, inner, 15, 9.5f, Role.Muted, Align.Center);
+        Solid("<", "page:-1", left, 323, 54, 30, Role.Row, Role.Accent, 18, 2);
+        Solid(view.Home ? "Join Discord" : "Home", view.Home ? "discord" : "home", left + 60, 323, inner - 120, 30, Role.Row, Role.Text, 12, 2);
+        Solid(">", "page:1", left + inner - 54, 323, 54, 30, Role.Row, Role.Accent, 18, 2);
         Item = LastItem;
-        Solid("Disconnect", "leave", 60, 398, Width - 120, 38, Role.Danger, Role.OnDanger, 13, 2);
+        Solid("Disconnect", "leave", 54, 360, Width - 108, 34, Role.Danger, Role.OnDanger, 13, 2);
         Item = 0;
-    }
-
-    /// <summary>The name and the main buttons on one panel, the rows on another beside it.</summary>
-    private void Split(MenuView view)
-    {
-        const float side = 164, left = 14, button = side - left * 2, rows = side + 12, inner = 224;
-        Width = rows + inner + 28;
-        Height = 436;
-        Box(0, 0, side, Height, 22, 0, Role.Case);
-        Name("Chud", 8, 4, side - 16, 68, 56, Role.OnCase);
-        Name("Menu", 8, 60, side - 16, 68, 56, Role.OnCase);
-        Label(view.Status, left, 130, button, 16, 12, Role.OnCase, Align.Center);
-        if (!view.Home) Label(view.Title, left, 149, button, 18, 14, Role.OnCase, Align.Center, true);
-        Label("Page " + (view.Page + 1) + "/" + view.Pages, left, 167, button, 16, 12, Role.OnCase, Align.Center);
-        Solid("<", "page:-1", left, 192, 64, 60, Role.Panel, Role.Accent, 30, 2);
-        Solid(">", "page:1", side - left - 64, 192, 64, 60, Role.Panel, Role.Accent, 30, 2);
-        Solid(view.Home ? "Join Discord" : "Home", view.Home ? "discord" : "home", left, 262, button, 74, Role.Panel, Role.Text, 14, 2);
-        Item = LastItem;
-        Solid("Disconnect", "leave", left, 346, button, 76, Role.Danger, Role.OnDanger, 14, 2);
-        Item = 0;
-
-        Box(rows, 0, Width - rows, Height, 22, 0, Role.Panel);
-        int columns = view.Home ? 2 : 1;
-        float pitch = view.Home ? 66 : 50, width = (inner - 6 * (columns - 1)) / columns;
-        for (int i = 0; i < view.Rows.Count; i++)
-        {
-            Item = i + 1;
-            Tile(view.Rows[i], rows + 14 + i % columns * (width + 6), 14 + i / columns * pitch, width, pitch - 5);
-        }
-
-        Item = 0;
-        Label(view.Tip, rows + 14, 413, inner, 17, 10, Role.Muted, Align.Center);
     }
 
     private void OldRow(RowView row, float x, float y, float w, float h, bool frame)
@@ -331,11 +269,9 @@ internal sealed class Layout : Sheet
         Hit(id, x, y, w, h);
     }
 
-    /// <summary>A plain button. On layer 0 it floats beside the panel and can be seen from behind.</summary>
     private void Solid(string text, string id, float x, float y, float w, float h, Role color, Role ink, float size, float layer = 0)
     {
         Box(x, y, w, h, 10, layer, color);
-        // The page arrows are as big as they should be.
         bool word = text.Length > 1;
         float edge = word ? 9 : 0;
         Label(text, x + edge, y, w - edge * 2, h, size, ink, Align.Center, true, word);
@@ -343,10 +279,6 @@ internal sealed class Layout : Sheet
     }
 }
 
-/// <summary>
-/// Turns a fingertip's position into presses. A press needs the finger to come in from the front, and the finger
-/// has to back off before it can press again, so opening a page never presses what appears under it.
-/// </summary>
 internal sealed class Fingertip
 {
     public const float PressDepth = 10f, ArmDepth = 18f, MaxDepth = -50f;
@@ -355,7 +287,6 @@ internal sealed class Fingertip
 
     public void Disarm() => armed = false;
 
-    /// <param name="depth">Millimetres in front of the panel; negative is behind it.</param>
     public string Update(Layout layout, float x, float y, float depth)
     {
         if (depth > ArmDepth) { armed = true; return null; }

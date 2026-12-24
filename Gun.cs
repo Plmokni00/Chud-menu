@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace Chud.Mods;
 
-/// <summary>Hold grip to aim, trigger to fire. With <see cref="Locks"/>, it holds on to whoever you hit until grip is let go.</summary>
 internal abstract class Gun : Mod
 {
     private const float Range = 300f, Width = 0.025f;
@@ -14,10 +13,8 @@ internal abstract class Gun : Mod
     protected VRRig Locked;
     protected bool Aiming;
 
-    /// <summary>Where the beam ends.</summary>
     protected Vector3 Point;
 
-    /// <summary>False when the beam ends in open air.</summary>
     protected bool Hit;
 
     private LineRenderer beam;
@@ -29,18 +26,14 @@ internal abstract class Gun : Mod
         Remembered = false;
     }
 
-    /// <summary>Trigger pressed. <paramref name="rig"/> is null when no player was hit.</summary>
     protected virtual void Fire(VRRig rig) { }
 
-    /// <summary>Every frame the trigger is held.</summary>
     protected virtual void Hold(VRRig rig) { }
 
-    /// <summary>The lock was let go.</summary>
     protected virtual void Unlock() { }
 
     public override void Tick()
     {
-        // Players come and go; a lock on someone who left is no lock.
         if (Locked != null && (Locked.Creator == null || !Locked.isActiveAndEnabled)) Drop();
 
         Aiming = Controls.Aim.Grip && !(MenuHost.IsOpen && !Controls.IsVr);
@@ -83,7 +76,6 @@ internal abstract class Gun : Mod
         Unlock();
     }
 
-    /// <summary>Players are hit by distance from the ray, so nobody has to be hit dead centre.</summary>
     private static VRRig Cast(out Vector3 point, out bool struck)
     {
         Ray ray = Controls.AimRay();

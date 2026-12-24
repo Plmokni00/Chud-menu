@@ -8,7 +8,6 @@ using UnityEngine;
 
 namespace Chud.Menu;
 
-/// <summary>Every row in the menu, which tab it lives on, and what is switched on.</summary>
 internal static class Catalog
 {
     private static readonly string[] Names =
@@ -20,13 +19,11 @@ internal static class Catalog
 
     private static readonly List<Item>[] Tabs = Names.Select(_ => new List<Item>()).ToArray();
 
-    /// <summary>Everything that can be saved. Sound files are left out: they come and go with the folder.</summary>
     public static readonly List<Item> Items = new();
 
     private static int tab, page;
     private static bool home = true;
 
-    /// <summary>True while the open tab shows values that change by themselves.</summary>
     public static bool IsLive => !home && Tabs[tab].Any(i => i is Info);
 
     public static void Build()
@@ -59,8 +56,6 @@ internal static class Catalog
         Tabs[SoundsTab].Clear();
         Tabs[SoundsTab].AddRange(Soundboard.Items());
     }
-
-    // ---- switching ----
 
     public static void Set(Mod mod, bool on, bool tell = true)
     {
@@ -95,7 +90,6 @@ internal static class Catalog
 
     private static void Each(Action<Mod> step, bool checkBlocked = false)
     {
-        // By index: a mod may switch itself or others off while this runs.
         for (int i = 0; i < Items.Count; i++)
         {
             if (Items[i] is not Mod mod || !mod.On) continue;
@@ -117,15 +111,12 @@ internal static class Catalog
 
     public static void LateTick() => Each(m => m.LateTick());
 
-    /// <summary>Runs after the game has posed your gorilla.</summary>
     public static void RigTick(VRRig rig)
     {
         SpeedBoost.Apply();
         if (RigPose.Driven) RigPose.Apply(rig);
         else Each(m => m.RigTick(rig));
     }
-
-    // ---- what the menu shows ----
 
     private static List<Item> Shown() =>
         tab == ActiveTab ? Items.Where(i => i is Mod { On: true, DefaultOn: false }).ToList() : Tabs[tab];
@@ -178,8 +169,6 @@ internal static class Catalog
         On = item is Mod { On: true },
         Value = (item as Choice)?.Value
     };
-
-    // ---- presses ----
 
     private static string tip = "";
 

@@ -21,10 +21,8 @@ internal static class Cosmetics
         yield return new MirrorCycle("Remove all cosmetics (Mirror)", "At the mirror: takes off everything you wear", false);
     }
 
-    /// <summary>Puts a cosmetic on the list your own game keeps of what you own.</summary>
     public static readonly System.Reflection.MethodInfo Own = AccessTools.Method(typeof(VRRig), "AddCosmetic");
 
-    /// <summary>The game's cosmetics, or null until it has loaded them.</summary>
     public static CosmeticsController Loaded
     {
         get
@@ -74,7 +72,6 @@ internal sealed class UnlockCosmetics : Mod
         RedrawOthers();
     }
 
-    /// <summary>The game only asks what someone may wear when they change clothes, so ask again for everyone already here.</summary>
     private static void RedrawOthers()
     {
         foreach (VRRig rig in Game.Others())
@@ -89,12 +86,10 @@ internal sealed class UnlockCosmetics : Mod
 
     private static void Unlock(CosmeticsController shop)
     {
-        // Listed first, because unlocking a bundle also unlocks what is in it.
         var owned = new HashSet<string>(shop.unlockedCosmetics.Select(i => i.itemName));
         foreach (CosmeticsController.CosmeticItem item in shop.allCosmetics
                      .Where(i => !string.IsNullOrEmpty(i.itemName) && !owned.Contains(i.itemName)).ToList())
         {
-            // Not ProcessExternalUnlock: that one asks the game's server to go over your inventory, once per cosmetic.
             Log.Try("Unlocking " + item.itemName, () =>
             {
                 shop.UnlockItem(item.itemName);
@@ -103,10 +98,6 @@ internal sealed class UnlockCosmetics : Mod
         }
     }
 
-    /// <summary>
-    /// Every time your inventory loads, the game empties the unlocked list and then drops what you wear if it is not on it.
-    /// This is right in between.
-    /// </summary>
     [HarmonyPatch(typeof(CosmeticsController.CosmeticSet), "LoadFromPlayerPreferences")]
     private static class InventoryLoaded
     {
@@ -117,7 +108,6 @@ internal sealed class UnlockCosmetics : Mod
     }
 }
 
-/// <summary>Puts every cosmetic on the mirror's try-on set in turn, then switches itself off.</summary>
 internal sealed class MirrorCycle : Mod
 {
     private const string TreePin = "LBAAA.";
@@ -143,7 +133,6 @@ internal sealed class MirrorCycle : Mod
         queue = shop.allCosmetics.Where(Usable).ToList();
         if (!wear) return;
 
-        // Trying on only shows over something worn, so every slot gets the free tree pin meanwhile.
         CosmeticsController.CosmeticItem pin = shop.GetItemFromDict(TreePin);
         worn = (CosmeticsController.CosmeticItem[])shop.currentWornSet.items.Clone();
         for (int i = 0; i < worn.Length; i++) shop.currentWornSet.items[i] = pin.isNullItem ? shop.nullItem : pin;
@@ -175,7 +164,6 @@ internal sealed class MirrorCycle : Mod
         if (shop == null) return;
         if (worn != null)
         {
-            // Leave alone any slot you changed yourself meanwhile.
             for (int i = 0; i < worn.Length; i++)
                 if (shop.currentWornSet.items[i].itemName == TreePin || shop.currentWornSet.items[i].isNullItem) shop.currentWornSet.items[i] = worn[i];
             worn = null;

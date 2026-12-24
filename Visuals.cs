@@ -58,7 +58,6 @@ internal static class Visuals
     }
 }
 
-/// <summary>Keeps one thing per other player, made when they arrive and removed when they go.</summary>
 internal abstract class PerPlayer<T> : Mod
 {
     private readonly Dictionary<VRRig, T> made = new();
@@ -110,7 +109,6 @@ internal sealed class Tracers : PerPlayer<LineRenderer>
     protected override void Remove(VRRig rig, LineRenderer line) => Draw.Remove(line);
 }
 
-/// <summary>Straight lines in one color that belong together.</summary>
 internal sealed class Wires
 {
     private readonly LineRenderer[] lines;
@@ -123,7 +121,6 @@ internal sealed class Wires
         for (int i = 0; i < count; i++)
         {
             lines[i] = Draw.Line(name, width, true);
-            // One material for all of them, so a full room stays cheap to draw.
             if (i == 0) continue;
             Object.Destroy(lines[i].sharedMaterial);
             lines[i].sharedMaterial = lines[0].sharedMaterial;
@@ -176,7 +173,6 @@ internal sealed class Skeletons : PerPlayer<Skeletons.Body>
         public Wires Lines;
     }
 
-    // Places in the game's own list of bones.
     private static readonly (int From, int To)[] Links =
     {
         (4, 3), (5, 4), (19, 18), (20, 19), (3, 18), (21, 20), (22, 21), (25, 21), (29, 21), (31, 29),
@@ -229,7 +225,6 @@ internal sealed class Chams : PerPlayer<Chams.Look>
 
     protected override void Update(VRRig rig, Look look)
     {
-        // The game swaps the material when someone is tagged, so check that it is still the painted one.
         Material material = rig.mainSkin.material;
         if (material != look.On)
         {
@@ -268,7 +263,6 @@ internal sealed class NameTags : PerPlayer<TextMeshPro>
     protected override TextMeshPro Make(VRRig rig)
     {
         refresh = true;
-        // Letters 9 cm high and lines 15 cm apart, like the old tags. Nothing is ever cut off.
         TextMeshPro label = Draw.Label(null, Vector3.zero, 900f, 260f, "", 90f, Color.white, TextAlignmentOptions.Bottom, true);
         label.font = Draw.ComicSans;
         label.rectTransform.pivot = new Vector2(0.5f, 0f);
@@ -283,15 +277,12 @@ internal sealed class NameTags : PerPlayer<TextMeshPro>
     protected override void Update(VRRig rig, TextMeshPro label)
     {
         Vector3 at = Game.HeadOf(rig) + rig.transform.up * 0.49f * rig.scaleFactor;
-        // On a computer you look through the camera behind you, not through your head.
         Camera screen = Controls.IsVr ? null : Controls.FlatCamera;
         Vector3 away = at - (screen != null ? screen.transform.position : Game.Head.position);
         label.transform.position = at;
         label.transform.rotation = Quaternion.LookRotation(away, Vector3.up);
-        // One size, until it would be too small to read.
         label.transform.localScale = Vector3.one * 0.001f * rig.scaleFactor * Mathf.Max(1f, away.magnitude / 12f);
         if (!refresh) return;
-        // Their own color, tagged or not.
         label.color = Game.Visible(rig.playerColor);
         label.text = Text(rig, Vector3.Distance(at, Game.Head.position));
     }
@@ -302,10 +293,8 @@ internal sealed class NameTags : PerPlayer<TextMeshPro>
         string.Join("\n", TagLine.Shown.Select(line => line.Show(rig, distance)).Where(text => text != null));
 }
 
-/// <summary>One line above everyone's head. Every line works by itself, and they stack on one label.</summary>
 internal sealed class TagLine : Mod
 {
-    /// <summary>The lines that are on, top one first.</summary>
     public static readonly List<TagLine> Shown = new();
 
     public static readonly AccessTools.FieldRef<VRRig, int> Fps = AccessTools.FieldRefAccess<VRRig, int>("fps");
@@ -326,7 +315,6 @@ internal sealed class TagLine : Mod
         this.begin = begin;
     }
 
-    /// <summary>Null when there is nothing to show. Colors in names work; other tags could hide or cover things.</summary>
     public string Show(VRRig rig, float distance)
     {
         string line = text(rig, distance);
@@ -409,7 +397,6 @@ internal sealed class ThirdPerson : Mod
     }
 }
 
-/// <summary>Names everyone who has something rare, once each.</summary>
 internal sealed class RareAlert : Mod
 {
     private readonly HashSet<string> told = new();
@@ -419,7 +406,6 @@ internal sealed class RareAlert : Mod
 
     public override void Tick()
     {
-        // The game asks its server who owns what, so an answer can come long after someone joined.
         if (Time.time < next) return;
         next = Time.time + 1f;
         foreach (VRRig rig in Game.Others())

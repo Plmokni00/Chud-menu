@@ -22,7 +22,6 @@ internal static class TagMods
         yield return new NoFreeze();
     }
 
-    /// <summary>People you could tag right now.</summary>
     public static bool CanTag(VRRig rig) =>
         Game.Infection != null && Game.IsTagged(Game.Me) && rig != null && rig.Creator != null && !Game.IsTagged(rig);
 
@@ -30,13 +29,11 @@ internal static class TagMods
         !Game.InRoom ? "Join a room first" : Game.Infection == null ? "This room is not playing infection" : null;
 }
 
-/// <summary>Takes your gorilla to a player, waits until the room has seen it there, and then tags.</summary>
 internal sealed class Reach
 {
     private VRRig target;
     private float tagAt;
 
-    /// <returns>True while busy with this player.</returns>
     public bool Go(VRRig rig)
     {
         if (!TagMods.CanTag(rig)) { Stop(); return false; }
@@ -107,7 +104,6 @@ internal sealed class TagEveryone : Mod
             return;
         }
 
-        // Someone who will not be tagged goes to the back of the line instead of holding it up.
         int next = left.IndexOf(current) + 1;
         current = left[next % left.Count];
         giveUp = Time.time + 1.5f;
@@ -132,7 +128,6 @@ internal sealed class TagAura : Mod
         if (Time.time < next) return;
         List<VRRig> near = Game.Others().FindAll(r => TagMods.CanTag(r) && Vector3.Distance(r.transform.position, Game.Me.transform.position) < TagMods.AuraRange * Game.Me.scaleFactor);
         foreach (VRRig rig in near) GameMode.ReportTag(rig.Creator);
-        // Over 50 tags a second gets you reported.
         next = Time.time + Mathf.Max(0.1f, near.Count * 0.025f);
     }
 }
@@ -195,7 +190,6 @@ internal sealed class SlingshotAim : Mod
 
     public override void Disable() => Active = false;
 
-    /// <summary>Always at full strength, however far you pull. Null when there is nobody to hit.</summary>
     public static Vector3? Aim(Vector3 from)
     {
         VRRig target = null;
@@ -212,7 +206,6 @@ internal sealed class SlingshotAim : Mod
 
         Vector3 to = Game.HeadOf(target) - from;
         Vector3 moving = target.LatestVelocity();
-        // Jumps mostly cancel out before the shot lands.
         moving.y /= 3f;
         const float roughSpeed = 20f;
         to += moving * (new Vector2(to.x, to.z).magnitude / roughSpeed);
@@ -225,7 +218,6 @@ internal sealed class SlingshotAim : Mod
 
 internal static class Ballistics
 {
-    /// <summary>The flatter of the two throws that hit <paramref name="to"/>; false when it is out of range.</summary>
     public static bool Throw(Vector3 to, float speed, float gravity, out Vector3 velocity)
     {
         var flat = new Vector3(to.x, 0f, to.z);

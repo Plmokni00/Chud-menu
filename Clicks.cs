@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace Chud.UI;
 
-/// <summary>Button sounds: the recorded ones from the Chud-menu-files repository, then a few generated here.</summary>
 internal static class Clicks
 {
     public static readonly string[] Names = { "Default button click", "Clicker trainer", "DDLC", "Minecraft Lever", "Skype", "Wood", "Tick", "Bubble", "Off" };
@@ -36,7 +35,6 @@ internal static class Clicks
 
     private static AudioClip Make(int kind)
     {
-        // Start pitch, end pitch, how fast it dies away, length in seconds.
         (float from, float to, float decay, float length) = kind switch
         {
             0 => (520f, 380f, 70f, 0.08f),

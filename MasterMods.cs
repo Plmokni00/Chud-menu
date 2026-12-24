@@ -8,7 +8,6 @@ using UnityEngine;
 
 namespace Chud.Mods;
 
-/// <summary>Only work while you are master of the room, because the master is who the game listens to.</summary>
 internal static class MasterMods
 {
     public static IEnumerable<Item> Items()
@@ -53,7 +52,6 @@ internal static class MasterMods
 
         GorillaTagManager game = Game.Infection;
         NetPlayer player = rig.isLocal ? NetworkSystem.Instance.LocalPlayer : rig.Creator;
-        // With few players the game has one "it" instead of a list of infected.
         if (game.isCurrentlyTag)
         {
             if (tagged) game.currentIt = player;
@@ -103,7 +101,6 @@ internal sealed class FlickerTag : Mod
     {
         if (Time.time < next) return;
         List<VRRig> rigs = who().ToList();
-        // Every tag is sent to the whole room, and over 50 a second gets you reported.
         next = Time.time + Mathf.Max(0.07f, rigs.Count / 60f);
         foreach (VRRig rig in rigs)
         {
