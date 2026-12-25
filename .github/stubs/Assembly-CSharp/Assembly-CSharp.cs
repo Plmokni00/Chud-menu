@@ -16,6 +16,23 @@ public class BodyDockPositions : global::UnityEngine.MonoBehaviour
 {
     public void RefreshTransferrableItems() => throw null;
 }
+public abstract class MonoBehaviourTick : global::UnityEngine.MonoBehaviour
+{
+}
+public class GameLight : global::UnityEngine.MonoBehaviour
+{
+    public const float DEFAULT_RANGE = 0.005f;
+    public bool IsRegistered { get => throw null; }
+    public global::UnityEngine.Light light;
+    public bool applyRange;
+    public int intensityMult;
+    public bool negativeLight;
+}
+public class GameLightingManager : global::MonoBehaviourTick
+{
+    public bool IsDynamicLightingEnabled { get => throw null; }
+    public static volatile global::GameLightingManager instance;
+}
 public class BuilderPiece : global::UnityEngine.MonoBehaviour
 {
     public bool isBuiltIntoTable;

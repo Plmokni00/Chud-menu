@@ -24,6 +24,7 @@ internal sealed class ZipperStand
     private static Mesh[] shapes;
 
     private readonly Transform[] bones = new Transform[ZipperBody.Bones.Length];
+    private readonly Shade shade = new();
     private readonly AudioSource voice;
     private Vector3 target, normal;
     private float hitAt = -10f;
@@ -34,7 +35,7 @@ internal sealed class ZipperStand
         for (int i = 0; i < bones.Length; i++)
         {
             if (shapes[i] == null) shapes[i] = ZipperBody.Make((ZipperBody.Joint)i);
-            bones[i] = Zipper.Part("Chud Zipper Man", i == 0 ? null : bones[(int)ZipperBody.Bones[i].On], shapes[i], Sculpt.Materials).transform;
+            bones[i] = Zipper.Part("Chud Zipper Man", i == 0 ? null : bones[(int)ZipperBody.Bones[i].On], shapes[i], shade.Materials).transform;
             bones[i].localPosition = ZipperBody.Bones[i].At;
         }
         bones[0].localScale = Vector3.one * (Tall * Game.Scale);
@@ -62,8 +63,10 @@ internal sealed class ZipperStand
         at = Game.Head.position + turn * (new Vector3(0.62f, 0.16f + Mathf.Sin(Time.time * 1.7f) * 0.03f, -0.3f) * Game.Scale);
     }
 
-    public void Show()
+    public void Show(bool lit)
     {
+        if (lit) shade.Follow(bones[0].position, Vector3.down, 5f * Game.Scale);
+        else shade.Bright();
         bones[0].localScale = Vector3.one * (Tall * Game.Scale);
         bool strike = Time.time < hitAt + Stay;
         Home(out Vector3 at, out Quaternion turn);
@@ -81,5 +84,9 @@ internal sealed class ZipperStand
             bones[i].localRotation = Quaternion.Slerp(bones[i].localRotation, Quaternion.Euler(pose[i] + new Vector3(sway, 0f, 0f)), ease);
     }
 
-    public void Remove() => Object.Destroy(bones[0].gameObject);
+    public void Remove()
+    {
+        Object.Destroy(bones[0].gameObject);
+        shade.Remove();
+    }
 }

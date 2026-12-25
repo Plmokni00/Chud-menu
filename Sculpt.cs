@@ -7,34 +7,35 @@ internal enum Paint { White, Skin, Blue, Navy, Gold, Pale, Brown, Black }
 
 internal sealed class Sculpt
 {
-    private const int Around = 18, Shades = 64;
+    public const int Shades = 64;
+
+    private const int Around = 18;
 
     private static readonly Rgb[] Colors = { 0xF1F3F7, 0xDDE1EA, 0x2F6FD0, 0x1B2F7A, 0xE8AE3A, 0xF3DF9C, 0x7A4A1C, 0x0A0A10 };
     private static readonly Rgb[] Shadows = { 0x9BA3B8, 0x9198B0, 0x173C8C, 0x0D173F, 0xA66A18, 0xB99A52, 0x472808, 0x0A0A10 };
     private static readonly Rgb[] Shines = { 0xFFFFFF, 0xF4F6FA, 0x86BCF7, 0x4766BE, 0xFFE9A0, 0xFFF9DC, 0x9B6530, 0x0A0A10 };
     private static readonly Vector3 Light = new Vector3(-0.35f, 0.75f, 0.55f).normalized;
 
-    private static Material paint;
+    private static Color[] swatch;
 
     private readonly List<Vector3> points = new(), normals = new();
     private readonly List<Vector2> spots = new();
     private readonly List<int> faces = new(), lines = new();
 
-    public static Material[] Materials => new[] { paint != null ? paint : paint = Mix(), Draw.Material(Colors[(int)Paint.Black]) };
+    public static int Rows => Colors.Length;
 
-    private static Material Mix()
+    public static Color[] Swatch => swatch ??= Mix();
+
+    private static Color[] Mix()
     {
-        var texture = new Texture2D(Shades, Colors.Length, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-        for (int row = 0; row < Colors.Length; row++)
+        var colors = new Color[Shades * Rows];
+        for (int i = 0; i < colors.Length; i++)
         {
-            for (int x = 0; x < Shades; x++)
-            {
-                float light = x / (Shades - 1f);
-                texture.SetPixel(x, row, (light < 0.42f ? Shadows[row] : light < 0.93f ? Colors[row] : Shines[row]).ToColor());
-            }
+            int row = i / Shades;
+            float light = i % Shades / (Shades - 1f);
+            colors[i] = (light < 0.42f ? Shadows[row] : light < 0.93f ? Colors[row] : Shines[row]).ToColor();
         }
-        texture.Apply();
-        return Draw.Textured(texture, Colors[(int)Paint.Blue]);
+        return colors;
     }
 
     public void Clear()

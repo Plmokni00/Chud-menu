@@ -202,9 +202,9 @@ internal sealed class ZipperMan : Mod
     {
         Vector3 eye = (Controls.UsesScreen ? Controls.FlatCamera : Game.Player.mainCamera).transform.position;
         foreach (Zipper zipper in placed) zipper.Show(eye);
-        room?.Entrance.Show(eye);
-        room?.Exit.Show(eye);
-        stand.Show();
+        room?.Entrance.Show(eye, false);
+        room?.Exit.Show(eye, false);
+        stand.Show(room == null);
     }
 
     public override void Disable()

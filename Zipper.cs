@@ -23,6 +23,7 @@ internal sealed class Zipper
     private readonly Mesh trim = new(), hole = new();
     private readonly GameObject dark;
     private readonly Sculpt sculpt = new();
+    private readonly Shade shade = new();
     private readonly List<Vector3> corners = new();
     private readonly List<int> faces = new();
     private readonly AudioSource noise;
@@ -71,12 +72,12 @@ internal sealed class Zipper
         Soften();
 
         dark = Part("Chud zipper hole", root, hole, inside);
-        Part("Chud zipper trim", root, trim, Sculpt.Materials);
+        Part("Chud zipper trim", root, trim, shade.Materials);
 
         if (body == null || tab == null) Shape();
-        slider = Part("Chud zipper slider", root, body, Sculpt.Materials).transform;
+        slider = Part("Chud zipper slider", root, body, shade.Materials).transform;
         slider.localScale = Vector3.one * size;
-        pull = Part("Chud zipper pull", root, tab, Sculpt.Materials).transform;
+        pull = Part("Chud zipper pull", root, tab, shade.Materials).transform;
         pull.localScale = Vector3.one * size;
 
         noise = slider.gameObject.AddComponent<AudioSource>();
@@ -266,9 +267,10 @@ internal sealed class Zipper
         if (!noise.isPlaying) noise.Play();
     }
 
-    public void Show(Vector3 eye)
+    public void Show(Vector3 eye, bool lit = true)
     {
         Follow();
+        if (lit && !Gone) shade.Follow(Middle + Out * (0.15f * size), -Out, 0.4f * size);
         if (dirty) Rebuild();
         Look(root.InverseTransformPoint(eye));
 
@@ -412,6 +414,7 @@ internal sealed class Zipper
     public void Remove()
     {
         Object.Destroy(root.gameObject);
+        shade.Remove();
         Object.Destroy(trim);
         Object.Destroy(hole);
     }
