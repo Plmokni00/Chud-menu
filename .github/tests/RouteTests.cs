@@ -47,11 +47,6 @@ internal static class RouteTests
         flipped.Frames.Add(Frame(1f, 0f, -1f));
         check(Near(flipped.At(0.5f)[Route.Turns + 3], 1f), "Macro: hands turn the short way");
 
-        Route other = Line("b", 5f, 5f + 10f);
-        check(Route.Pick(new[] { route, other }, new Vector3(5.2f, 0f, 0f), 2f, out float at) == other && at == 0f, "Macro: a start beats the middle of another line");
-        check(Route.Pick(new[] { route }, new Vector3(6.1f, 0f, 1f), 2f, out at) == route && Near(at, 0.6f), "Macro: joins in the middle");
-        check(Route.Pick(new[] { route }, new Vector3(0f, 9f, 0f), 2f, out _) == null, "Macro: too far away does nothing");
-
         byte[] file = Bytes(route);
         Route back = Route.Read(new MemoryStream(file), "again");
         check(back.Zone == "city" && back.Frames.Count == 11 && Near(Route.Spot(back.At(0.3f)).x, 3f), "Macro: saving and loading keeps it");

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using Chud.Core;
 using Chud.Menu;
 using Chud.UI;
@@ -13,142 +12,183 @@ namespace Chud.Mods;
 
 internal static class Macros
 {
-    public static readonly List<Route> Saved = new();
-    public static readonly PlayMacros Player = new();
-    public static readonly RecordMacro Recorder = new();
-    public static float Speed = 1f;
-    public static bool Loop;
+    private const float Longest = 300f, Shortest = 0.3f, Every = 0.01f;
 
-    private static int taken = -1;
+    private static readonly Mod Recorder = new MacroRecorder(), Gun = new MacroGun();
+    private static readonly Mod Looping = Safety.Switch("Loop Macros", "Repeats a macro while you hold right trigger", false, on => Loop = on);
+    private static readonly List<Macro> Saved = new();
+
+    public static bool Loop;
+    public static Macro Playing;
+
+    private static Route recording, finished;
+    private static MacroGhost ghost;
+    private static float began;
+
+    public static bool Recording => recording != null;
 
     private static string Folder => Path.Combine(Config.Folder, "Macros");
 
-    public static string Button => !Controls.IsVr ? "T" : Controls.MenuOnRight ? "A" : "X";
-
     public static IEnumerable<Item> Items()
     {
-        yield return Player;
         yield return Recorder;
-        yield return new Command { Name = "Saved Macros", Tip = "Play, rename or delete them", Run = Open };
-        yield return Safety.Switch("Loop Macros", "Starts over at the end until you press X", false, on => Loop = on);
-        yield return Movement.Numbers("Macro Speed", "1 is how fast you did it", 2, v => Speed = v, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).In("x");
+        yield return Gun;
+        yield return Looping;
+        if (finished != null) yield return new Command { Name = "Save Last Recording", Tip = "You did not save it yet", Run = AskToSave };
+        foreach (Macro macro in Saved) yield return macro;
+        yield return new Command { Name = "Rename Macro", Tip = "Pick one, then type its new name", Run = () => Pick("Rename Macro", Rename) };
+        yield return new Command { Name = "Delete Macro", Tip = "Pick one. It asks you first.", Run = () => Pick("Delete Macro", Delete) };
+        yield return new Command { Name = "Open Macros Folder", Tip = "Each file is one macro. Send them to friends or drop theirs in.", Run = OpenFolder };
+        yield return new Command { Name = "Reload Macros", Tip = "Shows the ones you dropped in the folder", Run = Reload };
     }
 
-    public static bool Take()
+    public static void Begin(VRRig rig)
     {
-        if (!Controls.Off.PrimaryDown || MenuHost.IsOpen || taken == Time.frameCount) return false;
-        taken = Time.frameCount;
-        return true;
+        recording = new Route { Zone = ZoneManagement.instance == null ? "" : ZoneManagement.instance.activeZones.Select(z => z.ToString()).FirstOrDefault() ?? "" };
+        began = Time.time;
+        ghost = new MacroGhost();
+        Add(rig);
+        ghost.Show(recording.Frames[0], "Recording", Role.Danger);
+        Toasts.Show("Recording macro", "Let go to stop", Tone.Alert);
+    }
+
+    public static void Add(VRRig rig)
+    {
+        float time = Time.time - began;
+        if (recording.Frames.Count == 0 || time <= Longest && time - recording.Length >= Every) recording.Frames.Add(Sample(rig, time));
+    }
+
+    public static void Finish()
+    {
+        Route made = recording;
+        recording = null;
+        ghost.Remove();
+        if (made.Length < Shortest)
+        {
+            Toasts.Show("Macro not saved", "Hold it for longer", Tone.Warn);
+            return;
+        }
+
+        finished = made;
+        Catalog.RefreshMacros();
+        AskToSave();
+        Toasts.Show("Macro recorded", "Open your menu to save it", Tone.Done);
+    }
+
+    private static void AskToSave() => Catalog.Open("Save this macro?", () => new List<Item>
+    {
+        new Info { Name = "Length", Text = () => finished == null ? "" : Seconds(finished) },
+        new Command { Name = "Yes", Tip = "Then you name it", Run = () => Catalog.Ask("Name your macro", FreeName(), Save) },
+        new Command { Name = "No", Tip = "Throws it away", Run = () => { finished = null; Done(); } }
+    });
+
+    private static string Seconds(Route route) => route.Length.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " seconds";
+
+    private static void Done()
+    {
+        Catalog.RefreshMacros();
+        Catalog.GoTo("Macros");
+    }
+
+    private static string FreeName()
+    {
+        int number = 1;
+        while (Taken("Macro " + number)) number++;
+        return "Macro " + number;
     }
 
     private static string FileOf(string name) => Path.Combine(Folder, name + ".macro");
+
+    private static bool Taken(string name) => File.Exists(FileOf(name)) || Catalog.Items.Any(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    private static string Clean(string name) => string.Concat(name.Split(Path.GetInvalidFileNameChars())).Trim(' ', '.');
+
+    private static void Save(string typed)
+    {
+        string name = Clean(typed);
+        if (name == "" || Taken(name))
+        {
+            if (name != "") Toasts.Show("That name is taken", null, Tone.Warn);
+            AskToSave();
+            return;
+        }
+
+        bool saved = Log.Try("Saving a macro", () =>
+        {
+            Directory.CreateDirectory(Folder);
+            string temp = FileOf(name) + ".tmp";
+            finished.Write(File.Create(temp));
+            File.Move(temp, FileOf(name));
+        });
+        if (!saved)
+        {
+            Toasts.Show("Could not save it", null, Tone.Alert);
+            AskToSave();
+            return;
+        }
+
+        var macro = new Macro(name, finished);
+        Saved.Add(macro);
+        finished = null;
+        Done();
+        Catalog.Set(macro, true, false);
+        Toasts.Show("Saved " + name, macro.Tip, Tone.Done);
+    }
 
     public static void Load() => Log.Try("Reading the macros folder", () =>
     {
         Directory.CreateDirectory(Folder);
         List<string> names = Directory.GetFiles(Folder, "*.macro").Select(Path.GetFileNameWithoutExtension).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
-        Saved.RemoveAll(r => !names.Contains(r.Name));
-        foreach (string name in names.Where(n => Saved.All(r => r.Name != n)))
-            if (!Log.Try("Reading the macro " + name, () => Saved.Add(Route.Read(File.OpenRead(FileOf(name)), name)))) Toasts.Show("Can't read " + name, "That macro file is damaged", Tone.Warn);
+        Saved.RemoveAll(m => !names.Contains(m.Name));
+        foreach (string name in names.Where(n => Saved.All(m => m.Name != n)))
+            if (!Log.Try("Reading the macro " + name, () => Saved.Add(new Macro(name, Route.Read(File.OpenRead(FileOf(name)), name)))))
+                Toasts.Show("Can't read " + name, "That macro file is damaged", Tone.Warn);
     });
 
-    public static bool Save(Route route)
-    {
-        string place = route.Zone == "" ? "Macro" : Regex.Replace(char.ToUpperInvariant(route.Zone[0]) + route.Zone.Substring(1), "(?<=[a-z])(?=[A-Z0-9])", " ");
-        return Log.Try("Saving a macro", () =>
-        {
-            Directory.CreateDirectory(Folder);
-            route.Name = Free(place + " ", 1);
-            string temp = FileOf(route.Name) + ".tmp";
-            route.Write(File.Create(temp));
-            File.Move(temp, FileOf(route.Name));
-            Saved.Add(route);
-        });
-    }
-
-    private static string Free(string name, int number)
-    {
-        while (File.Exists(FileOf(name + number))) number++;
-        return name + number;
-    }
-
-    private static List<string> Zones() =>
-        ZoneManagement.instance == null ? new List<string>() : ZoneManagement.instance.activeZones.Select(z => z.ToString()).ToList();
-
-    public static string Zone() => Zones().FirstOrDefault() ?? "";
-
-    private static void Open()
+    private static void Reload()
     {
         Load();
-        Catalog.Open("Saved Macros", All);
+        Catalog.RefreshMacros();
+        Toasts.Show("Macros reloaded", Saved.Count == 1 ? "You have 1" : "You have " + Saved.Count, Tone.Done);
     }
 
-    private static List<Item> All()
+    private static void Pick(string title, Action<Macro> then) => Catalog.Open(title, () =>
     {
-        var items = new List<Item> { new Command { Name = "Open Macros Folder", Tip = "Each file is one macro. Send them to friends or drop theirs in.", Run = OpenFolder } };
-        if (Saved.Count == 0) items.Add(new Info { Name = "None", Text = () => "None yet. Turn on Record Macro." });
-        items.AddRange(Saved.Select(r => new Command { Name = r.Name, Tip = About(r), Run = () => Show(r) }));
+        var items = new List<Item>(Saved.Select(m => new Command { Name = m.Name, Tip = Seconds(m.Route), Run = () => then(m) }));
+        if (items.Count == 0) items.Add(new Info { Name = "None", Text = () => "You have no macros yet" });
         return items;
-    }
-
-    private static string About(Route route) => Mathf.Max(1, Mathf.RoundToInt(route.Length)) + " seconds" + (route.Zone == "" ? "" : ", starts in " + route.Zone);
-
-    private static void Show(Route route) => Catalog.Open(route.Name, () => new List<Item>
-    {
-        new Command { Name = "Back to Macros", Tip = "Shows all of them again", Run = Open },
-        new Info { Name = "About", Text = () => About(route) },
-        new Command { Name = "Play Now", Tip = "Takes you to the start and plays it", Run = () => Go(route, true) },
-        new Command { Name = "Go to Start", Tip = "Takes you there without playing it", Run = () => Go(route, false) },
-        new Command { Name = "Rename", Tip = "Type a new name for it", Run = () => Catalog.Ask("Rename " + route.Name, route.Name, name => Rename(route, name)) },
-        new Command { Name = "Delete", Tip = "Asks you first", Run = () => Sure(route) }
     });
 
-    private static void Sure(Route route) => Catalog.Open("Delete " + route.Name + "?", () => new List<Item>
+    private static void Rename(Macro macro) => Catalog.Ask("Rename " + macro.Name, macro.Name, typed =>
     {
-        new Command { Name = "Keep It", Tip = "Goes back", Run = () => Show(route) },
-        new Command { Name = "Delete It", Tip = "You can't get it back", Run = () => Delete(route) }
-    });
-
-    private static void Go(Route route, bool play)
-    {
-        if (route.Zone != "" && Zones().Count > 0 && !Zones().Contains(route.Zone))
+        string name = Clean(typed);
+        bool same = string.Equals(name, macro.Name, StringComparison.OrdinalIgnoreCase);
+        if (name != "" && name != macro.Name)
         {
-            Toasts.Show("You are in the wrong map", "It starts in " + route.Zone, Tone.Warn);
-            return;
-        }
-
-        Player.Stop();
-        Game.TeleportTo(Game.Player.bodyCollider.transform.position + Route.Spot(route.Frames[0]) - Game.Head.position);
-        if (!play) return;
-        Catalog.Set(Player, true, false);
-        Player.Begin(route, 0f);
-    }
-
-    private static void Rename(Route route, string name)
-    {
-        name = string.Concat(name.Split(Path.GetInvalidFileNameChars())).Trim(' ', '.');
-        if (name != "" && name != route.Name)
-        {
-            bool taken = !string.Equals(name, route.Name, StringComparison.OrdinalIgnoreCase) && File.Exists(FileOf(name));
-            if (taken) Toasts.Show("That name is taken", null, Tone.Warn);
-            else if (Log.Try("Renaming a macro", () => File.Move(FileOf(route.Name), FileOf(name)))) route.Name = name;
+            if (!same && Taken(name)) Toasts.Show("That name is taken", null, Tone.Warn);
+            else if (Log.Try("Renaming a macro", () => File.Move(FileOf(macro.Name), FileOf(name))))
+            {
+                macro.Name = name;
+                Config.Changed();
+            }
             else Toasts.Show("Could not rename it", null, Tone.Alert);
         }
-        Show(route);
-    }
+        Done();
+    });
 
-    private static void Delete(Route route)
+    private static void Delete(Macro macro) => Catalog.Open("Delete " + macro.Name + "?", () => new List<Item>
     {
-        if (!Log.Try("Deleting a macro", () => File.Delete(FileOf(route.Name))))
+        new Command
         {
-            Toasts.Show("Could not delete it", null, Tone.Alert);
-            return;
-        }
-
-        Player.Forget(route);
-        Toasts.Show("Deleted " + route.Name, null, Tone.Off);
-        Open();
-    }
+            Name = "Yes", Tip = "You can't get it back", Run = () =>
+            {
+                if (Log.Try("Deleting a macro", () => File.Delete(FileOf(macro.Name)))) Saved.Remove(macro);
+                else Toasts.Show("Could not delete it", null, Tone.Alert);
+                Done();
+            }
+        },
+        new Command { Name = "No", Tip = "Keeps it", Run = Done }
+    });
 
     private static void OpenFolder()
     {
@@ -160,11 +200,15 @@ internal static class Macros
 
     private static VRMap[] Fingers(VRRig rig) => new VRMap[] { rig.leftThumb, rig.leftIndex, rig.leftMiddle, rig.rightThumb, rig.rightIndex, rig.rightMiddle };
 
-    public static float[] Sample(VRRig rig, float time)
+    private static Vector3 Eyes(VRRig rig) => rig == Game.Me
+        ? Game.Head.position
+        : rig.head.rigTarget.position - rig.head.rigTarget.rotation * rig.head.trackingPositionOffset * rig.scaleFactor;
+
+    private static float[] Sample(VRRig rig, float time)
     {
         var frame = new float[Route.Size];
         frame[0] = time;
-        Put(Route.Head, Game.Head.position);
+        Put(Route.Head, Eyes(rig));
         Transform[] parts = Parts(rig);
         for (int i = 0; i < parts.Length; i++)
         {
@@ -182,15 +226,16 @@ internal static class Macros
         }
     }
 
+    public static Quaternion Turn(float[] frame, int part)
+    {
+        int at = Route.Turns + part * 4;
+        return new Quaternion(frame[at], frame[at + 1], frame[at + 2], frame[at + 3]).normalized;
+    }
+
     public static void Apply(VRRig rig, float[] frame, Vector3 offset)
     {
         Transform[] parts = Parts(rig);
-        for (int i = 0; i < parts.Length; i++)
-        {
-            int turn = Route.Turns + i * 4;
-            parts[i].SetPositionAndRotation(Route.Spot(frame, Route.Places + i * 3) + offset,
-                new Quaternion(frame[turn], frame[turn + 1], frame[turn + 2], frame[turn + 3]).normalized);
-        }
+        for (int i = 0; i < parts.Length; i++) parts[i].SetPositionAndRotation(Route.Spot(frame, Route.Places + i * 3) + offset, Turn(frame, i));
 
         VRMap[] fingers = Fingers(rig);
         for (int i = 0; i < fingers.Length; i++)
@@ -201,108 +246,130 @@ internal static class Macros
     }
 }
 
-internal sealed class RecordMacro : Mod
+internal sealed class MacroRecorder : Mod
 {
-    private const float Longest = 300f, Every = 0.01f;
+    private bool mine;
 
-    private Route route;
-    private LineRenderer line;
-    private float began;
+    public MacroRecorder() { Name = "Macro Recorder"; Tip = "Hold left trigger to record, let go to stop. On PC hold G."; Remembered = false; }
 
-    public RecordMacro() { Name = "Record Macro"; Tip = "Press X to start, then X again to stop and save"; Remembered = false; }
+    private static bool Held => Controls.IsVr ? Controls.Off.Trigger : Controls.Aim.Primary;
 
     public override void Tick()
     {
-        if (Macros.Player.Playing) return;
-        if (route != null && Time.time - began >= Longest) Catalog.Set(this, false, false);
-        else if (!Macros.Take()) return;
-        else if (route != null) Catalog.Set(this, false, false);
-        else if (RigPose.Driven) Toasts.Show("Can't record right now", "Another mod is moving your body", Tone.Warn);
-        else Begin();
-    }
-
-    private void Begin()
-    {
-        route = new Route { Zone = Macros.Zone() };
-        began = Time.time;
-        line = Draw.Line("Chud macro recording", 0.02f, false, 0);
-        Draw.Tint(line, Theme.Current[Role.Danger].ToColor());
-        Game.Tagger.StartVibration(Controls.Off.IsLeft, 0.5f, 0.1f);
-        Toasts.Show("Recording", "Press " + Macros.Button + " to stop", Tone.Alert);
+        if (mine && !Held) Stop();
+        else if (!mine && Held && !Macros.Recording && Macros.Playing == null && !MenuHost.IsOpen)
+        {
+            mine = true;
+            Macros.Begin(Game.Me);
+        }
     }
 
     public override void RigTick(VRRig rig)
     {
-        if (route == null) return;
-        float time = Time.time - began;
-        if (route.Frames.Count > 0 && time - route.Length < Every) return;
-        route.Frames.Add(Macros.Sample(rig, route.Frames.Count == 0 ? 0f : time));
-        if (route.Frames.Count % 6 != 1) return;
-        line.positionCount++;
-        line.SetPosition(line.positionCount - 1, Game.Head.position);
+        if (mine) Macros.Add(rig);
     }
 
     public override void Disable()
     {
-        if (route == null) return;
-        Route made = route;
-        route = null;
-        Draw.Remove(line);
-        Game.Tagger.StartVibration(Controls.Off.IsLeft, 0.5f, 0.1f);
-        if (made.Length < 0.5f) Toasts.Show("Not saved", "That was too short", Tone.Warn);
-        else if (!Macros.Save(made)) Toasts.Show("Could not save it", null, Tone.Alert);
-        else
-        {
-            Catalog.Set(Macros.Player, true, false);
-            Toasts.Show("Saved " + made.Name, "Stand on the line and press " + Macros.Button + " to play it", Tone.Done);
-        }
+        if (mine) Stop();
+    }
+
+    private void Stop()
+    {
+        mine = false;
+        Macros.Finish();
     }
 }
 
-internal sealed class PlayMacros : Mod
+internal sealed class MacroGun : Gun
 {
-    private const float Reach = 2f, Sight = 30f, Glide = 10f, Close = 0.5f, Pushed = 3f, Recent = 0.05f;
+    private bool mine;
 
-    private readonly Dictionary<Route, LineRenderer> lines = new();
-    private readonly GameObject[] ghost = new GameObject[3];
-    private TextMeshPro label;
-    private Route playing, near;
-    private float time, nearTime, nextLook;
-    private bool ready;
+    public MacroGun() { Name = "Macro Gun"; Tip = "Shoot someone and hold trigger to record what they do"; Locks = true; }
+
+    protected override void Hold(VRRig rig)
+    {
+        if (Locked == null || mine || Macros.Recording || MenuHost.IsOpen) return;
+        mine = true;
+        Macros.Begin(Locked);
+    }
+
+    public override void LateTick()
+    {
+        base.LateTick();
+        if (!mine) return;
+        if (Locked == null || !Controls.Aim.Trigger) Stop();
+        else Macros.Add(Locked);
+    }
+
+    public override void Disable()
+    {
+        if (mine) Stop();
+        base.Disable();
+    }
+
+    private void Stop()
+    {
+        mine = false;
+        Macros.Finish();
+    }
+}
+
+internal sealed class Macro : Mod
+{
+    private const float Reach = 1f, Ahead = 1f, Glide = 10f, Arrive = 0.1f, Close = 0.5f, Pushed = 3f, Recent = 0.05f;
+
+    public readonly Route Route;
+
+    private MacroGhost ghost;
+    private float time, glide;
+    private bool used;
     private Vector3 offset, expected;
     private float[] frame;
 
-    public bool Playing => playing != null;
+    public Macro(string name, Route route)
+    {
+        Name = name;
+        Route = route;
+        Tip = "Stand on its ghost and hold right trigger to play it. On PC hold G.";
+    }
 
-    public PlayMacros() { Name = "Play Macros"; Tip = "Shows your macros. Stand on a line and press X to play or stop."; }
+    private bool Mine => Macros.Playing == this;
 
-    public override void Enable() => Macros.Load();
+    private static bool Held => Controls.Aim.Trigger || !Controls.IsVr && Controls.Aim.Primary;
 
     public override void Tick()
     {
-        if (Playing)
+        if (Mine)
         {
-            if (Macros.Take()) Stop();
-            else Step();
-            return;
+            if (Held)
+            {
+                Step();
+                return;
+            }
+            Stop();
         }
 
-        if (Macros.Recorder.On || !Macros.Take()) return;
-        Route route = Route.Pick(Macros.Saved, Game.Head.position, Reach, out float at);
-        if (route != null) Begin(route, at);
-        else Toasts.Show("No macro here", "Stand on one of the lines first", Tone.Warn);
+        if (!Held) used = false;
+        else if (!used && Macros.Playing == null && !Macros.Recording && !MenuHost.IsOpen && (Route.Spot(Route.Frames[0]) - Game.Head.position).magnitude < Reach) Begin();
     }
 
-    public void Begin(Route route, float at)
+    private void Begin()
     {
-        playing = route;
-        time = at;
-        frame = route.At(at);
+        Macros.Playing = this;
+        used = true;
+        time = 0f;
+        frame = Route.Frames[0];
         expected = Game.Head.position;
-        offset = expected - Route.Spot(frame);
+        GlideFrom(expected - Route.Spot(frame));
         Walls.Pass(this, true);
         RigPose.Claim(this, rig => Macros.Apply(rig, frame, offset));
-        Game.Tagger.StartVibration(Controls.Off.IsLeft, 0.3f, 0.05f);
+    }
+
+    private void GlideFrom(Vector3 away)
+    {
+        offset = away;
+        glide = Mathf.Max(Glide, away.magnitude / Arrive);
     }
 
     private void Step()
@@ -315,119 +382,79 @@ internal sealed class PlayMacros : Mod
             return;
         }
 
-        if (offset.magnitude < Close) time += Time.deltaTime * Macros.Speed;
-        if (time >= playing.Length)
+        if (offset.magnitude < Close) time += Time.deltaTime;
+        if (time >= Route.Length)
         {
             if (!Macros.Loop)
             {
                 Stop();
                 return;
             }
-            offset += Route.Spot(playing.At(playing.Length)) - Route.Spot(playing.Frames[0]);
+            GlideFrom(offset + Route.Spot(Route.At(Route.Length)) - Route.Spot(Route.Frames[0]));
             time = 0f;
         }
 
-        offset = Vector3.MoveTowards(offset, Vector3.zero, Glide * Time.deltaTime);
-        frame = playing.At(time);
+        offset = Vector3.MoveTowards(offset, Vector3.zero, glide * Time.deltaTime);
+        frame = Route.At(time);
         expected = Route.Spot(frame) + offset;
         Game.MoveBy(expected - head);
     }
 
-    public void Stop(bool keepSpeed = true)
+    private void Stop(bool keepSpeed = true)
     {
-        if (!Playing) return;
         Vector3 speed = Vector3.zero;
-        time = Mathf.Min(time, playing.Length);
-        if (keepSpeed && time > Recent && offset.magnitude < Close)
-            speed = (Route.Spot(playing.At(time)) - Route.Spot(playing.At(time - Recent))) / Recent * Macros.Speed;
-        playing = null;
+        time = Mathf.Min(time, Route.Length);
+        if (time > Recent && offset.magnitude < Close) speed = (Route.Spot(Route.At(time)) - Route.Spot(Route.At(time - Recent))) / Recent;
+        Macros.Playing = null;
         Walls.Pass(this, false);
         RigPose.Release(this);
         if (keepSpeed) Game.Player.SetPlayerVelocity(speed);
     }
 
-    public void Forget(Route route)
-    {
-        if (playing == route) Stop();
-        nextLook = 0f;
-    }
-
     public override void LateTick()
     {
-        if (Time.time >= nextLook) Look();
-        bool show = near != null && !Playing && !Macros.Recorder.On;
-        if (label == null) Make();
-        label.gameObject.SetActive(show);
-        foreach (GameObject ball in ghost) ball.SetActive(show);
-        if (!show) return;
-
-        float[] pose = near.At(Time.time * Macros.Speed % near.Length);
-        for (int i = 0; i < ghost.Length; i++) ghost[i].transform.position = Route.Spot(pose, Route.Places + 3 + i * 3);
-
-        Vector3 at = Route.Spot(near.At(ready ? nearTime : 0f)) + Vector3.up * 0.45f;
-        Camera screen = Controls.IsVr ? null : Controls.FlatCamera;
-        Vector3 away = at - (screen != null ? screen.transform.position : Game.Head.position);
-        label.transform.SetPositionAndRotation(at, Quaternion.LookRotation(away, Vector3.up));
-        label.text = ready ? near.Name + "\nPress " + Macros.Button : near.Name;
-    }
-
-    private void Look()
-    {
-        nextLook = Time.time + 0.25f;
-        Vector3 head = Game.Head.position;
-        near = Route.Pick(Macros.Saved, head, Reach, out nearTime);
-        ready = near != null;
-        if (!ready) near = Route.Pick(Macros.Saved, head, Sight, out _);
-
-        List<Route> seen = Macros.Saved.Where(r => { r.Nearest(head, out float far); return far <= Sight; }).ToList();
-        foreach (Route route in lines.Keys.Except(seen).ToList())
-        {
-            Draw.Remove(lines[route]);
-            lines.Remove(route);
-        }
-
-        foreach (Route route in seen)
-        {
-            if (!lines.ContainsKey(route)) lines[route] = Trace(route);
-            Draw.Tint(lines[route], Theme.Current[route == near ? Role.Accent : Role.Track].ToColor());
-        }
-
-        if (ghost[0] == null) return;
-        foreach (GameObject ball in ghost) Draw.Tint(ball, Theme.Current.Accent.ToColor());
-    }
-
-    private static LineRenderer Trace(Route route)
-    {
-        Vector3[] points = route.Frames.Where((_, i) => i % 6 == 0 || i == route.Frames.Count - 1).Select(f => Route.Spot(f)).ToArray();
-        LineRenderer line = Draw.Line("Chud macro", 0.02f, false, points.Length);
-        line.SetPositions(points);
-        return line;
-    }
-
-    private void Make()
-    {
-        for (int i = 0; i < ghost.Length; i++)
-        {
-            ghost[i] = Draw.Ball("Chud macro ghost", i == 0 ? 0.24f : 0.1f);
-            Draw.Tint(ghost[i], Theme.Current.Accent.ToColor());
-        }
-        label = Draw.Label(null, Vector3.zero, 900f, 260f, "", 90f, Color.white, TextAlignmentOptions.Bottom, true);
-        label.transform.localScale = Vector3.one * 0.001f;
+        ghost ??= new MacroGhost();
+        ghost.Show(Mine ? Route.At(time + Ahead) : Route.Frames[0], Name, Role.Accent);
     }
 
     public override void Disable()
     {
-        Stop();
-        foreach (LineRenderer line in lines.Values) Draw.Remove(line);
-        lines.Clear();
-        Draw.Remove(label);
-        label = null;
-        for (int i = 0; i < ghost.Length; i++)
+        if (Mine) Stop();
+        used = false;
+        ghost?.Remove();
+        ghost = null;
+    }
+}
+
+internal sealed class MacroGhost
+{
+    private readonly GameObject[] parts = { Draw.Ball("Chud macro head", 0.2f), Draw.Ball("Chud macro hand", 0.1f), Draw.Ball("Chud macro hand", 0.1f) };
+    private readonly TextMeshPro label = Draw.Label(null, Vector3.zero, 900f, 200f, "", 90f, Color.white, TextAlignmentOptions.Bottom, true);
+
+    public MacroGhost()
+    {
+        parts[0].transform.localScale = new Vector3(0.2f, 0.2f, 0.3f);
+        label.transform.localScale = Vector3.one * 0.001f;
+    }
+
+    public void Show(float[] frame, string name, Role role)
+    {
+        Color color = Theme.Current[role].ToColor();
+        for (int i = 0; i < parts.Length; i++)
         {
-            if (ghost[i] != null) Draw.Remove(ghost[i].transform);
-            ghost[i] = null;
+            parts[i].transform.SetPositionAndRotation(Route.Spot(frame, Route.Places + 3 + i * 3), Macros.Turn(frame, i + 1));
+            Draw.Tint(parts[i], color);
         }
-        near = null;
-        nextLook = 0f;
+
+        Vector3 at = parts[0].transform.position + Vector3.up * 0.3f;
+        Camera screen = Controls.IsVr ? null : Controls.FlatCamera;
+        label.transform.SetPositionAndRotation(at, Quaternion.LookRotation(at - (screen != null ? screen.transform.position : Game.Head.position), Vector3.up));
+        label.text = name;
+    }
+
+    public void Remove()
+    {
+        foreach (GameObject part in parts) Draw.Remove(part.transform);
+        Draw.Remove(label);
     }
 }

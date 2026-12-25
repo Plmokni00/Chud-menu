@@ -33,7 +33,7 @@ internal sealed class Runner : MonoBehaviour
     {
         if (!started || !Game.Ready) return;
         Catalog.LateTick();
-        Log.Try("Ghost body", () => GhostBody.Show(RigPose.Driven && !Macros.Player.Playing));
+        Log.Try("Ghost body", () => GhostBody.Show(RigPose.Driven && Macros.Playing == null));
         Log.Try("Menu", MenuHost.LateTick);
         Log.Try("Notifications", Toasts.LateTick);
     }

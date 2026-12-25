@@ -121,7 +121,17 @@ namespace Chud.Mods
 
     internal static class Macros
     {
-        public static IEnumerable<Item> Items() => Fake.Many("Play Macros");
+        public static IEnumerable<Item> Items() => Names.Select(Make).ToList();
+
+        private static readonly Dictionary<string, Item> Made = new();
+
+        private static Item Make(string name) => Made.TryGetValue(name, out Item made) ? made : Made[name] = new Fake(name);
+
+        public static List<string> Names = new() { "Macro Recorder" };
+
+        public static void Load()
+        {
+        }
     }
 
     internal static class Visuals

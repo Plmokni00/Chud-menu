@@ -15,7 +15,7 @@ internal static class Catalog
         "Settings", "Enabled Mods", "Movement Mods", "Macros", "Visual Mods", "Fun Mods", "Misc Mods",
         "Rig Mods", "Infection Mods", "Room Mods", "Master Mods", "Soundboard", "Credits"
     };
-    private const int ActiveTab = 1, SoundsTab = 11;
+    private const int ActiveTab = 1, MacrosTab = 3, SoundsTab = 11;
 
     private static readonly List<Item>[] Tabs = Names.Select(_ => new List<Item>()).ToArray();
 
@@ -61,7 +61,6 @@ internal static class Catalog
     {
         Add("Settings", Options.Items());
         Add("Movement Mods", Movement.Items());
-        Add("Macros", Macros.Items());
         Add("Visual Mods", Visuals.Items());
         Add("Fun Mods", Fun.Items());
         Add("Misc Mods", Safety.Items());
@@ -71,6 +70,8 @@ internal static class Catalog
         Add("Master Mods", MasterMods.Items());
         Add("Credits", Options.Credits());
         RefreshSounds();
+        Macros.Load();
+        RefreshMacros();
     }
 
     private static void Add(string name, IEnumerable<Item> items)
@@ -88,6 +89,21 @@ internal static class Catalog
         Tabs[SoundsTab].Clear();
         Tabs[SoundsTab].AddRange(Soundboard.Items());
     }
+
+    public static void RefreshMacros()
+    {
+        List<Item> old = Tabs[MacrosTab].ToList();
+        List<Item> now = Macros.Items().GroupBy(i => i.Name, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
+            .Where(i => Items.Except(old).All(other => !string.Equals(other.Name, i.Name, StringComparison.OrdinalIgnoreCase))).ToList();
+        foreach (Mod gone in old.Except(now).OfType<Mod>()) Set(gone, false, false);
+        Items.RemoveAll(old.Contains);
+        Items.AddRange(now);
+        Tabs[MacrosTab].Clear();
+        Tabs[MacrosTab].AddRange(now);
+        MenuHost.Redraw();
+    }
+
+    public static void GoTo(string name) => Press("tab:" + Array.IndexOf(Names, name));
 
     public static void Set(Mod mod, bool on, bool tell = true)
     {

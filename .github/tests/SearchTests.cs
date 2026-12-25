@@ -12,6 +12,7 @@ internal static class SearchTests
         Search(check);
         Pages(check);
         Naming(check);
+        MacroButtons(check);
         Following(check);
     }
 
@@ -116,6 +117,21 @@ internal static class SearchTests
         Say("noclip");
         Catalog.Press("done");
         check(told == null && !Catalog.Asking, "Naming: Home forgets the question");
+    }
+
+    private static void MacroButtons(Action<bool, string> check)
+    {
+        Chud.Mods.Macros.Names.Add("City Jump");
+        Chud.Mods.Macros.Names.Add("fly");
+        Catalog.RefreshMacros();
+        Catalog.GoTo("Macros");
+        check(Names(Catalog.View()) == "Macro Recorder,City Jump", "Macros: each one is a button, and one called Fly can't clash with the mod");
+        Catalog.Press("row:City Jump");
+        var macro = (Mod)Catalog.Items.Find(i => i.Name == "City Jump");
+        check(macro.On, "Macros: its button turns it on");
+        Chud.Mods.Macros.Names.Remove("City Jump");
+        Catalog.RefreshMacros();
+        check(Names(Catalog.View()) == "Macro Recorder" && !macro.On && !Catalog.Items.Contains(macro), "Macros: a deleted one is switched off and gone");
     }
 
     private static void Following(Action<bool, string> check)

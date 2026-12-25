@@ -39,35 +39,6 @@ internal sealed class Route
         return made;
     }
 
-    public float Nearest(Vector3 from, out float distance)
-    {
-        float time = 0f, best = float.MaxValue;
-        foreach (float[] frame in Frames)
-        {
-            float far = (Spot(frame) - from).sqrMagnitude;
-            if (far >= best) continue;
-            best = far;
-            time = frame[0];
-        }
-        distance = MathF.Sqrt(best);
-        return time;
-    }
-
-    public static Route Pick(IEnumerable<Route> routes, Vector3 from, float reach, out float time)
-    {
-        Route start = null, along = null;
-        float startAway = reach, alongAway = reach, alongTime = 0f;
-        foreach (Route route in routes)
-        {
-            float away = (Spot(route.Frames[0]) - from).magnitude;
-            if (away <= startAway) (start, startAway) = (route, away);
-            float at = route.Nearest(from, out away);
-            if (away <= alongAway) (along, alongAway, alongTime) = (route, away, at);
-        }
-        time = start != null ? 0f : alongTime;
-        return start ?? along;
-    }
-
     public void Write(Stream file)
     {
         using var writer = new BinaryWriter(file);
