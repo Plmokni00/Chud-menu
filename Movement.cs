@@ -277,32 +277,11 @@ internal sealed class Platforms : Mod
 
 internal sealed class Noclip : Mod
 {
-    private LayerMask solid, excluded;
-    private bool through;
-
     public Noclip() { Name = "Noclip"; Tip = "Hold B to pass through walls. With Fly on you fly through them."; }
 
-    public override void Tick() => Set(Controls.Aim.Secondary && !Ragdoll.Active);
+    public override void Tick() => Walls.Ghost(Controls.Aim.Secondary && !Ragdoll.Active);
 
-    public override void Disable() => Set(false);
-
-    private void Set(bool on)
-    {
-        if (on == through) return;
-        through = on;
-        if (on)
-        {
-            solid = Game.Player.locomotionEnabledLayers;
-            excluded = Game.Body.excludeLayers;
-            Game.Body.excludeLayers = excluded | solid;
-            Game.Player.locomotionEnabledLayers = 0;
-        }
-        else
-        {
-            Game.Player.locomotionEnabledLayers = solid;
-            Game.Body.excludeLayers = excluded;
-        }
-    }
+    public override void Disable() => Walls.Ghost(false);
 }
 
 internal sealed class Pull : Mod

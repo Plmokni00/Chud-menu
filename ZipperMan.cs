@@ -8,48 +8,61 @@ namespace Chud.Mods;
 
 internal sealed class ZipperMan : Mod
 {
-    private const float Range = 30f, Step = 0.36f;
+    private const float Range = 30f, Step = 0.36f, Plane = 0.05f;
+
+    private static readonly List<ZipperGate> None = new();
 
     private readonly List<Zipper> placed = new();
     private ZipperStand stand;
     private ZipperRoom room;
-    private Zipper came, other;
+    private ZipperTwin twin;
+    private ZipperGate near, entered, left;
+    private readonly Dictionary<ZipperGate, float> depths = new();
+    private bool inside;
     private LineRenderer line;
     private RaycastHit wall;
     private Vector3 look;
-    private float cutAt, told;
+    private float cutAt, told, passedAt;
     private bool leftHeld, rightHeld;
 
     public ZipperMan()
     {
         Name = "Zipper Man";
-        Tip = "Hold grip to aim and pull trigger to put a zipper on something solid. Place two, grab a pull tab with grip, slide it open and step in.";
+        Tip = "Hold grip to aim and pull trigger to put a zipper on something solid. Place two, grab a pull tab with grip, slide it open and climb through the hole.";
         Group = "gun";
         Remembered = false;
     }
 
-    public override void Enable() => stand = new ZipperStand();
+    public override void Enable()
+    {
+        stand = new ZipperStand();
+        twin = new ZipperTwin();
+    }
 
     public override void Tick()
     {
-        if (room != null && !room.Holds(Game.Head.position)) Leave();
-        if (room == null) Forget();
+        if (inside && !room.Holds(Game.Head.position)) Eject();
+        if (!inside) Forget();
         if (cutAt > 0f && Time.time >= cutAt) Cut();
 
         foreach (Zipper zipper in placed) zipper.Tick();
-        room?.Entrance.Tick();
-        room?.Exit.Tick();
+        foreach (ZipperGate gate in Gates)
+        {
+            gate.Back.Tick();
+            if (gate.Back.Held || gate.Back.Busy) gate.Front.Match(gate.Back);
+            else gate.Back.Match(gate.Front);
+        }
 
         if (Controls.Left.Grip && !leftHeld) Grab(Controls.Left);
         if (Controls.Right.Grip && !rightHeld) Grab(Controls.Right);
         leftHeld = Controls.Left.Grip;
         rightHeld = Controls.Right.Grip;
-        if (room == null && !placed.Exists(z => z.Held)) Aim();
+        if (!inside && !placed.Exists(z => z.Held)) Aim();
         else Hide();
-        Travel();
+        Reach();
     }
 
-    private IEnumerable<Zipper> Reachable => room == null ? placed : new[] { room.Entrance, room.Exit };
+    private List<ZipperGate> Gates => room == null ? None : room.Gates;
 
     private void Forget()
     {
@@ -58,13 +71,15 @@ internal sealed class ZipperMan : Mod
             if (!placed[i].Gone) continue;
             placed[i].Remove();
             placed.RemoveAt(i);
+            Rebuild();
         }
     }
 
     private void Grab(Hand hand)
     {
-        foreach (Zipper zipper in Reachable)
+        foreach (ZipperGate gate in Gates)
         {
+            Zipper zipper = inside ? gate.Back : gate.Front;
             if (!zipper.Held && zipper.Grab(hand)) return;
         }
     }
@@ -112,7 +127,7 @@ internal sealed class ZipperMan : Mod
     private void Cut()
     {
         cutAt = 0f;
-        Zipper made = wall.collider == null ? null : Zipper.Cut(wall, look, Game.Scale, ZipperRoom.Streaks);
+        Zipper made = wall.collider == null ? null : Zipper.Cut(wall, look, Game.Scale);
         if (made == null) return;
         stand.Hit();
         if (placed.Count == 2)
@@ -121,101 +136,137 @@ internal sealed class ZipperMan : Mod
             placed.RemoveAt(0);
         }
         placed.Add(made);
+        Rebuild();
     }
 
-    private void Travel()
+    private void Rebuild()
     {
-        if (room != null)
-        {
-            if (Stepped(room.Exit)) GoOut(other, room.Forward);
-            else if (Stepped(room.Entrance)) GoOut(came, -room.Forward);
-            return;
-        }
+        Walls.Pocket(false);
+        near = entered = left = null;
+        depths.Clear();
+        room?.Remove();
+        room = placed.Count == 0 ? null : new ZipperRoom(placed, Game.Scale);
+    }
 
-        foreach (Zipper zipper in placed)
+    private void Reach()
+    {
+        bool pair = Gates.Count == 2;
+        ZipperGate was = near;
+        near = null;
+        foreach (ZipperGate gate in Gates)
         {
-            if (!Stepped(zipper)) continue;
-            Zipper end = placed.Find(z => z != zipper);
-            if (end != null && end.Loaded)
+            gate.Plug();
+            if (gate.Front.Shut && gate.Mapped && !inside) gate.Forget();
+            ZipperGate other = Gates.Find(g => g != gate);
+            if (gate.Front.Shut && gate.Led)
             {
-                GoIn(zipper, end);
-                return;
+                gate.Led = false;
+                if (!inside && left == null) other?.Front.CloseIn(0.05f);
             }
-
-            if (Time.time < told) continue;
-            told = Time.time + 4f;
-            if (end == null) Toasts.Show("Place one more zipper", "It takes two to go through", Tone.Info);
-            else Toasts.Show("Can't go through yet", "The other zipper's map isn't loaded", Tone.Warn);
+            if (!inside && pair && gate.Front.Wide)
+            {
+                if (!gate.Led && other.Front.Shut && other.Front.Loaded) other.Front.Slide(1f);
+                gate.Led = true;
+                if (!gate.Mapped) room.Place(null);
+            }
+            if (near == null && Close(inside ? gate.Back : gate.Front, gate == was)) near = gate;
         }
+
+        if (!inside && near != null && (!pair || !Gates.Find(g => g != near).Front.Loaded))
+        {
+            if (Time.time >= told && near.Front.Beside(Game.Head.position, out float away) < 0.06f * Game.Scale && away < Step * Game.Scale)
+            {
+                told = Time.time + 4f;
+                if (!pair) Toasts.Show("Place one more zipper", "It takes two to go through", Tone.Info);
+                else Toasts.Show("Can't go through yet", "The other zipper's map isn't loaded", Tone.Warn);
+            }
+            near = null;
+        }
+
+        Walls.Pocket(inside || near != null);
+        if (near != was && !inside && near != null) room.Place(near);
+        if (near != null) return;
+        if (inside && entered != null) entered.Front.CloseIn(0.05f);
+        if (!inside && left != null)
+            foreach (ZipperGate gate in Gates) gate.Front.CloseIn(0.6f);
+        entered = left = null;
     }
 
-    private static bool Stepped(Zipper zipper)
+    private static bool Close(Zipper face, bool already)
     {
-        if (!zipper.Ready) return false;
         CapsuleCollider body = Game.Player.bodyCollider;
         Vector3 head = Game.Head.position, feet = body.transform.position - body.transform.up * (body.height * 0.5f * body.transform.lossyScale.y);
-        for (int i = 0; i <= 4; i++)
+        float size = Game.Scale, wide = (already ? 0.2f : 0.05f) * size, front = (already ? 0.5f : 0.4f) * size;
+        foreach (Vector3 part in new[] { head, Vector3.Lerp(head, feet, 0.5f), feet, Controls.Left.Palm.position, Controls.Right.Palm.position })
         {
-            if (zipper.Inside(Vector3.Lerp(head, feet, i / 4f), Step * Game.Scale)) return true;
+            if (face.Beside(part, out float away) < wide && away < front && away > -1.2f * size) return true;
         }
         return false;
     }
 
-    private void GoIn(Zipper from, Zipper to)
+    private void Pass()
     {
-        came = from;
-        other = to;
-        room = new ZipperRoom(from.Middle, Game.Scale);
-        Move(room.Start, Mathf.Abs(from.Out.y) < 0.7f ? -from.Out : Flat(Game.Head.forward), room.Forward);
-        room.Entrance.CloseIn(0.6f);
-        from.CloseIn(0.1f);
+        if (near == null && !inside) return;
+        Vector3 eye = Controls.UsesScreen ? Game.Head.position : Game.Player.mainCamera.transform.position;
+        foreach (ZipperGate gate in inside ? Gates.ToArray() : new[] { near })
+        {
+            Zipper face = inside ? gate.Back : gate.Front;
+            float beside = face.Beside(eye, out float away), size = Game.Scale;
+            bool inward = depths.TryGetValue(gate, out float before) && away < before - 0.0001f;
+            depths[gate] = away;
+            if (!inward || beside > 0.08f * size || away > Plane * size || away < -0.7f * size || Time.time < passedAt + 0.25f && away > -0.1f * size) continue;
+            if (inside && gate.Front.Gone) continue;
+
+            Vector3 head = Game.Head.position;
+            Game.Carry(inside ? gate.Out(head) : gate.In(head), inside ? -gate.Turn : gate.Turn);
+            inside = !inside;
+            passedAt = Time.time;
+            depths.Clear();
+            near = gate;
+            entered = inside ? gate : null;
+            left = inside ? null : gate;
+            room.Place(inside ? null : gate);
+            Walls.Pocket(true);
+            return;
+        }
     }
 
-    private void GoOut(Zipper to, Vector3 facing)
+    private void Eject()
     {
-        bool wall = Mathf.Abs(to.Out.y) < 0.7f;
-        float far = (wall ? 0.65f : 0.9f) * Game.Scale;
+        Zipper to = Gates.Find(g => !g.Front.Gone)?.Front ?? placed[0];
+        float far = 0.7f * Game.Scale;
         if (Physics.Raycast(to.Middle + to.Out * 0.05f, to.Out, out RaycastHit hit, far * 1.4f, ZipperPath.Solid, QueryTriggerInteraction.Ignore)) far = hit.distance * 0.6f;
-        Leave();
-        to.Open();
-        to.CloseIn(1.2f);
-        Move(to.Middle + to.Out * far, facing, wall ? to.Out : facing);
-    }
-
-    private void Leave()
-    {
-        room?.Remove();
-        room = null;
-    }
-
-    private static Vector3 Flat(Vector3 way) => Vector3.ProjectOnPlane(way, Vector3.up).normalized;
-
-    private static void Move(Vector3 to, Vector3 from, Vector3 ahead)
-    {
-        float turn = Vector3.SignedAngle(Flat(from), Flat(ahead), Vector3.up);
-        Game.Player.Turn(turn);
-        Game.TeleportTo(to);
-        Game.Body.linearVelocity = Quaternion.AngleAxis(turn, Vector3.up) * Game.Body.linearVelocity;
+        inside = false;
+        near = entered = left = null;
+        depths.Clear();
+        Walls.Pocket(false);
+        Game.TeleportTo(to.Middle + to.Out * far);
+        foreach (ZipperGate gate in Gates) gate.Front.CloseIn(0.05f);
     }
 
     public override void LateTick()
     {
-        Vector3 eye = (Controls.UsesScreen ? Controls.FlatCamera : Game.Player.mainCamera).transform.position;
-        foreach (Zipper zipper in placed) zipper.Show(eye);
-        room?.Entrance.Show(eye, false);
-        room?.Exit.Show(eye, false);
-        stand.Show(room == null);
+        Pass();
+        foreach (Zipper zipper in placed) zipper.Show();
+        foreach (ZipperGate gate in Gates) gate.Back.Show();
+        stand.Show(!inside);
+        twin.Show(near, !inside);
+        room?.Show(Controls.UsesScreen ? Controls.FlatCamera : Game.Player.mainCamera, inside);
     }
 
     public override void Disable()
     {
-        if (room != null) GoOut(came, -room.Forward);
+        if (inside) Eject();
         foreach (Zipper zipper in placed) zipper.Remove();
         placed.Clear();
+        Rebuild();
+        ZipperSight.Remove();
         Draw.Remove(line);
         line = null;
         stand?.Remove();
         stand = null;
+        twin?.Remove();
+        twin = null;
         cutAt = 0f;
     }
 }

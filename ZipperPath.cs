@@ -18,7 +18,7 @@ internal static class ZipperPath
 
     private const float Bend = 70f, Reach = 0.12f;
 
-    public static int Solid => Controls.AimMask & Game.Player.locomotionEnabledLayers.value;
+    public static int Solid => Controls.AimMask & Walls.Solid;
 
     public static List<Spot> Trace(RaycastHit hit, Vector3 look, float size)
     {

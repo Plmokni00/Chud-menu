@@ -6,7 +6,7 @@ namespace Chud.UI;
 
 internal sealed class Zipper
 {
-    private const float Widest = 0.31f, Tooth = 0.03f, Rim = 0.026f, Lift = 0.012f, Depth = 1.1f;
+    private const float Widest = 0.31f, Tooth = 0.03f, Rim = 0.026f, Lift = 0.012f;
     private const float Snap = 0.85f, Glide = 2.4f, Grow = 4f, Near = 0.2f;
 
     private static readonly List<Vector3> Left = new(), Right = new();
@@ -20,39 +20,50 @@ internal sealed class Zipper
     private readonly float[] widths;
     private readonly int rows;
     private readonly float size, length;
-    private readonly Mesh trim = new(), hole = new();
-    private readonly GameObject dark;
+    private readonly Mesh trim = new();
+    private readonly ZipperView view;
+    private readonly Zipper front;
+    private readonly Renderer[] skins;
     private readonly Sculpt sculpt = new();
     private readonly Shade shade = new();
     private readonly List<Vector3> corners = new();
     private readonly List<int> faces = new();
     private readonly AudioSource noise;
 
-    private Vector2[] spots = new Vector2[0];
     private Hand hand;
     private Vector3 hang, slip;
     private float drawn, open, goal = -1f, closeAt, before, buzzed, loud;
     private bool dirty = true;
 
-    public bool Gone => surface == null;
+    public bool Gone => front != null ? front.Gone : surface == null;
 
     public bool Loaded => surface != null && surface.enabled && surface.gameObject.activeInHierarchy;
 
     public bool Held => hand != null;
 
-    public bool Ready => open > Snap && hand == null && closeAt == 0f && goal != 0f;
+    public bool Busy => goal >= 0f;
+
+    public bool Wide => open > 0.5f && closeAt == 0f && goal != 0f;
+
+    public bool Passable => open > 0.3f;
+
+    public bool Shut => open < 0.02f && goal <= 0f;
+
+    public ZipperView View => view;
+
+    public Vector3 Way => root.up;
 
     public Vector3 Middle => World(0.5f, 0f, 0f);
 
     public Vector3 Out => root.TransformDirection(Up(0.5f, 0f));
 
-    public static Zipper Cut(RaycastHit hit, Vector3 look, float size, Material inside)
+    public static Zipper Cut(RaycastHit hit, Vector3 look, float size)
     {
         List<Spot> path = ZipperPath.Trace(hit, look, size);
-        return path.Count * ZipperPath.Stride < ZipperPath.Shortest ? null : new Zipper(hit.collider, path, size, inside);
+        return path.Count * ZipperPath.Stride < ZipperPath.Shortest ? null : new Zipper(hit.collider, path, size);
     }
 
-    private Zipper(Collider surface, List<Spot> path, float size, Material inside)
+    private Zipper(Collider surface, List<Spot> path, float size)
     {
         this.surface = surface;
         this.size = size;
@@ -71,20 +82,50 @@ internal sealed class Zipper
         for (int row = 0; row < rows; row++) Spread(path[row], row);
         Soften();
 
-        dark = Part("Chud zipper hole", root, hole, inside);
-        Part("Chud zipper trim", root, trim, shade.Materials);
+        view = new ZipperView(root, false, corners);
+        Dress(out slider, out pull, out noise, out skins);
+    }
 
+    public Zipper(Zipper front, Vector3 at, Quaternion turn)
+    {
+        this.front = front;
+        size = front.size;
+        rows = front.rows;
+        length = front.length;
+        widths = front.widths;
+        root = new GameObject("Chud zipper back").transform;
+        root.SetPositionAndRotation(at, turn * front.root.rotation);
+
+        int lanes = ZipperPath.Lanes * 2;
+        points = new Vector3[rows, lanes + 1];
+        ups = new Vector3[rows, lanes + 1];
+        for (int row = 0; row < rows; row++)
+        {
+            for (int lane = 0; lane <= lanes; lane++)
+            {
+                points[row, lane] = front.points[row, lanes - lane];
+                ups[row, lane] = -front.ups[row, lanes - lane];
+            }
+        }
+        view = new ZipperView(root, true, corners);
+        Dress(out slider, out pull, out noise, out skins);
+    }
+
+    private void Dress(out Transform slider, out Transform pull, out AudioSource noise, out Renderer[] skins)
+    {
+        GameObject lips = Part("Chud zipper trim", root, trim, shade.Paint);
         if (body == null || tab == null) Shape();
-        slider = Part("Chud zipper slider", root, body, shade.Materials).transform;
+        slider = Part("Chud zipper slider", root, body, shade.Paint).transform;
         slider.localScale = Vector3.one * size;
-        pull = Part("Chud zipper pull", root, tab, shade.Materials).transform;
+        pull = Part("Chud zipper pull", root, tab, shade.Paint).transform;
         pull.localScale = Vector3.one * size;
 
+        skins = new Renderer[] { lips.GetComponent<MeshRenderer>(), slider.GetComponent<MeshRenderer>(), pull.GetComponent<MeshRenderer>() };
         noise = slider.gameObject.AddComponent<AudioSource>();
         noise.clip = ZipperSound.Pull;
         noise.loop = true;
         noise.spatialBlend = 1f;
-        hang = Rest();
+        hang = Vector3.down;
         Follow();
         Rebuild();
     }
@@ -151,12 +192,28 @@ internal sealed class Zipper
 
     private Vector3 World(float along, float across, float lift) => root.TransformPoint(At(along, across, lift));
 
-    private float Half(float along)
+    private float Half(float along) => Half(along, open);
+
+    private float Half(float along, float open)
     {
         if (along >= open || open < 0.02f) return 0f;
         float t = along / open, row = along * (rows - 1);
         int r = Mathf.Min((int)row, rows - 2);
         return Mathf.Lerp(widths[r], widths[r + 1], row - r) * Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Pow(t, 0.9f)), 0.75f) * Mathf.Min(1f, open * 1.7f);
+    }
+
+    public void Slide(float to) => goal = to;
+
+    public void Match(Zipper other)
+    {
+        drawn = 1f;
+        open = other.open;
+    }
+
+    public void See(bool seen)
+    {
+        foreach (Renderer skin in skins) skin.enabled = seen;
+        view.See(seen);
     }
 
     public void Open()
@@ -267,12 +324,11 @@ internal sealed class Zipper
         if (!noise.isPlaying) noise.Play();
     }
 
-    public void Show(Vector3 eye, bool lit = true)
+    public void Show()
     {
         Follow();
-        if (lit && !Gone) shade.Follow(Middle + Out * (0.15f * size), -Out, 0.4f * size);
+        if (front == null && !Gone) shade.Follow(Middle + Out * (0.15f * size), -Out, 0.4f * size);
         if (dirty) Rebuild();
-        Look(root.InverseTransformPoint(eye));
 
         float along = Mathf.Clamp(open, 0.02f, 0.98f);
         Vector3 up = Up(along, 0f), way = (At(along - 0.02f, 0f, 0f) - At(along + 0.02f, 0f, 0f)).normalized;
@@ -301,11 +357,11 @@ internal sealed class Zipper
 
     private void Follow()
     {
-        if (Gone) return;
+        if (front != null || Gone) return;
         root.SetPositionAndRotation(surface.transform.TransformPoint(place), surface.transform.rotation * turn);
     }
 
-    public bool Inside(Vector3 point, float reach)
+    public float Beside(Vector3 point, out float away, bool full = false)
     {
         float best = float.MaxValue, along = 0f;
         for (int i = 0; i <= 40; i++)
@@ -317,8 +373,16 @@ internal sealed class Zipper
         }
 
         Vector3 off = root.InverseTransformPoint(point) - At(along, 0f, 0f), up = Up(along, 0f);
-        float away = Vector3.Dot(off, up);
-        return away > -reach && away < reach && (off - up * away).magnitude < Half(along) + 0.06f * size;
+        away = Vector3.Dot(off, up);
+        return (off - up * away).magnitude - Half(along, full ? 1f : open);
+    }
+
+    public Bounds Span(Quaternion turn)
+    {
+        var span = new Bounds(Vector3.zero, Vector3.zero);
+        for (int i = 0; i <= 40; i++)
+            for (int side = -1; side <= 1; side++) span.Encapsulate(turn * (World(i / 40f, side * Half(i / 40f, 1f), 0f) - Middle));
+        return span;
     }
 
     private void Rebuild()
@@ -375,8 +439,11 @@ internal sealed class Zipper
         const int columns = 18;
         corners.Clear();
         faces.Clear();
-        dark.SetActive(open >= 0.02f);
-        if (!dark.activeSelf) return;
+        if (open < 0.02f)
+        {
+            view.Shape(faces, false);
+            return;
+        }
 
         int last = Mathf.Min(rows - 1, Mathf.CeilToInt(open * (rows - 1)));
         for (int row = 0; row <= last; row++)
@@ -392,23 +459,7 @@ internal sealed class Zipper
                 faces.AddRange(new[] { a, b, a + 1, a + 1, b, b + 1 });
             }
         }
-        hole.Clear();
-        hole.SetVertices(corners);
-        hole.SetTriangles(faces, 0);
-        hole.RecalculateBounds();
-        if (spots.Length != corners.Count) spots = new Vector2[corners.Count];
-    }
-
-    private void Look(Vector3 eye)
-    {
-        if (!dark.activeSelf) return;
-        for (int i = 0; i < spots.Length; i++)
-        {
-            Vector3 way = corners[i] - eye;
-            Vector3 deep = corners[i] + way * (Depth * size / Mathf.Max(-way.z, way.magnitude * 0.25f));
-            spots[i] = new Vector2(deep.x, deep.y) / (ZipperRoom.Tile * size);
-        }
-        hole.SetUVs(0, spots);
+        view.Shape(faces, true);
     }
 
     public void Remove()
@@ -416,7 +467,7 @@ internal sealed class Zipper
         Object.Destroy(root.gameObject);
         shade.Remove();
         Object.Destroy(trim);
-        Object.Destroy(hole);
+        view.Remove();
     }
 
     private static void Shape()

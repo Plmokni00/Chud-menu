@@ -70,7 +70,7 @@ internal static class Draw
         return Gradients[(from.Hex, to.Hex)] = gradient;
     }
 
-    public static Material Textured(Texture2D texture, Rgb spare)
+    public static Material Textured(Texture texture, Rgb spare)
     {
         Shader shader = Find("Unlit/Texture", "Universal Render Pipeline/Unlit");
         return shader != null ? new Material(shader) { mainTexture = texture } : Material(spare);

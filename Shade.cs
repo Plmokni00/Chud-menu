@@ -13,18 +13,18 @@ internal sealed class Shade
     private static float lampsAt = -10f;
 
     private readonly Texture2D texture;
-    private readonly Material paint;
     private Color baked = Color.white, seen = Color.white, now = Color.white, painted = Color.white;
     private float next;
     private bool started;
 
+    public readonly Material Paint;
     public readonly Material[] Materials;
 
     public Shade()
     {
         texture = new Texture2D(Sculpt.Shades, Sculpt.Rows, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-        paint = Draw.Textured(texture, new Rgb(0x2F6FD0));
-        Materials = new[] { paint, Draw.Material(new Rgb(0x0A0A10)) };
+        Paint = Draw.Textured(texture, new Rgb(0x2F6FD0));
+        Materials = new[] { Paint, Draw.Material(new Rgb(0x0A0A10)) };
         Brush(Color.white);
     }
 
@@ -156,7 +156,7 @@ internal sealed class Shade
 
     public void Remove()
     {
-        if (paint.mainTexture == texture) Object.Destroy(paint);
+        if (Paint.mainTexture == texture) Object.Destroy(Paint);
         Object.Destroy(texture);
     }
 }
