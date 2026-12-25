@@ -7,7 +7,7 @@ namespace Chud.Mods;
 
 internal sealed class Ragdoll : Mod
 {
-    private const float ReturnTime = 0.5f;
+    private const float ReturnTime = 0.5f, TopSpeed = 40f;
 
     public static bool Active { get; private set; }
 
@@ -31,7 +31,7 @@ internal sealed class Ragdoll : Mod
 
     private void Fall()
     {
-        body = new FloppyBody(Game.Me, Random.value < 0.5f ? 4f : -4f);
+        body = new FloppyBody(Game.Me, Vector3.ClampMagnitude(Game.Player.AveragedVelocity, TopSpeed));
         RigPose.Claim(this, rig =>
         {
             if (body.Gone)

@@ -270,6 +270,7 @@ namespace GorillaLocomotion
         public void TeleportTo(global::UnityEngine.Vector3 position, global::UnityEngine.Quaternion rotation, bool keepVelocity = false, bool center = false) => throw null;
         public void UnsetGravityOverride(global::UnityEngine.Object caller) => throw null;
         public global::UnityEngine.CapsuleCollider bodyCollider;
+        public global::UnityEngine.Vector3 AveragedVelocity { get => throw null; }
         public bool BodyOnGround { get => throw null; }
         public bool disableMovement;
         public global::UnityEngine.SphereCollider headCollider;

@@ -18,19 +18,24 @@ internal sealed class FloppyBody
     private readonly Vector3 head;
     private readonly Quaternion look;
     private readonly float born = Time.time;
+    private float restless = Time.time;
 
-    public FloppyBody(VRRig rig, float tip)
+    public FloppyBody(VRRig rig, Vector3 speed)
     {
         GorillaIK bones = rig.GetComponent<GorillaIK>();
         float size = Game.Scale;
-        Vector3 neck = bones.headBone.position, up = rig.transform.up, front = rig.transform.forward;
+        Vector3 neck = bones.headBone.position, up = rig.transform.up;
         root = new GameObject("Chud ragdoll");
         Object.DontDestroyOnLoad(root);
 
-        chest = Part(neck, neck - up * Room(neck, -up, 0.15f * size, Height(Game.Player) * size), front, 0.15f * size, 20f, true);
-        skull = Part(neck, neck + up * 0.12f * size, front, 0.13f * size, 4f, false);
+        chest = Part(neck, neck - up * Room(neck, -up, 0.15f * size, Height(Game.Player) * size), 0.15f * size, 20f);
+        skull = Part(neck, neck + up * 0.12f * size, 0.13f * size, 4f);
         Join(skull, chest, neck, 50f);
-        chest.angularVelocity = rig.transform.right * tip;
+
+        Vector3 run = Vector3.ProjectOnPlane(speed, Vector3.up);
+        Vector3 over = run.magnitude > 0.5f ? Vector3.Cross(Vector3.up, run.normalized) : rig.transform.right * (Random.value < 0.5f ? 1f : -1f);
+        chest.linearVelocity = skull.linearVelocity = speed;
+        chest.angularVelocity = over * (4f + run.magnitude / 2f);
 
         Collider[] mine = rig.GetComponentsInChildren<Collider>(true);
         foreach (Collider part in root.GetComponentsInChildren<Collider>())
@@ -47,7 +52,10 @@ internal sealed class FloppyBody
 
     public void Apply(VRRig rig)
     {
-        chest.angularDamping = skull.angularDamping = 4f + 8f * (Time.time - born);
+        if (chest.linearVelocity.magnitude > 1.5f) restless = Time.time;
+        float calm = Time.time - restless;
+        chest.angularDamping = skull.angularDamping = 1f + 5f * calm;
+        chest.linearDamping = skull.linearDamping = 0.2f + 3f * calm;
         Put(rig.transform, chest.transform, body);
         rig.head.rigTarget.SetPositionAndRotation(rig.transform.TransformPoint(head), skull.transform.rotation * look);
         Hang(rig, rig.leftHand.rigTarget, leftHand, -1f);
@@ -76,35 +84,29 @@ internal sealed class FloppyBody
         return Mathf.Max(room, thick / 3f);
     }
 
-    private Rigidbody Part(Vector3 from, Vector3 to, Vector3 front, float thick, float mass, bool wide)
+    private Rigidbody Part(Vector3 from, Vector3 to, float thick, float mass)
     {
         var made = new GameObject("Chud ragdoll part") { layer = Layer };
         made.transform.SetParent(root.transform);
-        made.transform.SetPositionAndRotation((from + to) / 2f, Quaternion.LookRotation(to - from, front));
+        made.transform.SetPositionAndRotation((from + to) / 2f, Quaternion.LookRotation(to - from));
 
         if (grip == null) grip = new PhysicsMaterial
         {
             bounciness = 0f, bounceCombine = PhysicsMaterialCombine.Minimum,
             dynamicFriction = 0.9f, staticFriction = 0.9f, frictionCombine = PhysicsMaterialCombine.Maximum
         };
-        foreach (float side in wide ? new[] { -0.6f, 0.6f } : new[] { 0f })
-        {
-            var shape = made.AddComponent<CapsuleCollider>();
-            shape.direction = 2;
-            shape.center = Vector3.right * side * thick;
-            shape.radius = wide ? thick * 0.8f : thick;
-            shape.height = Vector3.Distance(from, to) + thick;
-            shape.sharedMaterial = grip;
-        }
+        var shape = made.AddComponent<CapsuleCollider>();
+        shape.direction = 2;
+        shape.radius = thick;
+        shape.height = Vector3.Distance(from, to) + thick;
+        shape.sharedMaterial = grip;
 
         int world = Game.Player.locomotionEnabledLayers.value & ~(1 << Layer);
         var part = made.AddComponent<Rigidbody>();
         part.includeLayers = world;
         part.excludeLayers = ~world;
         part.mass = mass;
-        part.linearDamping = 0.2f;
-        part.angularDamping = 4f;
-        part.maxAngularVelocity = 5f;
+        part.maxAngularVelocity = 15f;
         part.interpolation = RigidbodyInterpolation.Interpolate;
         part.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         part.maxDepenetrationVelocity = 1f;
