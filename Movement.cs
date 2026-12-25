@@ -42,6 +42,7 @@ internal static class Movement
         yield return new SpiderMan();
         yield return new Command { Name = "Set Checkpoint", Tip = "Remembers where you are standing", Run = SaveCheckpoint };
         yield return new Command { Name = "Go to Checkpoint", Tip = "Takes you back to it", Run = GoToCheckpoint };
+        foreach (Item item in Macros.Items()) yield return item;
     }
 
     public static Choice Numbers(string name, string tip, int start, System.Action<float> changed, params float[] values) => new()
@@ -275,19 +276,24 @@ internal sealed class Platforms : Mod
 
 internal sealed class Noclip : Mod
 {
-    private LayerMask solid, excluded;
-    private bool through;
-
     public Noclip() { Name = "Noclip"; Tip = "Hold B to pass through walls. With Fly on you fly through them."; }
 
-    public override void Tick() => Set(Controls.Aim.Secondary);
+    public override void Tick() => Walls.Pass(this, Controls.Aim.Secondary);
 
-    public override void Disable() => Set(false);
+    public override void Disable() => Walls.Pass(this, false);
+}
 
-    private void Set(bool on)
+internal static class Walls
+{
+    private static readonly HashSet<object> Passing = new();
+    private static LayerMask solid, excluded;
+
+    public static void Pass(object who, bool on)
     {
-        if (on == through) return;
-        through = on;
+        bool before = Passing.Count > 0;
+        if (on) Passing.Add(who);
+        else Passing.Remove(who);
+        if (Passing.Count > 0 == before) return;
         if (on)
         {
             solid = Game.Player.locomotionEnabledLayers;

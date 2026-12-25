@@ -1,4 +1,5 @@
 using Chud.Menu;
+using Chud.Mods;
 using Chud.UI;
 using UnityEngine;
 
@@ -32,7 +33,7 @@ internal sealed class Runner : MonoBehaviour
     {
         if (!started || !Game.Ready) return;
         Catalog.LateTick();
-        Log.Try("Ghost body", () => GhostBody.Show(RigPose.Driven));
+        Log.Try("Ghost body", () => GhostBody.Show(RigPose.Driven && !Macros.Player.Playing));
         Log.Try("Menu", MenuHost.LateTick);
         Log.Try("Notifications", Toasts.LateTick);
     }

@@ -11,6 +11,7 @@ internal static class SearchTests
     {
         Search(check);
         Pages(check);
+        Naming(check);
         Following(check);
     }
 
@@ -87,6 +88,34 @@ internal static class SearchTests
         Say("noclip");
         Catalog.Press("done");
         check(Catalog.View().Title == "Movement Mods", "Players: searching leaves the page");
+    }
+
+    private static void Naming(Action<bool, string> check)
+    {
+        string told = null;
+        void Ask()
+        {
+            told = null;
+            Catalog.Press("tab:2");
+            Catalog.Ask("Rename City 1", "City 1", name => told = name);
+        }
+
+        Ask();
+        check(Catalog.Asking && Catalog.Searching && Catalog.Query == "City 1" && Catalog.View().Title == "Rename City 1", "Naming: opens with the old name");
+        Catalog.Press("erase");
+        Catalog.Press("type:2");
+        check(Catalog.View().Rows.Count == 1 && Catalog.View().Title == "Rename City 1", "Naming: typing does not search");
+        Catalog.Press("done");
+        check(told == "City 2" && !Catalog.Asking && !Catalog.Searching && Catalog.Query == "", "Naming: Close gives the new name");
+        Ask();
+        Catalog.Press("wipe");
+        Catalog.Press("done");
+        check(told == "", "Naming: clearing it gives nothing");
+        Ask();
+        Catalog.Press("home");
+        Say("noclip");
+        Catalog.Press("done");
+        check(told == null && !Catalog.Asking, "Naming: Home forgets the question");
     }
 
     private static void Following(Action<bool, string> check)

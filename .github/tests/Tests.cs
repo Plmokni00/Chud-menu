@@ -67,6 +67,7 @@ foreach (string query in new[] { null, "", "speed", new string('w', 24) })
     }
 
 SearchTests.Run(Check);
+RouteTests.Run(Check);
 
 var board = new KeyLayout();
 Inside(board, "Keyboard");

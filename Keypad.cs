@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Chud.Core;
+using Chud.Menu;
 using TMPro;
 using UnityEngine;
 
@@ -55,7 +56,7 @@ internal static class Keypad
     {
         size = Mathf.Max(grown, 0.0001f) * Millimetre * MenuHost.Size;
         if (root == null || theme != Theme.Current || style != UI.Layout.Style) Build();
-        typed.text = query == "" ? "Type a mod name" : query + "|";
+        typed.text = query == "" ? Catalog.Asking ? "Type a name" : "Type a mod name" : query + "|";
         typed.color = Theme.Current[query == "" ? Role.Muted : Role.Text].ToColor();
 
         foreach (KeyValuePair<int, Transform> key in Keys)
