@@ -9,9 +9,13 @@ internal sealed class Ragdoll : Mod
 {
     private const float ReturnTime = 0.5f;
 
+    public static bool Active { get; private set; }
+
     private FloppyBody body;
 
     public Ragdoll() { Name = "Ragdoll"; Tip = "Press B to flop over while you float out as a ghost. Press B again to bring your body back to you."; Group = "body"; }
+
+    public override void Enable() => Active = true;
 
     public override void Tick()
     {
@@ -27,11 +31,17 @@ internal sealed class Ragdoll : Mod
 
     private void Fall()
     {
-        body = new FloppyBody(Game.Me, Quaternion.AngleAxis(Random.Range(0f, 360f), Vector3.up) * Vector3.right * 2f);
+        body = new FloppyBody(Game.Me, Random.value < 0.5f ? 4f : -4f);
         RigPose.Claim(this, rig =>
         {
-            if (body.Gone) RigPose.Release(this);
-            else body.Apply(rig);
+            if (body.Gone)
+            {
+                RigPose.Release(this);
+                return;
+            }
+
+            body.Apply(rig);
+            BodyMods.OpenHands(rig);
         });
     }
 
@@ -50,6 +60,7 @@ internal sealed class Ragdoll : Mod
 
     public override void Disable()
     {
+        Active = false;
         RigPose.Release(this);
         Drop();
     }

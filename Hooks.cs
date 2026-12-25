@@ -25,6 +25,16 @@ internal static class RigHook
     }
 }
 
+[HarmonyPatch(typeof(GorillaIK), "SkeletonUpdate")]
+internal static class BodyTrackingHook
+{
+    private static bool Prefix(GorillaIK __instance)
+    {
+        if (RigPose.Driven) __instance.usingUpdatedIK = false;
+        return !RigPose.Driven;
+    }
+}
+
 [HarmonyPatch(typeof(Slingshot), "GetLaunchVelocity")]
 internal static class SlingshotHook
 {

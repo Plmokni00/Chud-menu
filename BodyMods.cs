@@ -216,7 +216,7 @@ internal sealed class Flip : Mod
 
     public override void Tick()
     {
-        if (Controls.Aim.SecondaryDown && turned >= 360f) turned = 0f;
+        if (Controls.Aim.SecondaryDown && !Ragdoll.Active && turned >= 360f) turned = 0f;
     }
 
     public override void RigTick(VRRig rig)

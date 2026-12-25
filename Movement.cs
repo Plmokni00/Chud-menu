@@ -281,7 +281,7 @@ internal sealed class Noclip : Mod
 
     public Noclip() { Name = "Noclip"; Tip = "Hold B to pass through walls. With Fly on you fly through them."; }
 
-    public override void Tick() => Set(Controls.Aim.Secondary);
+    public override void Tick() => Set(Controls.Aim.Secondary && !Ragdoll.Active);
 
     public override void Disable() => Set(false);
 
@@ -417,7 +417,7 @@ internal sealed class GroundSlam : Mod
 
     public override void Tick()
     {
-        if (Controls.Aim.SecondaryDown)
+        if (Controls.Aim.SecondaryDown && !Ragdoll.Active)
         {
             Vector3 speed = Game.Body.linearVelocity;
             Game.Body.linearVelocity = new Vector3(speed.x, 20f, speed.z);
