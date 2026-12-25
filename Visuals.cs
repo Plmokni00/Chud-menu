@@ -407,7 +407,9 @@ internal sealed class RareAlert : Mod
     {
         if (Time.time < next) return;
         next = Time.time + 1f;
-        foreach (VRRig rig in Game.Others())
+        List<VRRig> others = Game.Others();
+        told.RemoveWhere(id => others.All(r => r.Creator.UserId != id));
+        foreach (VRRig rig in others)
         {
             string rares = string.Join(", ", RareCosmetics.Owned(rig));
             if (rares.Length > 0 && told.Add(rig.Creator.UserId)) Toasts.Show(rig.Creator.NickName, rares);
