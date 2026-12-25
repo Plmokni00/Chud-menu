@@ -9,19 +9,22 @@ internal sealed class FloppyBody
     private const int Layer = 2;
     private static readonly AccessTools.FieldRef<GTPlayer, float> Height = AccessTools.FieldRefAccess<GTPlayer, float>("_bodyInitialHeight");
 
+    private static PhysicsMaterial grip;
+
     private readonly GameObject root;
     private readonly Rigidbody chest, skull, left, right;
     private readonly Pose body, leftHand, rightHand;
     private readonly Vector3 head;
     private readonly Quaternion look;
 
-    public FloppyBody(VRRig rig, Vector3 speed, Vector3 spin)
+    public FloppyBody(VRRig rig, Vector3 speed, Vector3 spin, float life)
     {
         GorillaIK bones = rig.GetComponent<GorillaIK>();
         float size = Game.Scale;
         Vector3 neck = bones.headBone.position, up = rig.transform.up;
         root = new GameObject("Chud ragdoll");
         Object.DontDestroyOnLoad(root);
+        Object.Destroy(root, life);
 
         chest = Part(neck, neck - up * Height(Game.Player) * size, 0.15f * size, 20f, speed);
         skull = Part(neck, neck + up * 0.12f * size, 0.13f * size, 4f, speed);
@@ -74,16 +77,24 @@ internal sealed class FloppyBody
         shape.direction = 2;
         shape.radius = thick;
         shape.height = Vector3.Distance(from, to) + thick;
+        if (grip == null) grip = new PhysicsMaterial
+        {
+            bounciness = 0f, bounceCombine = PhysicsMaterialCombine.Minimum,
+            dynamicFriction = 0.9f, staticFriction = 0.9f, frictionCombine = PhysicsMaterialCombine.Maximum
+        };
+        shape.sharedMaterial = grip;
 
         int world = Game.Player.locomotionEnabledLayers.value & ~(1 << Layer);
         var part = made.AddComponent<Rigidbody>();
         part.includeLayers = world;
         part.excludeLayers = ~world;
         part.mass = mass;
-        part.angularDamping = 1f;
+        part.linearDamping = 0.2f;
+        part.angularDamping = 3f;
+        part.maxAngularVelocity = 5f;
         part.interpolation = RigidbodyInterpolation.Interpolate;
         part.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-        part.maxDepenetrationVelocity = 3f;
+        part.maxDepenetrationVelocity = 1f;
         part.solverIterations = 16;
         part.linearVelocity = speed;
         return part;
