@@ -346,11 +346,6 @@ internal static class MenuHost
         }
     }
 
-    public static void StartTyping()
-    {
-        if (onScreen) SetTyping(true);
-    }
-
     private static void SetTyping(bool on)
     {
         if (typing == on) return;
@@ -364,7 +359,7 @@ internal static class MenuHost
         }
 
         if (typed != null) typed.onTextInput -= Type;
-        if (Catalog.Query == "" || Catalog.Asking) Catalog.Press("done");
+        if (Catalog.Query == "") Catalog.Press("done");
     }
 
     private static void Type(char letter)

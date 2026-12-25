@@ -37,7 +37,6 @@ internal static class Options
             ("Low", 0.00625f), ("Normal", 0.0125f), ("High", 0.025f), ("Extreme", 0.05f));
         yield return Movement.Numbers("FPS Spoofer Settings", "What FPS Spoofer shows", 3, v => FpsSpoof.Value = (int)v, 0f, 20f, 45f, 60f, 67f, 72f, 80f, 85f, 120f, 200f, 225f);
         yield return Safety.Switch("Random FPS", "FPS Spoofer picks a new number every 3 seconds", false, on => FpsSpoof.Random = on);
-        yield return Macros.Looping;
         yield return new Choice { Name = "Button Click Sound", Tip = "What pressing sounds like", Options = Clicks.Names, Changed = Clicks.Select };
         yield return new Choice
         {

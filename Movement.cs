@@ -275,24 +275,19 @@ internal sealed class Platforms : Mod
 
 internal sealed class Noclip : Mod
 {
+    private LayerMask solid, excluded;
+    private bool through;
+
     public Noclip() { Name = "Noclip"; Tip = "Hold B to pass through walls. With Fly on you fly through them."; }
 
-    public override void Tick() => Walls.Pass(this, Controls.Aim.Secondary);
+    public override void Tick() => Set(Controls.Aim.Secondary);
 
-    public override void Disable() => Walls.Pass(this, false);
-}
+    public override void Disable() => Set(false);
 
-internal static class Walls
-{
-    private static readonly HashSet<object> Passing = new();
-    private static LayerMask solid, excluded;
-
-    public static void Pass(object who, bool on)
+    private void Set(bool on)
     {
-        bool before = Passing.Count > 0;
-        if (on) Passing.Add(who);
-        else Passing.Remove(who);
-        if (Passing.Count > 0 == before) return;
+        if (on == through) return;
+        through = on;
         if (on)
         {
             solid = Game.Player.locomotionEnabledLayers;

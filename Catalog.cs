@@ -12,10 +12,10 @@ internal static class Catalog
 {
     private static readonly string[] Names =
     {
-        "Settings", "Enabled Mods", "Movement Mods", "Macros", "Visual Mods", "Fun Mods", "Misc Mods",
+        "Settings", "Enabled Mods", "Movement Mods", "Visual Mods", "Fun Mods", "Misc Mods",
         "Rig Mods", "Infection Mods", "Room Mods", "Master Mods", "Soundboard", "Credits"
     };
-    private const int ActiveTab = 1, MacrosTab = 3, SoundsTab = 11;
+    private const int ActiveTab = 1, SoundsTab = 10;
 
     private static readonly List<Item>[] Tabs = Names.Select(_ => new List<Item>()).ToArray();
 
@@ -31,9 +31,6 @@ internal static class Catalog
     private static Func<List<Item>> inside;
     private static string insideName;
 
-    private static Action<string> answer;
-    public static bool Asking => answer != null;
-
     private static bool AtHome => home && Query == "" && inside == null;
     private static string Title => inside != null ? insideName : Query != "" ? "Search" : Names[tab];
 
@@ -46,15 +43,6 @@ internal static class Catalog
         page = line = 0;
         tip = "";
         MenuHost.Redraw();
-    }
-
-    public static void Ask(string question, string text, Action<string> done)
-    {
-        Open(question, () => new List<Item> { new Info { Name = "Question", Text = () => MenuHost.Typing ? "Enter saves the name" : "Close saves the name" } });
-        answer = done;
-        Query = text;
-        Searching = true;
-        MenuHost.StartTyping();
     }
 
     public static void Build()
@@ -70,7 +58,6 @@ internal static class Catalog
         Add("Master Mods", MasterMods.Items());
         Add("Credits", Options.Credits());
         RefreshSounds();
-        RefreshMacros();
     }
 
     private static void Add(string name, IEnumerable<Item> items)
@@ -88,22 +75,6 @@ internal static class Catalog
         Tabs[SoundsTab].Clear();
         Tabs[SoundsTab].AddRange(Soundboard.Items());
     }
-
-    public static void RefreshMacros()
-    {
-        Macros.Load();
-        List<Item> old = Tabs[MacrosTab].ToList();
-        List<Item> now = Macros.Items().GroupBy(i => i.Name, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
-            .Where(i => Items.Except(old).All(other => !string.Equals(other.Name, i.Name, StringComparison.OrdinalIgnoreCase))).ToList();
-        foreach (Mod gone in old.Except(now).OfType<Mod>()) Set(gone, false, false);
-        Items.RemoveAll(old.Contains);
-        Items.AddRange(now);
-        Tabs[MacrosTab].Clear();
-        Tabs[MacrosTab].AddRange(now);
-        MenuHost.Redraw();
-    }
-
-    public static void GoTo(string name) => Press("tab:" + Array.IndexOf(Names, name));
 
     public static void Set(Mod mod, bool on, bool tell = true)
     {
@@ -171,7 +142,6 @@ internal static class Catalog
     private static void Type(string query)
     {
         Query = query.TrimStart();
-        if (Asking) return;
         inside = null;
         page = line = 0;
         tip = "";
@@ -225,7 +195,7 @@ internal static class Catalog
         };
     }
 
-    public static string ScreenTip => Asking ? "Type the name. Enter saves it, Esc cancels." : MenuHost.Typing
+    public static string ScreenTip => MenuHost.Typing
         ? "Type to search. Enter keeps the results, Esc clears them."
         : "Right mouse is grip, left mouse is trigger. G is A, F is B, T is X. Q closes this.";
 
@@ -274,15 +244,6 @@ internal static class Catalog
                 return;
             case "done":
                 Searching = false;
-                if (Asking)
-                {
-                    string text = Query.Trim();
-                    Action<string> say = answer;
-                    answer = null;
-                    Query = "";
-                    say(text);
-                    return;
-                }
                 if (Query != "") Type("");
                 return;
             case "type":
@@ -295,15 +256,12 @@ internal static class Catalog
                 Type("");
                 return;
             case "tab":
-                answer = null;
                 Type("");
                 tab = int.Parse(arg);
                 home = false;
                 if (tab == SoundsTab) RefreshSounds();
-                if (tab == MacrosTab) RefreshMacros();
                 return;
             case "home":
-                answer = null;
                 Type("");
                 home = true;
                 return;

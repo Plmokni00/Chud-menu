@@ -112,7 +112,7 @@ internal sealed class Layout : Sheet
 
     public static bool HasHome => Style is not (Style.Slim or Style.Classic);
 
-    public static int PageSize(bool home) => home && HasHome ? 14 : Style == Style.Tiles ? 8 : 7;
+    public static int PageSize(bool home) => home && HasHome ? 12 : Style == Style.Tiles ? 8 : 7;
 
     public const int LastItem = 100;
 
@@ -153,11 +153,11 @@ internal sealed class Layout : Sheet
         for (int i = 0; i < view.Tabs.Length; i++)
         {
             Item = i + 1;
-            float y = header + 17 + i * 33;
+            float y = header + 17 + i * 36;
             bool here = i == view.Tab;
-            Box(edge + 16, y, side - 16, 28, 8, 2, here ? Role.Accent : Role.Row);
-            Label(view.Tabs[i], edge + 24, y, side - 32, 28, 14, here ? Role.OnAccent : Role.Text, Align.Center, true);
-            Hit("tab:" + i, edge + 16, y, side - 16, 28);
+            Box(edge + 16, y, side - 16, 30, 8, 2, here ? Role.Accent : Role.Row);
+            Label(view.Tabs[i], edge + 24, y, side - 32, 30, 14, here ? Role.OnAccent : Role.Text, Align.Center, true);
+            Hit("tab:" + i, edge + 16, y, side - 16, 30);
         }
 
         float inner = Width - left - edge - 12, bar = view.Lines > ScreenLines ? 20 : 0;
@@ -251,11 +251,11 @@ internal sealed class Layout : Sheet
         Label(view.Status, view.Home ? left : left + inner - 144, 54, view.Home ? inner : 144, 18, 11, Role.OnCase, view.Home ? Align.Center : Align.Right);
 
         int columns = view.Home ? 3 : 2;
-        float width = (inner - gap * (columns - 1)) / columns, tall = view.Home ? 34 : tile;
+        float width = (inner - gap * (columns - 1)) / columns;
         for (int i = 0; i < view.Rows.Count; i++)
         {
             Item = i + 1;
-            Tile(view.Rows[i], left + i % columns * (width + gap), top + i / columns * (tall + gap), Wide(view, i, columns) ? inner : width, tall);
+            Tile(view.Rows[i], left + i % columns * (width + gap), top + i / columns * (tile + gap), width, tile);
         }
 
         Item = 0;
@@ -271,8 +271,6 @@ internal sealed class Layout : Sheet
         Label(view.Page + 1 + "/" + view.Pages, left + inner - 68, footTop, 36, foot, 11, Role.Muted, Align.Center);
         Turn(1, left + inner - 32, footTop, 32, foot);
     }
-
-    private static bool Wide(MenuView view, int i, int columns) => view.Home && i == view.Rows.Count - 1 && i % columns == 0;
 
     private void Tile(RowView row, float x, float y, float w, float h)
     {
@@ -355,11 +353,11 @@ internal sealed class Layout : Sheet
         Label(view.Status, view.Home ? left : left + 130, 54, view.Home ? inner : 100, 16, 9.5f, Role.Muted, view.Home ? Align.Center : Align.Right);
 
         int columns = view.Home ? 2 : 1;
-        float row = 28, gap = 6, width = (inner - gap * (columns - 1)) / columns;
+        float row = view.Home ? 32 : 28, gap = view.Home ? 8 : 6, width = (inner - gap * (columns - 1)) / columns;
         for (int i = 0; i < view.Rows.Count; i++)
         {
             Item = i + 1;
-            OldRow(view.Rows[i], left + i % columns * (width + gap), top + i / columns * (row + gap), Wide(view, i, columns) ? inner : width, row, false);
+            OldRow(view.Rows[i], left + i % columns * (width + gap), top + i / columns * (row + gap), width, row, false);
         }
 
         Item = 0;

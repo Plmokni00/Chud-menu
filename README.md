@@ -26,7 +26,6 @@ Without the game it builds against `.github/stubs`, which declares only the part
 - **PC:** press Q to open the window on your screen, with or without a headset. Click with the mouse, scroll for more, right click a setting to go back one, and drag the top bar to move it. When it is closed, right mouse is grip, left mouse is trigger, G is A, F is B and T is X.
 - **Search:** on PC, click the box at the top of the window and type. In VR, press Search on the first page: a keyboard comes up in front of you with the menu above it, and both follow you. Press the keys with either hand. Close ends the search. If you hold Y to open the menu, hold it while you press Close to get the menu back on your hand, or it closes too. Your menu button also ends the search, and with Toggle Menu on it closes the menu. On PC, Enter keeps the results and Esc clears them.
 - **Room Mods > Players** lists everyone in the room. Pick someone to teleport to them, mute them, copy their ID, or see their platform, FPS and rare cosmetics.
-- **Macros:** turn on **Macro Recorder** and hold left trigger to record what you do (G on PC), up to 5 minutes. Let go, open the menu, and save it with a name. Each saved macro is its own button: turn it on and a ghost with its name waits at the start. Stand on the ghost and hold right trigger to play it (G on PC), and let go to stop. **Macro Gun** records someone else: grip aims, and hold trigger while they move. With **Settings > Loop Macros** on it repeats while you hold. They are files in `Gorilla Tag/Chud Menu/Macros`, so you can share them: drop one in and open the Macros category again. If you use Right Hand, the triggers swap.
 - **Settings > Menu Layout** switches between Tiles, Slim, Classic and Frame.
 - Put mp3, wav or ogg files in `Gorilla Tag/Chud Menu/Sounds` for the soundboard.
 
@@ -36,11 +35,10 @@ Without the game it builds against `.github/stubs`, which declares only the part
 |---|---|
 | `Plugin.cs` | Where the menu starts |
 | `Catalog.cs` | The tabs and what is in them |
-| `Movement.cs`, `Macros.cs`, `Visuals.cs`, `Fun.cs`, `BodyMods.cs`, `TagMods.cs`, `MasterMods.cs`, `RoomMods.cs`, `Safety.cs`, `Soundboard.cs`, `Options.cs` | The mods, one file per tab |
+| `Movement.cs`, `Visuals.cs`, `Fun.cs`, `BodyMods.cs`, `TagMods.cs`, `MasterMods.cs`, `RoomMods.cs`, `Safety.cs`, `Soundboard.cs`, `Options.cs` | The mods, one file per tab |
 | `Theme.cs`, `Layout.cs` | Colors and how the menu looks |
 | `KeyLayout.cs`, `Keypad.cs`, `Follow.cs` | The VR keyboard, and how it follows you |
 | `Players.cs` | The list of players |
-| `Route.cs` | One recorded macro and its file |
 | `ToastCard.cs`, `Toasts.cs` | How notifications look, and how they move |
 | `Mic.cs` | Puts sounds and effects into your voice |
 | `Hooks.cs` | Changes to the game itself |

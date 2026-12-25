@@ -13,7 +13,7 @@ void Check(bool ok, string what)
     Environment.Exit(1);
 }
 
-string[] tabs = { "Settings", "Enabled Mods", "Movement Mods", "Macros", "Visual Mods", "Fun Mods", "Misc Mods", "Rig Mods", "Infection Mods", "Room Mods", "Master Mods", "Soundboard", "Credits" };
+string[] tabs = { "Settings", "Enabled Mods", "Movement Mods", "Visual Mods", "Fun Mods", "Misc Mods", "Rig Mods", "Infection Mods", "Room Mods", "Master Mods", "Soundboard", "Credits" };
 RowView Switch(string name, bool on) => new() { Id = name, Label = name, Kind = RowKind.Switch, On = on };
 RowView Choice(string name, string value) => new() { Id = name, Label = name, Kind = RowKind.Choice, Value = value };
 RowView[] sample =
@@ -40,7 +40,7 @@ foreach (Style style in Enum.GetValues<Style>())
     {
         Style.Tiles => presses.Append("home").Append("row:Spider monke"), Style.Frame => presses.Append("home"), _ => presses
     });
-    Verify(new Layout(Home()), style, Layout.HasHome ? new[] { "tab:0", "tab:12", "discord", "search", "leave" } : new[] { "discord", "search", "tab:0", "tab:4" });
+    Verify(new Layout(Home()), style, Layout.HasHome ? new[] { "tab:0", "tab:11", "discord", "search", "leave" } : new[] { "discord", "search", "tab:0", "tab:4" });
 }
 
 MenuView Window(int tab, int rows, int line = 0) => new()
@@ -67,7 +67,6 @@ foreach (string query in new[] { null, "", "speed", new string('w', 24) })
     }
 
 SearchTests.Run(Check);
-RouteTests.Run(Check);
 
 var board = new KeyLayout();
 Inside(board, "Keyboard");

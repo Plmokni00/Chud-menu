@@ -16,7 +16,6 @@ namespace UnityEngine
 
         public Vector3(float x, float y, float z) => (this.x, this.y, this.z) = (x, y, z);
 
-        public float sqrMagnitude => x * x + y * y + z * z;
         public float magnitude => MathF.Sqrt(x * x + y * y + z * z);
 
         public static Vector3 operator +(Vector3 a, Vector3 b) => new(a.x + b.x, a.y + b.y, a.z + b.z);
@@ -32,7 +31,6 @@ namespace UnityEngine
         public static float Max(float a, float b) => MathF.Max(a, b);
         public static int Max(int a, int b) => Math.Max(a, b);
         public static int Clamp(int a, int low, int high) => Math.Clamp(a, low, high);
-        public static float Clamp01(float a) => Math.Clamp(a, 0f, 1f);
         public static float Exp(float a) => MathF.Exp(a);
         public static float Abs(float a) => MathF.Abs(a);
         public static float Atan2(float a, float b) => MathF.Atan2(a, b);
@@ -77,10 +75,6 @@ namespace Chud.UI
     {
         public static bool Typing;
 
-        public static void StartTyping()
-        {
-        }
-
         public static void Redraw()
         {
         }
@@ -117,21 +111,6 @@ namespace Chud.Mods
     internal static class Movement
     {
         public static IEnumerable<Item> Items() => Fake.Many("Joystick Fly", "Fly", "Speed Boost", "Noclip");
-    }
-
-    internal static class Macros
-    {
-        public static IEnumerable<Item> Items() => Names.Select(Make).ToList();
-
-        private static readonly Dictionary<string, Item> Made = new();
-
-        private static Item Make(string name) => Made.TryGetValue(name, out Item made) ? made : Made[name] = new Fake(name);
-
-        public static List<string> Names = new() { "Macro Recorder" };
-
-        public static void Load()
-        {
-        }
     }
 
     internal static class Visuals

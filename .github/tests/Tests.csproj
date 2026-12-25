@@ -6,6 +6,6 @@
     <NoWarn>CS0649</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Layout.cs;../../KeyLayout.cs;../../Theme.cs;../../ToastCard.cs;../../Items.cs;../../Catalog.cs;../../Follow.cs;../../Route.cs" />
+    <Compile Include="../../Layout.cs;../../KeyLayout.cs;../../Theme.cs;../../ToastCard.cs;../../Items.cs;../../Catalog.cs;../../Follow.cs" />
   </ItemGroup>
 </Project>
