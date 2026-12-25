@@ -39,7 +39,7 @@ internal static class Movement
         yield return new LongArms();
         yield return Numbers("Arm Length", "How much Long Arms adds", 1, v => LongArms.Amount = v, 1.08f, 1.15f, 1.25f, 1.4f, 1.6f);
         yield return new Thrusters();
-        yield return new SpiderMan();
+        yield return new WebShooters();
         yield return new Command { Name = "Set Checkpoint", Tip = "Remembers where you are standing", Run = SaveCheckpoint };
         yield return new Command { Name = "Go to Checkpoint", Tip = "Takes you back to it", Run = GoToCheckpoint };
     }
@@ -334,12 +334,15 @@ internal sealed class WallWalk : Mod
     private static readonly AccessTools.FieldRef<GTPlayer, RaycastHit> LastTouch =
         AccessTools.FieldRefAccess<GTPlayer, RaycastHit>("lastHitInfoHand");
 
+    public static bool Active { get; private set; }
+
     private Quaternion tilt = Quaternion.identity, target = Quaternion.identity;
 
     public WallWalk() { Name = "Spider monke"; Tip = "Whatever you touch becomes the floor"; }
 
     public override void Enable()
     {
+        Active = true;
         tilt = target = GTPlayerTransform.BodyRotation;
         Gravity.Set(this, () => tilt * Physics.gravity);
     }
@@ -358,6 +361,7 @@ internal sealed class WallWalk : Mod
 
     public override void Disable()
     {
+        Active = false;
         Gravity.Clear(this);
         Vector3 forward = Vector3.ProjectOnPlane(tilt * Vector3.forward, Vector3.up);
         Quaternion upright = Quaternion.LookRotation(forward.sqrMagnitude > 0.01f ? forward : Vector3.forward, Vector3.up);

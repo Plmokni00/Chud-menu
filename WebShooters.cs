@@ -2,17 +2,20 @@ using System.Collections.Generic;
 using Chud.Core;
 using Chud.Menu;
 using Chud.UI;
+using GorillaLocomotion;
 using UnityEngine;
 
 namespace Chud.Mods;
 
-internal sealed class SpiderMan : Mod
+internal sealed class WebShooters : Mod
 {
-    private const float Pull = 26f;
+    private const float Pull = 26f, TurnSpeed = 3f, LeastUp = 0.5f;
 
     private readonly Web left = new(Controls.Left), right = new(Controls.Right);
+    private Vector3 up;
+    private bool turned;
 
-    public SpiderMan() { Name = "Spider-man"; Tip = "Hold trigger on either hand to shoot a web and swing from it"; Group = "gun"; }
+    public WebShooters() { Name = "Web Shooters"; Tip = "Hold trigger on either hand to shoot a web. Your whole body swings with it."; Group = "gun"; }
 
     public override void Enable() => Web.Prepare();
 
@@ -23,6 +26,41 @@ internal sealed class SpiderMan : Mod
         float pull = left.Stuck && right.Stuck ? Pull / 2f : Pull;
         left.Swing(pull);
         right.Swing(pull);
+        Turn();
+    }
+
+    private void Turn()
+    {
+        if (WallWalk.Active)
+        {
+            turned = false;
+            return;
+        }
+
+        bool stuck = left.Stuck || right.Stuck;
+        if (!turned && !stuck) return;
+        if (!turned) up = Game.Body.rotation * Vector3.up;
+        turned = true;
+
+        Vector3 rope = left.Rope + right.Rope;
+        if (left.Stuck && right.Stuck) rope /= 2f;
+        Vector3 goal = stuck ? new Vector3(rope.x, Mathf.Max(rope.y, LeastUp), rope.z).normalized : Vector3.up;
+        up = Vector3.Slerp(up, goal, 1f - Mathf.Exp(-TurnSpeed * Time.deltaTime));
+        if (!stuck && Vector3.Angle(up, goal) < 0.5f) StandUp();
+        else Face(up);
+    }
+
+    private void StandUp()
+    {
+        if (!turned) return;
+        turned = false;
+        Face(Vector3.up);
+    }
+
+    private static void Face(Vector3 way)
+    {
+        Quaternion now = Game.Body.rotation;
+        GTPlayerTransform.ApplyRotationOverride(Quaternion.FromToRotation(now * Vector3.up, way) * now, Time.frameCount);
     }
 
     public override void LateTick()
@@ -35,6 +73,7 @@ internal sealed class SpiderMan : Mod
     {
         left.Remove();
         right.Remove();
+        StandUp();
     }
 }
 
@@ -59,6 +98,16 @@ internal sealed class Web
     private float Landed => Time.time - shotAt - flight;
 
     public bool Stuck => held && hit && Landed >= 0f;
+
+    public Vector3 Rope
+    {
+        get
+        {
+            if (!Stuck) return Vector3.zero;
+            Vector3 to = end - Game.Player.bodyCollider.transform.position;
+            return to / Mathf.Max(to.magnitude, 2f * Game.Scale);
+        }
+    }
 
     public void Aim()
     {
