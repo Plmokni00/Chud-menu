@@ -9,7 +9,7 @@ namespace Chud.Mods;
 
 internal sealed class WebShooters : Mod
 {
-    private const float Pull = 26f, TurnSpeed = 3f, LeastUp = 0.5f;
+    private const float Pull = 26f, TurnSpeed = 3f, LeastUp = 0.5f, Lean = 0.35f;
 
     private readonly Web left = new(Controls.Left), right = new(Controls.Right);
     private Vector3 up;
@@ -44,7 +44,7 @@ internal sealed class WebShooters : Mod
 
         Vector3 rope = left.Rope + right.Rope;
         if (left.Stuck && right.Stuck) rope /= 2f;
-        Vector3 goal = stuck ? new Vector3(rope.x, Mathf.Max(rope.y, LeastUp), rope.z).normalized : Vector3.up;
+        Vector3 goal = stuck ? Vector3.Slerp(Vector3.up, new Vector3(rope.x, Mathf.Max(rope.y, LeastUp), rope.z).normalized, Lean) : Vector3.up;
         up = Vector3.Slerp(up, goal, 1f - Mathf.Exp(-TurnSpeed * Time.deltaTime));
         if (!stuck && Vector3.Angle(up, goal) < 0.5f) StandUp();
         else Face(up);
