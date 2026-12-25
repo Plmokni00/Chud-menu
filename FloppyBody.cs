@@ -17,7 +17,7 @@ internal sealed class FloppyBody
     private readonly Vector3 head;
     private readonly Quaternion look;
 
-    public FloppyBody(VRRig rig, Vector3 speed, Vector3 spin)
+    public FloppyBody(VRRig rig, Vector3 spin)
     {
         GorillaIK bones = rig.GetComponent<GorillaIK>();
         float size = Game.Scale;
@@ -25,11 +25,11 @@ internal sealed class FloppyBody
         root = new GameObject("Chud ragdoll");
         Object.DontDestroyOnLoad(root);
 
-        chest = Part(neck, neck - up * Room(neck, -up, 0.15f * size, Height(Game.Player) * size), 0.15f * size, 20f, speed);
-        skull = Part(neck, neck + up * 0.12f * size, 0.13f * size, 4f, speed);
+        chest = Part(neck, neck - up * Room(neck, -up, 0.15f * size, Height(Game.Player) * size), 0.15f * size, 20f, true);
+        skull = Part(neck, neck + up * 0.12f * size, 0.13f * size, 4f, true);
         Join(skull, chest, neck, 50f);
-        left = Arm(bones.leftUpperArm.position, bones.leftLowerArm.position, bones.leftHand.position, size, speed);
-        right = Arm(bones.rightUpperArm.position, bones.rightLowerArm.position, bones.rightHand.position, size, speed);
+        left = Arm(bones.leftUpperArm.position, bones.leftLowerArm.position, bones.leftHand.position, size);
+        right = Arm(bones.rightUpperArm.position, bones.rightLowerArm.position, bones.rightHand.position, size);
         chest.angularVelocity = spin;
 
         Collider[] mine = rig.GetComponentsInChildren<Collider>(true);
@@ -45,14 +45,12 @@ internal sealed class FloppyBody
 
     public bool Gone => root == null;
 
-    public Vector3 Center => chest.position;
-
     public void Apply(VRRig rig)
     {
         Put(rig.transform, chest, body);
         rig.head.rigTarget.SetPositionAndRotation(rig.transform.TransformPoint(head), skull.transform.rotation * look);
-        Put(rig.leftHand.rigTarget, left, leftHand);
-        Put(rig.rightHand.rigTarget, right, rightHand);
+        PutHand(rig.leftHand.rigTarget, left, leftHand);
+        PutHand(rig.rightHand.rigTarget, right, rightHand);
     }
 
     public void Remove()
@@ -63,15 +61,15 @@ internal sealed class FloppyBody
     private static float Room(Vector3 from, Vector3 way, float thick, float most) => Physics.SphereCast(from, thick, way, out RaycastHit ground, most,
         Game.Player.locomotionEnabledLayers, QueryTriggerInteraction.Ignore) ? Mathf.Max(ground.distance, thick / 3f) : most;
 
-    private Rigidbody Arm(Vector3 shoulder, Vector3 elbow, Vector3 wrist, float size, Vector3 speed)
+    private Rigidbody Arm(Vector3 shoulder, Vector3 elbow, Vector3 wrist, float size)
     {
-        Rigidbody upper = Part(shoulder, elbow, 0.05f * size, 3f, speed), lower = Part(elbow, wrist, 0.06f * size, 3f, speed);
+        Rigidbody upper = Part(shoulder, elbow, 0.05f * size, 0.5f, false), lower = Part(elbow, wrist, 0.06f * size, 0.5f, false);
         Join(upper, chest, shoulder, 110f);
         Join(lower, upper, elbow, 100f);
         return lower;
     }
 
-    private Rigidbody Part(Vector3 from, Vector3 to, float thick, float mass, Vector3 speed)
+    private Rigidbody Part(Vector3 from, Vector3 to, float thick, float mass, bool solid)
     {
         var made = new GameObject("Chud ragdoll part") { layer = Layer };
         made.transform.SetParent(root.transform);
@@ -88,19 +86,18 @@ internal sealed class FloppyBody
         };
         shape.sharedMaterial = grip;
 
-        int world = Game.Player.locomotionEnabledLayers.value & ~(1 << Layer);
+        int world = solid ? Game.Player.locomotionEnabledLayers.value & ~(1 << Layer) : 0;
         var part = made.AddComponent<Rigidbody>();
         part.includeLayers = world;
         part.excludeLayers = ~world;
         part.mass = mass;
         part.linearDamping = 0.2f;
-        part.angularDamping = 3f;
+        part.angularDamping = solid ? 8f : 20f;
         part.maxAngularVelocity = 5f;
         part.interpolation = RigidbodyInterpolation.Interpolate;
         part.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         part.maxDepenetrationVelocity = 1f;
         part.solverIterations = 16;
-        part.linearVelocity = speed;
         return part;
     }
 
@@ -123,4 +120,11 @@ internal sealed class FloppyBody
 
     private static void Put(Transform target, Rigidbody part, Pose place) =>
         target.SetPositionAndRotation(part.transform.TransformPoint(place.position), part.transform.rotation * place.rotation);
+
+    private void PutHand(Transform hand, Rigidbody arm, Pose place)
+    {
+        Put(hand, arm, place);
+        if (Physics.Linecast(chest.transform.position, hand.position, out RaycastHit wall, Game.Player.locomotionEnabledLayers, QueryTriggerInteraction.Ignore))
+            hand.position = wall.point + wall.normal * 0.05f * Game.Scale;
+    }
 }

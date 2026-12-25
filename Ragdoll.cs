@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using Chud.Core;
 using Chud.Menu;
 using Chud.UI;
@@ -9,14 +7,11 @@ namespace Chud.Mods;
 
 internal sealed class Ragdoll : Mod
 {
-    private const float Fastest = 5f, RiseTime = 0.5f, Lost = 50f;
+    private const float ReturnTime = 0.5f;
 
     private FloppyBody body;
-    private Vector3 spot;
-    private List<GTZone> zones;
-    private float since;
 
-    public Ragdoll() { Name = "Ragdoll"; Tip = "Press B to flop over while you float out as a ghost. You stay down until you press B again."; Group = "body"; }
+    public Ragdoll() { Name = "Ragdoll"; Tip = "Press B to flop over while you float out as a ghost. Press B again to bring your body back to you."; Group = "body"; }
 
     public override void Tick()
     {
@@ -24,7 +19,7 @@ internal sealed class Ragdoll : Mod
         if (!Controls.Aim.SecondaryDown) return;
         if (RigPose.IsOwner(this))
         {
-            if (body != null) GetUp(Game.Me);
+            if (body != null) Return();
         }
         else if (RigPose.Driven) Toasts.Show("Can't ragdoll right now", "Another mod is holding your body", Tone.Warn);
         else Fall();
@@ -32,38 +27,24 @@ internal sealed class Ragdoll : Mod
 
     private void Fall()
     {
-        spot = Game.Player.bodyCollider.transform.position;
-        zones = new List<GTZone>(ZoneManagement.instance.activeZones);
-        Vector3 tip = Quaternion.AngleAxis(Random.Range(0f, 360f), Vector3.up) * Vector3.right * 2f;
-        body = new FloppyBody(Game.Me, Vector3.ClampMagnitude(Game.Body.linearVelocity, Fastest * Game.Scale), tip);
-        RigPose.Claim(this, Flop);
+        body = new FloppyBody(Game.Me, Quaternion.AngleAxis(Random.Range(0f, 360f), Vector3.up) * Vector3.right * 2f);
+        RigPose.Claim(this, rig =>
+        {
+            if (body.Gone) RigPose.Release(this);
+            else body.Apply(rig);
+        });
     }
 
-    private void Flop(VRRig rig)
+    private void Return()
     {
-        if (body.Gone) RigPose.Release(this);
-        else body.Apply(rig);
-    }
-
-    private void GetUp(VRRig rig)
-    {
-        Vector3 at = body.Center.y < spot.y - Lost ? spot : body.Center;
-        var lying = new Pose3(rig);
+        var lying = new Pose3(Game.Me);
+        float since = Time.time;
         Drop();
-        if (zones.All(ZoneManagement.instance.activeZones.Contains))
+        RigPose.Claim(this, rig =>
         {
-            float lift = 0.35f * Game.Scale;
-            if (Physics.Raycast(at, Vector3.up, out RaycastHit roof, lift * 2f, Game.Player.locomotionEnabledLayers, QueryTriggerInteraction.Ignore)) lift = roof.distance / 2f;
-            Game.TeleportTo(at + Vector3.up * lift);
-            Game.Body.linearVelocity = Vector3.zero;
-        }
-
-        since = Time.time;
-        RigPose.Claim(this, me =>
-        {
-            float risen = (Time.time - since) / RiseTime;
-            if (risen >= 1f) RigPose.Release(this);
-            else lying.Toward(new Pose3(me), Mathf.SmoothStep(0f, 1f, risen)).Apply(me);
+            float done = (Time.time - since) / ReturnTime;
+            if (done >= 1f) RigPose.Release(this);
+            else lying.Toward(new Pose3(rig), Mathf.SmoothStep(0f, 1f, done)).Apply(rig);
         });
     }
 
