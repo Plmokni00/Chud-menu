@@ -144,15 +144,6 @@ internal static class RenameHook
     }
 }
 
-[HarmonyPatch(typeof(GorillaScoreBoard), "GetBeginningString")]
-internal static class LeaderboardHook
-{
-    private static void Postfix(ref string __result)
-    {
-        if (Boards.On) __result = __result.Replace("ROOM ID: ", "CHUD MENU: ");
-    }
-}
-
 [HarmonyPatch(typeof(GorillaPlayerScoreboardLine), "UpdatePlayerText")]
 internal static class ScoreboardHook
 {

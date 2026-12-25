@@ -33,7 +33,6 @@ internal static class Boards
     {
         On = enabled;
         next = 0f;
-        GorillaScoreboardTotalUpdater.SetScoreboardsDirty();
         if (On) return;
         Move(-climb);
         climb = Vector3.zero;
