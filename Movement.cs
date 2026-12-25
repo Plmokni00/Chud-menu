@@ -40,7 +40,6 @@ internal static class Movement
         yield return Numbers("Arm Length", "How much Long Arms adds", 1, v => LongArms.Amount = v, 1.08f, 1.15f, 1.25f, 1.4f, 1.6f);
         yield return new Thrusters();
         yield return new WebShooters();
-        yield return new ZipperMan();
         yield return new Ragdoll();
         yield return new Command { Name = "Set Checkpoint", Tip = "Remembers where you are standing", Run = SaveCheckpoint };
         yield return new Command { Name = "Go to Checkpoint", Tip = "Takes you back to it", Run = GoToCheckpoint };
@@ -277,11 +276,32 @@ internal sealed class Platforms : Mod
 
 internal sealed class Noclip : Mod
 {
+    private LayerMask solid, excluded;
+    private bool through;
+
     public Noclip() { Name = "Noclip"; Tip = "Hold B to pass through walls. With Fly on you fly through them."; }
 
-    public override void Tick() => Walls.Ghost(Controls.Aim.Secondary && !Ragdoll.Active);
+    public override void Tick() => Set(Controls.Aim.Secondary && !Ragdoll.Active);
 
-    public override void Disable() => Walls.Ghost(false);
+    public override void Disable() => Set(false);
+
+    private void Set(bool on)
+    {
+        if (on == through) return;
+        through = on;
+        if (on)
+        {
+            solid = Game.Player.locomotionEnabledLayers;
+            excluded = Game.Body.excludeLayers;
+            Game.Body.excludeLayers = excluded | solid;
+            Game.Player.locomotionEnabledLayers = 0;
+        }
+        else
+        {
+            Game.Player.locomotionEnabledLayers = solid;
+            Game.Body.excludeLayers = excluded;
+        }
+    }
 }
 
 internal sealed class Pull : Mod

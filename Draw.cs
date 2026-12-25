@@ -61,19 +61,13 @@ internal static class Draw
     private static Material Gradient(Rgb from, Rgb to)
     {
         if (Gradients.TryGetValue((from.Hex, to.Hex), out Material made) && made != null) return made;
+        Shader shader = Find("Unlit/Texture", "Universal Render Pipeline/Unlit");
+        if (shader == null) return Material(from);
         const int height = 64;
         var texture = new Texture2D(1, height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat };
         for (int y = 0; y < height; y++) texture.SetPixel(0, y, Color.Lerp(to.ToColor(), from.ToColor(), 0.5f - 0.5f * Mathf.Cos(y * 2f * Mathf.PI / height)));
         texture.Apply();
-        Material gradient = Textured(texture, from);
-        gradient.mainTextureScale = new Vector2(1f, 0.5f);
-        return Gradients[(from.Hex, to.Hex)] = gradient;
-    }
-
-    public static Material Textured(Texture texture, Rgb spare)
-    {
-        Shader shader = Find("Unlit/Texture", "Universal Render Pipeline/Unlit");
-        return shader != null ? new Material(shader) { mainTexture = texture } : Material(spare);
+        return Gradients[(from.Hex, to.Hex)] = new Material(shader) { mainTexture = texture, mainTextureScale = new Vector2(1f, 0.5f) };
     }
 
     public static void MoveGradients(float time)

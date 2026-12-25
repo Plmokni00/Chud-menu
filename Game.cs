@@ -63,14 +63,6 @@ internal static class Game
         Player.TeleportTo(destination + offset, Player.transform.rotation, true, false);
     }
 
-    public static void Carry(Vector3 head, float turn)
-    {
-        Vector3 speed = Quaternion.AngleAxis(turn, Vector3.up) * Body.linearVelocity;
-        Player.Turn(turn);
-        Player.TeleportTo(Player.transform.position + head - Head.position, Player.transform.rotation, true, false);
-        Body.linearVelocity = speed;
-    }
-
     public static IEnumerable<GorillaPlayerScoreboardLine> LinesFor(VRRig rig)
     {
         foreach (GorillaPlayerScoreboardLine line in GorillaScoreboardTotalUpdater.allScoreboardLines.ToArray())
