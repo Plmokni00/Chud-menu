@@ -43,6 +43,20 @@ internal readonly struct Pose3
         right = Of(rig.rightHand.rigTarget);
     }
 
+    private Pose3(Pose body, Pose head, Pose left, Pose right)
+    {
+        this.body = body;
+        this.head = head;
+        this.left = left;
+        this.right = right;
+    }
+
+    public Pose3 Toward(Pose3 other, float amount) => new(Between(body, other.body, amount), Between(head, other.head, amount),
+        Between(left, other.left, amount), Between(right, other.right, amount));
+
+    private static Pose Between(Pose from, Pose to, float amount) =>
+        new(Vector3.Lerp(from.position, to.position, amount), Quaternion.Slerp(from.rotation, to.rotation, amount));
+
     public void Apply(VRRig rig, bool withBody = true)
     {
         if (withBody) rig.transform.SetPositionAndRotation(body.position, body.rotation);

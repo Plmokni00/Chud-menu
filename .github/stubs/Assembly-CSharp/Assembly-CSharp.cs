@@ -176,6 +176,16 @@ public class Slingshot : global::ProjectileWeapon
 public class TransferrableObject : global::HoldableObject
 {
 }
+public class GorillaIK : global::UnityEngine.MonoBehaviour
+{
+    public global::UnityEngine.Transform headBone;
+    public global::UnityEngine.Transform leftUpperArm;
+    public global::UnityEngine.Transform leftLowerArm;
+    public global::UnityEngine.Transform leftHand;
+    public global::UnityEngine.Transform rightUpperArm;
+    public global::UnityEngine.Transform rightLowerArm;
+    public global::UnityEngine.Transform rightHand;
+}
 public class VRMap
 {
     public void MapMine(float ratio, global::UnityEngine.Transform playerOffsetTransform) => throw null;

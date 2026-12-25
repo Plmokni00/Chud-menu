@@ -40,6 +40,7 @@ internal static class Movement
         yield return Numbers("Arm Length", "How much Long Arms adds", 1, v => LongArms.Amount = v, 1.08f, 1.15f, 1.25f, 1.4f, 1.6f);
         yield return new Thrusters();
         yield return new WebShooters();
+        yield return new Ragdoll();
         yield return new Command { Name = "Set Checkpoint", Tip = "Remembers where you are standing", Run = SaveCheckpoint };
         yield return new Command { Name = "Go to Checkpoint", Tip = "Takes you back to it", Run = GoToCheckpoint };
     }
