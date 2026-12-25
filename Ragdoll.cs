@@ -9,17 +9,18 @@ namespace Chud.Mods;
 
 internal sealed class Ragdoll : Mod
 {
-    private const float Fastest = 5f, Shortest = 3f, Longest = 8f, RiseTime = 0.5f, Lost = 50f;
+    private const float Fastest = 5f, RiseTime = 0.5f, Lost = 50f;
 
     private FloppyBody body;
     private Vector3 spot;
     private List<GTZone> zones;
     private float since;
 
-    public Ragdoll() { Name = "Ragdoll"; Tip = "Press B to flop over while you float out as a ghost. Press B again to get up early."; Group = "body"; }
+    public Ragdoll() { Name = "Ragdoll"; Tip = "Press B to flop over while you float out as a ghost. You stay down until you press B again."; Group = "body"; }
 
     public override void Tick()
     {
+        if (!RigPose.IsOwner(this)) Drop();
         if (!Controls.Aim.SecondaryDown) return;
         if (RigPose.IsOwner(this))
         {
@@ -31,34 +32,24 @@ internal sealed class Ragdoll : Mod
 
     private void Fall()
     {
-        body?.Remove();
         spot = Game.Player.bodyCollider.transform.position;
         zones = new List<GTZone>(ZoneManagement.instance.activeZones);
-        since = Time.time;
         Vector3 tip = Quaternion.AngleAxis(Random.Range(0f, 360f), Vector3.up) * Vector3.right * 2f;
-        body = new FloppyBody(Game.Me, Vector3.ClampMagnitude(Game.Body.linearVelocity, Fastest * Game.Scale), tip, Longest + 1f);
+        body = new FloppyBody(Game.Me, Vector3.ClampMagnitude(Game.Body.linearVelocity, Fastest * Game.Scale), tip);
         RigPose.Claim(this, Flop);
     }
 
     private void Flop(VRRig rig)
     {
-        if (body.Gone)
-        {
-            RigPose.Release(this);
-            return;
-        }
-
-        body.Apply(rig);
-        float passed = Time.time - since;
-        if (passed >= Longest || passed >= Shortest && body.Still || body.Center.y < spot.y - Lost) GetUp(rig);
+        if (body.Gone) RigPose.Release(this);
+        else body.Apply(rig);
     }
 
     private void GetUp(VRRig rig)
     {
         Vector3 at = body.Center.y < spot.y - Lost ? spot : body.Center;
         var lying = new Pose3(rig);
-        body.Remove();
-        body = null;
+        Drop();
         if (zones.All(ZoneManagement.instance.activeZones.Contains))
         {
             float lift = 0.35f * Game.Scale;
@@ -79,6 +70,11 @@ internal sealed class Ragdoll : Mod
     public override void Disable()
     {
         RigPose.Release(this);
+        Drop();
+    }
+
+    private void Drop()
+    {
         body?.Remove();
         body = null;
     }

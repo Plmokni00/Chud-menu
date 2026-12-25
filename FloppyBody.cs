@@ -17,21 +17,24 @@ internal sealed class FloppyBody
     private readonly Vector3 head;
     private readonly Quaternion look;
 
-    public FloppyBody(VRRig rig, Vector3 speed, Vector3 spin, float life)
+    public FloppyBody(VRRig rig, Vector3 speed, Vector3 spin)
     {
         GorillaIK bones = rig.GetComponent<GorillaIK>();
         float size = Game.Scale;
         Vector3 neck = bones.headBone.position, up = rig.transform.up;
         root = new GameObject("Chud ragdoll");
         Object.DontDestroyOnLoad(root);
-        Object.Destroy(root, life);
 
-        chest = Part(neck, neck - up * Height(Game.Player) * size, 0.15f * size, 20f, speed);
+        chest = Part(neck, neck - up * Room(neck, -up, 0.15f * size, Height(Game.Player) * size), 0.15f * size, 20f, speed);
         skull = Part(neck, neck + up * 0.12f * size, 0.13f * size, 4f, speed);
         Join(skull, chest, neck, 50f);
         left = Arm(bones.leftUpperArm.position, bones.leftLowerArm.position, bones.leftHand.position, size, speed);
         right = Arm(bones.rightUpperArm.position, bones.rightLowerArm.position, bones.rightHand.position, size, speed);
         chest.angularVelocity = spin;
+
+        Collider[] mine = rig.GetComponentsInChildren<Collider>(true);
+        foreach (Collider part in root.GetComponentsInChildren<Collider>())
+            foreach (Collider own in mine) Physics.IgnoreCollision(part, own);
 
         body = From(chest, rig.transform);
         head = rig.transform.InverseTransformPoint(rig.head.rigTarget.position);
@@ -43,8 +46,6 @@ internal sealed class FloppyBody
     public bool Gone => root == null;
 
     public Vector3 Center => chest.position;
-
-    public bool Still => chest.linearVelocity.magnitude < 0.3f && chest.angularVelocity.magnitude < 0.5f;
 
     public void Apply(VRRig rig)
     {
@@ -58,6 +59,9 @@ internal sealed class FloppyBody
     {
         if (root != null) Object.Destroy(root);
     }
+
+    private static float Room(Vector3 from, Vector3 way, float thick, float most) => Physics.SphereCast(from, thick, way, out RaycastHit ground, most,
+        Game.Player.locomotionEnabledLayers, QueryTriggerInteraction.Ignore) ? Mathf.Max(ground.distance, thick / 3f) : most;
 
     private Rigidbody Arm(Vector3 shoulder, Vector3 elbow, Vector3 wrist, float size, Vector3 speed)
     {
