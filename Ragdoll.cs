@@ -1,24 +1,27 @@
 using System.Collections.Generic;
 using System.Linq;
 using Chud.Core;
+using Chud.Menu;
 using Chud.UI;
 using UnityEngine;
 
 namespace Chud.Mods;
 
-internal static class Ragdoll
+internal sealed class Ragdoll : Mod
 {
     private const float Fastest = 5f, Shortest = 3f, Longest = 8f, RiseTime = 0.5f, Lost = 50f;
-    private static readonly object Me = new();
 
-    private static FloppyBody body;
-    private static Vector3 spot;
-    private static List<GTZone> zones;
-    private static float since;
+    private FloppyBody body;
+    private Vector3 spot;
+    private List<GTZone> zones;
+    private float since;
 
-    public static void Press()
+    public Ragdoll() { Name = "Ragdoll"; Tip = "Press B to flop over while you float out as a ghost. Press B again to get up early."; Group = "body"; }
+
+    public override void Tick()
     {
-        if (RigPose.IsOwner(Me))
+        if (!Controls.Aim.SecondaryDown) return;
+        if (RigPose.IsOwner(this))
         {
             if (body != null) GetUp(Game.Me);
         }
@@ -26,7 +29,7 @@ internal static class Ragdoll
         else Fall();
     }
 
-    private static void Fall()
+    private void Fall()
     {
         body?.Remove();
         spot = Game.Player.bodyCollider.transform.position;
@@ -34,14 +37,14 @@ internal static class Ragdoll
         since = Time.time;
         Vector3 tip = Quaternion.AngleAxis(Random.Range(0f, 360f), Vector3.up) * Vector3.right * 2f;
         body = new FloppyBody(Game.Me, Vector3.ClampMagnitude(Game.Body.linearVelocity, Fastest * Game.Scale), tip, Longest + 1f);
-        RigPose.Claim(Me, Flop);
+        RigPose.Claim(this, Flop);
     }
 
-    private static void Flop(VRRig rig)
+    private void Flop(VRRig rig)
     {
         if (body.Gone)
         {
-            RigPose.Release(Me);
+            RigPose.Release(this);
             return;
         }
 
@@ -50,7 +53,7 @@ internal static class Ragdoll
         if (passed >= Longest || passed >= Shortest && body.Still || body.Center.y < spot.y - Lost) GetUp(rig);
     }
 
-    private static void GetUp(VRRig rig)
+    private void GetUp(VRRig rig)
     {
         Vector3 at = body.Center.y < spot.y - Lost ? spot : body.Center;
         var lying = new Pose3(rig);
@@ -65,11 +68,18 @@ internal static class Ragdoll
         }
 
         since = Time.time;
-        RigPose.Claim(Me, me =>
+        RigPose.Claim(this, me =>
         {
             float risen = (Time.time - since) / RiseTime;
-            if (risen >= 1f) RigPose.Release(Me);
+            if (risen >= 1f) RigPose.Release(this);
             else lying.Toward(new Pose3(me), Mathf.SmoothStep(0f, 1f, risen)).Apply(me);
         });
+    }
+
+    public override void Disable()
+    {
+        RigPose.Release(this);
+        body?.Remove();
+        body = null;
     }
 }
