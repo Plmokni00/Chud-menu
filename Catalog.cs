@@ -70,7 +70,6 @@ internal static class Catalog
         Add("Master Mods", MasterMods.Items());
         Add("Credits", Options.Credits());
         RefreshSounds();
-        Macros.Load();
         RefreshMacros();
     }
 
@@ -92,6 +91,7 @@ internal static class Catalog
 
     public static void RefreshMacros()
     {
+        Macros.Load();
         List<Item> old = Tabs[MacrosTab].ToList();
         List<Item> now = Macros.Items().GroupBy(i => i.Name, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
             .Where(i => Items.Except(old).All(other => !string.Equals(other.Name, i.Name, StringComparison.OrdinalIgnoreCase))).ToList();
@@ -300,6 +300,7 @@ internal static class Catalog
                 tab = int.Parse(arg);
                 home = false;
                 if (tab == SoundsTab) RefreshSounds();
+                if (tab == MacrosTab) RefreshMacros();
                 return;
             case "home":
                 answer = null;

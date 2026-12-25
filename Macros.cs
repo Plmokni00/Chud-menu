@@ -15,8 +15,9 @@ internal static class Macros
     private const float Longest = 300f, Shortest = 0.3f, Every = 0.01f;
 
     private static readonly Mod Recorder = new MacroRecorder(), Gun = new MacroGun();
-    private static readonly Mod Looping = Safety.Switch("Loop Macros", "Repeats a macro while you hold right trigger", false, on => Loop = on);
+    public static readonly Mod Looping = Safety.Switch("Loop Macros", "Repeats a macro while you hold right trigger", false, on => Loop = on);
     private static readonly List<Macro> Saved = new();
+    private static readonly HashSet<string> Damaged = new();
 
     public static bool Loop;
     public static Macro Playing;
@@ -31,16 +32,19 @@ internal static class Macros
 
     public static IEnumerable<Item> Items()
     {
-        yield return Recorder;
-        yield return Gun;
-        yield return Looping;
         if (finished != null) yield return new Command { Name = "Save Last Recording", Tip = "You did not save it yet", Run = AskToSave };
         foreach (Macro macro in Saved) yield return macro;
-        yield return new Command { Name = "Rename Macro", Tip = "Pick one, then type its new name", Run = () => Pick("Rename Macro", Rename) };
-        yield return new Command { Name = "Delete Macro", Tip = "Pick one. It asks you first.", Run = () => Pick("Delete Macro", Delete) };
-        yield return new Command { Name = "Open Macros Folder", Tip = "Each file is one macro. Send them to friends or drop theirs in.", Run = OpenFolder };
-        yield return new Command { Name = "Reload Macros", Tip = "Shows the ones you dropped in the folder", Run = Reload };
+        yield return Recorder;
+        yield return Gun;
+        if (Saved.Count > 0) yield return new Command { Name = "Edit Macros", Tip = "Rename, delete or share them", Run = Edit };
     }
+
+    private static void Edit() => Catalog.Open("Edit Macros", () => new List<Item>
+    {
+        new Command { Name = "Rename Macro", Tip = "Pick one, then type its new name", Run = () => Pick("Rename Macro", Rename) },
+        new Command { Name = "Delete Macro", Tip = "Pick one. It asks you first.", Run = () => Pick("Delete Macro", Delete) },
+        new Command { Name = "Open Macros Folder", Tip = "Each file is one macro. Send them to friends or drop theirs in.", Run = OpenFolder }
+    });
 
     public static void Begin(VRRig rig)
     {
@@ -84,11 +88,7 @@ internal static class Macros
 
     private static string Seconds(Route route) => route.Length.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " seconds";
 
-    private static void Done()
-    {
-        Catalog.RefreshMacros();
-        Catalog.GoTo("Macros");
-    }
+    private static void Done() => Catalog.GoTo("Macros");
 
     private static string FreeName()
     {
@@ -141,23 +141,12 @@ internal static class Macros
         List<string> names = Directory.GetFiles(Folder, "*.macro").Select(Path.GetFileNameWithoutExtension).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
         Saved.RemoveAll(m => !names.Contains(m.Name));
         foreach (string name in names.Where(n => Saved.All(m => m.Name != n)))
-            if (!Log.Try("Reading the macro " + name, () => Saved.Add(new Macro(name, Route.Read(File.OpenRead(FileOf(name)), name)))))
+            if (!Log.Try("Reading the macro " + name, () => Saved.Add(new Macro(name, Route.Read(File.OpenRead(FileOf(name)), name)))) && Damaged.Add(name))
                 Toasts.Show("Can't read " + name, "That macro file is damaged", Tone.Warn);
     });
 
-    private static void Reload()
-    {
-        Load();
-        Catalog.RefreshMacros();
-        Toasts.Show("Macros reloaded", Saved.Count == 1 ? "You have 1" : "You have " + Saved.Count, Tone.Done);
-    }
-
     private static void Pick(string title, Action<Macro> then) => Catalog.Open(title, () =>
-    {
-        var items = new List<Item>(Saved.Select(m => new Command { Name = m.Name, Tip = Seconds(m.Route), Run = () => then(m) }));
-        if (items.Count == 0) items.Add(new Info { Name = "None", Text = () => "You have no macros yet" });
-        return items;
-    });
+        new List<Item>(Saved.Select(m => new Command { Name = m.Name, Tip = Seconds(m.Route), Run = () => then(m) })));
 
     private static void Rename(Macro macro) => Catalog.Ask("Rename " + macro.Name, macro.Name, typed =>
     {
