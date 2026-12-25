@@ -42,7 +42,6 @@ internal static class Movement
         yield return new SpiderMan();
         yield return new Command { Name = "Set Checkpoint", Tip = "Remembers where you are standing", Run = SaveCheckpoint };
         yield return new Command { Name = "Go to Checkpoint", Tip = "Takes you back to it", Run = GoToCheckpoint };
-        foreach (Item item in Macros.Items()) yield return item;
     }
 
     public static Choice Numbers(string name, string tip, int start, System.Action<float> changed, params float[] values) => new()

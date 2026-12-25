@@ -12,10 +12,10 @@ internal static class Catalog
 {
     private static readonly string[] Names =
     {
-        "Settings", "Enabled Mods", "Movement Mods", "Visual Mods", "Fun Mods", "Misc Mods",
+        "Settings", "Enabled Mods", "Movement Mods", "Macros", "Visual Mods", "Fun Mods", "Misc Mods",
         "Rig Mods", "Infection Mods", "Room Mods", "Master Mods", "Soundboard", "Credits"
     };
-    private const int ActiveTab = 1, SoundsTab = 10;
+    private const int ActiveTab = 1, SoundsTab = 11;
 
     private static readonly List<Item>[] Tabs = Names.Select(_ => new List<Item>()).ToArray();
 
@@ -61,6 +61,7 @@ internal static class Catalog
     {
         Add("Settings", Options.Items());
         Add("Movement Mods", Movement.Items());
+        Add("Macros", Macros.Items());
         Add("Visual Mods", Visuals.Items());
         Add("Fun Mods", Fun.Items());
         Add("Misc Mods", Safety.Items());

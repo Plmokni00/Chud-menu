@@ -119,6 +119,11 @@ namespace Chud.Mods
         public static IEnumerable<Item> Items() => Fake.Many("Joystick Fly", "Fly", "Speed Boost", "Noclip");
     }
 
+    internal static class Macros
+    {
+        public static IEnumerable<Item> Items() => Fake.Many("Play Macros");
+    }
+
     internal static class Visuals
     {
         public static IEnumerable<Item> Items() => Fake.Many(Enumerable.Range(0, 40).Select(i => "Visual " + i).ToArray());
