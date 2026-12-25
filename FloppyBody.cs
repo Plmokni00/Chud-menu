@@ -7,18 +7,19 @@ namespace Chud.Core;
 internal sealed class FloppyBody
 {
     private const int Layer = 2;
-    private const float LimpTime = 0.4f;
     private static readonly AccessTools.FieldRef<GTPlayer, float> Height = AccessTools.FieldRefAccess<GTPlayer, float>("_bodyInitialHeight");
 
     private static PhysicsMaterial grip;
 
     private readonly GameObject root;
     private readonly Rigidbody chest, skull;
-    private readonly Pose body, leftHand, rightHand;
+    private readonly Pose body;
     private readonly Vector3 head;
     private readonly Quaternion look;
-    private readonly float born = Time.time;
-    private float restless = Time.time;
+    private readonly LooseArm left, right;
+    private readonly float length;
+    private readonly int world = Game.Player.locomotionEnabledLayers.value & ~(1 << Layer);
+    private float calm;
 
     public FloppyBody(VRRig rig, Vector3 speed)
     {
@@ -28,7 +29,8 @@ internal sealed class FloppyBody
         root = new GameObject("Chud ragdoll");
         Object.DontDestroyOnLoad(root);
 
-        chest = Part(neck, neck - up * Room(neck, -up, 0.15f * size, Height(Game.Player) * size), 0.15f * size, 20f);
+        length = Room(neck, -up, 0.15f * size, Height(Game.Player) * size);
+        chest = Part(neck, neck - up * length, 0.15f * size, 20f);
         skull = Part(neck, neck + up * 0.12f * size, 0.13f * size, 4f);
         Join(skull, chest, neck, 50f);
 
@@ -44,35 +46,27 @@ internal sealed class FloppyBody
         body = From(chest.transform, rig.transform);
         head = rig.transform.InverseTransformPoint(rig.head.rigTarget.position);
         look = From(skull.transform, rig.head.rigTarget).rotation;
-        leftHand = From(rig.transform, rig.leftHand.rigTarget);
-        rightHand = From(rig.transform, rig.rightHand.rigTarget);
+        left = new LooseArm(rig, bones.leftUpperArm, bones.initialUpperLeft, bones.initialLowerLeft, rig.leftHand.rigTarget, speed);
+        right = new LooseArm(rig, bones.rightUpperArm, bones.initialUpperRight, bones.initialLowerRight, rig.rightHand.rigTarget, speed);
     }
 
     public bool Gone => root == null;
 
     public void Apply(VRRig rig)
     {
-        if (chest.linearVelocity.magnitude > 1.5f) restless = Time.time;
-        float calm = Time.time - restless;
+        bool lying = Mathf.Abs(chest.transform.forward.y) < 0.7f;
+        calm = chest.linearVelocity.magnitude > 1.5f ? 0f : calm + Time.deltaTime * (lying ? 1f : 0.1f);
         chest.angularDamping = skull.angularDamping = 1f + 5f * calm;
         chest.linearDamping = skull.linearDamping = 0.2f + 3f * calm;
         Put(rig.transform, chest.transform, body);
         rig.head.rigTarget.SetPositionAndRotation(rig.transform.TransformPoint(head), skull.transform.rotation * look);
-        Hang(rig, rig.leftHand.rigTarget, leftHand, -1f);
-        Hang(rig, rig.rightHand.rigTarget, rightHand, 1f);
+        left.Move(rig, chest.transform, length, calm, world);
+        right.Move(rig, chest.transform, length, calm, world);
     }
 
     public void Remove()
     {
         if (root != null) Object.Destroy(root);
-    }
-
-    private void Hang(VRRig rig, Transform hand, Pose start, float side)
-    {
-        float limp = Mathf.SmoothStep(0f, 1f, (Time.time - born) / LimpTime);
-        var relaxed = new Vector3(0.25f * side, -0.5f, 0.1f);
-        Put(hand, rig.transform, new Pose(Vector3.Lerp(start.position, relaxed, limp),
-            Quaternion.Slerp(start.rotation, Quaternion.Euler(0f, 0f, -165f * side), limp)));
     }
 
     private static float Room(Vector3 from, Vector3 way, float thick, float most)
@@ -101,7 +95,6 @@ internal sealed class FloppyBody
         shape.height = Vector3.Distance(from, to) + thick;
         shape.sharedMaterial = grip;
 
-        int world = Game.Player.locomotionEnabledLayers.value & ~(1 << Layer);
         var part = made.AddComponent<Rigidbody>();
         part.includeLayers = world;
         part.excludeLayers = ~world;

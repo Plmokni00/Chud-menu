@@ -179,6 +179,12 @@ public class TransferrableObject : global::HoldableObject
 public class GorillaIK : global::UnityEngine.MonoBehaviour
 {
     public global::UnityEngine.Transform headBone;
+    public global::UnityEngine.Transform leftUpperArm;
+    public global::UnityEngine.Transform rightUpperArm;
+    public global::UnityEngine.Quaternion initialUpperLeft;
+    public global::UnityEngine.Quaternion initialLowerLeft;
+    public global::UnityEngine.Quaternion initialUpperRight;
+    public global::UnityEngine.Quaternion initialLowerRight;
     public bool usingUpdatedIK;
 }
 public class VRMap
