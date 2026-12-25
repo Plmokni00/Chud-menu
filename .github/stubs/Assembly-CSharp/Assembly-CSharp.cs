@@ -270,6 +270,7 @@ namespace GorillaLocomotion
         public bool IsHandTouching(bool isLeftHand) => throw null;
         public void SetGravityOverride(global::UnityEngine.Object caller, global::System.Action<global::GorillaLocomotion.GTPlayer> gravityFunction) => throw null;
         public void TeleportTo(global::UnityEngine.Vector3 position, global::UnityEngine.Quaternion rotation, bool keepVelocity = false, bool center = false) => throw null;
+        public void Turn(float degrees) => throw null;
         public void UnsetGravityOverride(global::UnityEngine.Object caller) => throw null;
         public global::UnityEngine.CapsuleCollider bodyCollider;
         public global::UnityEngine.Vector3 AveragedVelocity { get => throw null; }
