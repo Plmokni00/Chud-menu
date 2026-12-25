@@ -11,7 +11,6 @@ internal sealed class Zipper
 
     private static readonly List<Vector3> Left = new(), Right = new();
     private static Mesh body, tab;
-    private static AudioClip zip;
 
     private readonly Collider surface;
     private readonly Vector3 place;
@@ -81,7 +80,7 @@ internal sealed class Zipper
         pull.localScale = Vector3.one * size;
 
         noise = slider.gameObject.AddComponent<AudioSource>();
-        noise.clip = Sound();
+        noise.clip = ZipperSound.Pull;
         noise.loop = true;
         noise.spatialBlend = 1f;
         hang = Rest();
@@ -197,6 +196,7 @@ internal sealed class Zipper
     {
         if (drawn < 1f)
         {
+            if (drawn == 0f) noise.PlayOneShot(ZipperSound.Zip);
             drawn = Mathf.MoveTowards(drawn, 1f, Grow * Time.deltaTime);
             dirty = true;
         }
@@ -220,7 +220,6 @@ internal sealed class Zipper
         float speed = Mathf.Abs(open - before) * length / size / Mathf.Max(Time.deltaTime, 0.001f);
         if (open != before) dirty = true;
         before = open;
-        if (drawn < 1f) speed = 3f;
         Zip(speed);
     }
 
@@ -436,26 +435,5 @@ internal sealed class Zipper
         part.AddComponent<MeshFilter>().sharedMesh = mesh;
         part.AddComponent<MeshRenderer>().sharedMaterials = materials;
         return part;
-    }
-
-    private static AudioClip Sound()
-    {
-        if (zip != null) return zip;
-        const int rate = 44100, ticks = 24, gap = 420;
-        var random = new System.Random(7);
-        var samples = new float[ticks * gap];
-        for (int tick = 0; tick < ticks; tick++)
-        {
-            float strength = 0.45f + 0.2f * (float)random.NextDouble(), pitch = 2600f + 900f * (float)random.NextDouble(), last = 0f;
-            for (int i = 0; i < gap; i++)
-            {
-                float t = i / (float)rate, noise = (float)random.NextDouble() * 2f - 1f;
-                samples[tick * gap + i] = strength * Mathf.Exp(-t * 620f) * (0.6f * (noise - last) + 0.5f * Mathf.Sin(2f * Mathf.PI * pitch * t));
-                last = noise;
-            }
-        }
-        zip = AudioClip.Create("Chud zip", samples.Length, 1, rate, false);
-        zip.SetData(samples, 0);
-        return zip;
     }
 }

@@ -44,14 +44,16 @@ internal static class WebSound
         "08B>EHDC@8IECDEBC;A0B;<0==?B?=00>=90HEFI0000000:::?=00=CD@6><:3:<;9:=040590007;6834180406"
     };
 
-    public static float[] Shoot()
+    public static float[] Shoot() => Build(Thwip);
+
+    public static float[] Build(string[] bands)
     {
         var random = new System.Random(7);
-        var samples = new float[(int)(Rate * Frame * (Thwip[0].Length - 1))];
-        for (int band = 0; band < Thwip.Length; band++)
+        var samples = new float[(int)(Rate * Frame * (bands[0].Length - 1))];
+        for (int band = 0; band < bands.Length; band++)
         {
-            string levels = Thwip[band];
-            float turn = Mathf.PI * 2f * Lowest * Mathf.Pow(Highest / Lowest, band / (Thwip.Length - 1f)) / Rate;
+            string levels = bands[band];
+            float turn = Mathf.PI * 2f * Lowest * Mathf.Pow(Highest / Lowest, band / (bands.Length - 1f)) / Rate;
             float spread = Mathf.Sin(turn) / (2f * Narrow), ring = 2f * Mathf.Cos(turn);
             float in1 = 0f, in2 = 0f, out1 = 0f, out2 = 0f;
             for (int i = 0; i < samples.Length; i++)

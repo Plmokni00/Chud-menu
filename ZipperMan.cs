@@ -114,6 +114,7 @@ internal sealed class ZipperMan : Mod
         cutAt = 0f;
         Zipper made = wall.collider == null ? null : Zipper.Cut(wall, look, Game.Scale, ZipperRoom.Streaks);
         if (made == null) return;
+        stand.Hit();
         if (placed.Count == 2)
         {
             placed[0].Remove();

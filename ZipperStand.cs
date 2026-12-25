@@ -7,7 +7,7 @@ internal sealed class ZipperStand
 {
     public const float Reach = 0.14f;
 
-    private const float Tall = 1.5f, Stay = 0.45f;
+    private const float Tall = 1.3f, Stay = 0.45f;
 
     private static readonly Vector3[] Idle =
     {
@@ -24,6 +24,7 @@ internal sealed class ZipperStand
     private static Mesh[] shapes;
 
     private readonly Transform[] bones = new Transform[ZipperBody.Bones.Length];
+    private readonly AudioSource voice;
     private Vector3 target, normal;
     private float hitAt = -10f;
 
@@ -39,7 +40,12 @@ internal sealed class ZipperStand
         bones[0].localScale = Vector3.one * (Tall * Game.Scale);
         Home(out Vector3 at, out Quaternion turn);
         bones[0].SetPositionAndRotation(at, turn);
+        voice = bones[0].gameObject.AddComponent<AudioSource>();
+        voice.spatialBlend = 1f;
+        voice.PlayOneShot(ZipperSound.Rise, 0.7f);
     }
+
+    public void Hit() => voice.PlayOneShot(ZipperSound.Punch, 0.8f);
 
     public void Strike(Vector3 point, Vector3 up)
     {
@@ -53,7 +59,7 @@ internal sealed class ZipperStand
         Vector3 ahead = Vector3.ProjectOnPlane(Game.Head.forward, Vector3.up);
         if (ahead.magnitude < 0.1f) ahead = Vector3.ProjectOnPlane(Game.Head.up, Vector3.up);
         turn = Quaternion.LookRotation(ahead, Vector3.up);
-        at = Game.Head.position + turn * (new Vector3(0.62f, 0.22f + Mathf.Sin(Time.time * 1.7f) * 0.03f, -0.3f) * Game.Scale);
+        at = Game.Head.position + turn * (new Vector3(0.62f, 0.16f + Mathf.Sin(Time.time * 1.7f) * 0.03f, -0.3f) * Game.Scale);
     }
 
     public void Show()
@@ -64,7 +70,7 @@ internal sealed class ZipperStand
         if (strike)
         {
             turn = Quaternion.LookRotation(-normal, Mathf.Abs(normal.y) < 0.9f ? Vector3.up : turn * Vector3.forward);
-            at = target + normal * (0.74f * Game.Scale) + turn * new Vector3(-0.1f, -0.3f, 0f) * Game.Scale;
+            at = target + (normal * 0.49f + turn * new Vector3(-0.07f, -0.2f, 0f)) * (Tall * Game.Scale);
         }
 
         float ease = 1f - Mathf.Exp(-(strike ? 26f : 7f) * Time.deltaTime);
