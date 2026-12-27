@@ -34,7 +34,7 @@ internal static class Soundboard
             string name = Path.GetFileNameWithoutExtension(file);
             yield return new Command
             {
-                Name = files.Count(f => string.Equals(Path.GetFileNameWithoutExtension(f), name, StringComparison.OrdinalIgnoreCase)) > 1 ? Path.GetFileName(file) : name, Tip = "Plays through your microphone",
+                Name = files.Count(f => string.Equals(Path.GetFileNameWithoutExtension(f), name, StringComparison.OrdinalIgnoreCase)) > 1 ? Path.GetFileName(file) : name, File = Path.GetFileName(file), Tip = "Plays through your microphone",
                 Run = () => Load(new Uri(file).AbsoluteUri, clip => Play(clip))
             };
         }
@@ -139,6 +139,15 @@ internal static class Soundboard
         recorder.SourceType = Recorder.InputSourceType.AudioClip;
         recorder.AudioClip = AudioClip.Create("Silence", 24000, 1, 24000, false);
         recorder.LoopAudioClip = true;
+        recorder.RestartRecording(true);
+        Runner.Instance.StartCoroutine(UseMicOnceThere(recorder));
+    }
+
+    private static IEnumerator UseMicOnceThere(Recorder recorder)
+    {
+        while (recorder != null && (playing != null || Microphone.devices.Length == 0)) yield return new WaitForSecondsRealtime(2f);
+        if (recorder == null) yield break;
+        recorder.SourceType = Recorder.InputSourceType.Microphone;
         recorder.RestartRecording(true);
     }
 

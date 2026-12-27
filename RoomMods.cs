@@ -66,8 +66,9 @@ internal static class RoomMods
     private static void JoinRandom()
     {
         GorillaNetworkJoinTrigger trigger = PhotonNetworkController.Instance.currentJoinTrigger;
-        if (trigger == null && ZoneManagement.instance != null && ZoneManagement.instance.activeZones.Count > 0)
-            trigger = GorillaComputer.instance.GetJoinTriggerForZone(ZoneManagement.instance.activeZones[0].GetName());
+        if (trigger == PhotonNetworkController.Instance.privateTrigger) trigger = null;
+        if (trigger == null && ZoneManagement.instance != null)
+            trigger = ZoneManagement.instance.activeZones.Select(zone => GorillaComputer.instance.GetJoinTriggerForZone(zone.GetName())).FirstOrDefault(t => t != null);
         if (trigger == null) trigger = GorillaComputer.instance.primaryTriggersByZone.Values.FirstOrDefault(t => t != null);
         if (trigger == null) { Toasts.Show("No public rooms here", "Walk into a map first", Tone.Warn); return; }
         Go("Finding a public room", () => PhotonNetworkController.Instance.AttemptToJoinPublicRoom(trigger));

@@ -202,7 +202,7 @@ internal static class Catalog
     public static string TipOf(string id)
     {
         string name = id == null ? "" : id.Substring(id.IndexOf(':') + 1);
-        string about = Shown().Find(i => i.Name == name)?.Tip;
+        string about = Shown().Find(i => i.Id == name)?.Tip;
         return string.IsNullOrEmpty(about) ? ScreenTip : about;
     }
 
@@ -221,7 +221,7 @@ internal static class Catalog
 
     private static RowView Row(Item item) => new()
     {
-        Id = item.Name,
+        Id = item.Id,
         Label = item is Info info ? info.Text() : item.Name,
         Kind = item switch { Mod => RowKind.Switch, Choice => RowKind.Choice, Info => RowKind.Info, _ => RowKind.Command },
         On = item is Mod { On: true },
@@ -280,7 +280,7 @@ internal static class Catalog
                 return;
         }
 
-        Item item = Shown().Find(i => i.Name == arg);
+        Item item = Shown().Find(i => i.Id == arg);
         if (item == null) return;
         tip = item.Tip ?? "";
         switch (item)

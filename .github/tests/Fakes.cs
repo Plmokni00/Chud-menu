@@ -154,7 +154,7 @@ namespace Chud.Mods
 
     internal static class Soundboard
     {
-        public static IEnumerable<Item> Items() => Fake.Many("Airhorn");
+        public static IEnumerable<Item> Items() => Fake.Many("Airhorn").Append(new Fake("Bracelet") { File = "Bracelet.mp3" });
     }
 
     internal static class SpeedBoost

@@ -36,7 +36,7 @@ internal sealed class Reach
     public bool Go(VRRig rig)
     {
         if (!TagMods.CanTag(rig)) { Stop(); return false; }
-        if (target != rig)
+        if (target != rig || !RigPose.IsOwner(this))
         {
             target = rig;
             tagAt = Time.time + 0.2f;

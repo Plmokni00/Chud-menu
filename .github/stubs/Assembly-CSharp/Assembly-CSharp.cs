@@ -370,6 +370,7 @@ namespace GorillaNetworking
         public void AttemptToJoinSpecificRoom(string roomID, global::GorillaNetworking.JoinType roomJoinType) => throw null;
         public static volatile global::GorillaNetworking.PhotonNetworkController Instance;
         public global::GorillaNetworking.GorillaNetworkJoinTrigger currentJoinTrigger;
+        public global::GorillaNetworking.GorillaNetworkJoinTrigger privateTrigger;
         public bool disableAFKKick;
     }
 }

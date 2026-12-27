@@ -7,6 +7,9 @@ internal abstract class Item
 {
     public string Name;
     public string Tip;
+    public string File;
+
+    public string Id => File ?? Name;
 }
 
 internal sealed class Command : Item

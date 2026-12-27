@@ -431,6 +431,7 @@ internal sealed class GroundSlam : Mod
             ready = false;
             falling = true;
         }
+        else if (ready && Game.Body.linearVelocity.magnitude < 5f && (Game.Player.BodyOnGround || Game.Player.IsHandTouching(true) || Game.Player.IsHandTouching(false))) ready = false;
         else if (falling && Game.Body.linearVelocity.magnitude < 5f)
         {
             falling = false;

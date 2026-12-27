@@ -150,6 +150,7 @@ internal sealed class AutoReport : Mod
     private static bool loading;
 
     private readonly Dictionary<string, float> due = new();
+    private readonly HashSet<string> told = new();
 
     public AutoReport() { Name = "ARS"; Tip = "Auto-report system"; }
 
@@ -170,21 +171,23 @@ internal sealed class AutoReport : Mod
     public override void Enable()
     {
         due.Clear();
+        told.Clear();
         Load();
     }
 
     public override void Tick()
     {
-        if (!Game.InRoom) { due.Clear(); return; }
+        if (!Game.InRoom) { due.Clear(); told.Clear(); return; }
         foreach (VRRig rig in Game.Others())
         {
             string id = rig.Creator.UserId;
             if (!Has(id)) continue;
             if (!due.TryGetValue(id, out float when)) { due[id] = Time.time + UnityEngine.Random.Range(2.5f, 10f); continue; }
             if (Time.time < when) continue;
-            due[id] = float.MaxValue;
-            Toasts.Show(rig.Creator.NickName + " is on ARS", "On the auto-report list", Tone.Alert);
-            Game.LinesFor(rig).FirstOrDefault()?.PressButton(true, GorillaPlayerLineButton.ButtonType.Toxicity);
+            if (told.Add(id)) Toasts.Show(rig.Creator.NickName + " is on ARS", "On the auto-report list", Tone.Alert);
+            GorillaPlayerScoreboardLine line = Game.LinesFor(rig).FirstOrDefault();
+            due[id] = line == null ? Time.time + 1f : float.MaxValue;
+            if (line != null) line.PressButton(true, GorillaPlayerLineButton.ButtonType.Toxicity);
         }
     }
 }

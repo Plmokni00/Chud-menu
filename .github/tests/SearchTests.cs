@@ -44,6 +44,10 @@ internal static class SearchTests
         Catalog.Press("row:Noclip");
         check(Catalog.View().Rows[0].On, "Search: a result can be turned on");
 
+        Say("bracelet");
+        Catalog.Press("row:" + Catalog.View().Rows[1].Id);
+        check(!Catalog.View().Rows[0].On && Catalog.View().Rows[1].On, "Search: a sound named like a mod is its own row");
+
         Say("flyx");
         Catalog.Press("erase");
         check(Catalog.Query == "fly", "Search: backspace removes a letter");

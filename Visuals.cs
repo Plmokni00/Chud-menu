@@ -39,8 +39,11 @@ internal static class Visuals
         };
     }
 
+    private static int time, weather;
+
     private static void SetTime(int index)
     {
+        time = index;
         BetterDayNightManager sky = BetterDayNightManager.instance;
         if (sky == null) return;
         if (index == 0) { sky.ClearTimeOfDay(true); return; }
@@ -50,11 +53,27 @@ internal static class Visuals
 
     private static void SetWeather(int index)
     {
+        weather = index;
         BetterDayNightManager sky = BetterDayNightManager.instance;
         if (sky == null) return;
         if (index == 0) sky.ClearFixedWeather(true);
         else sky.SetFixedWeather(index == 1 ? BetterDayNightManager.WeatherType.None : BetterDayNightManager.WeatherType.Raining, true);
     }
+
+    private static void SetAgain()
+    {
+        if (time != 0) SetTime(time);
+        if (weather != 0) SetWeather(weather);
+    }
+
+    [HarmonyPatch(typeof(BetterDayNightManager), "OnRoomJoin")]
+    private static class RoomJoined { private static void Postfix() => SetAgain(); }
+
+    [HarmonyPatch(typeof(BetterDayNightManager), "OnMasterClientSwitched")]
+    private static class MasterSwitched { private static void Postfix() => SetAgain(); }
+
+    [HarmonyPatch(typeof(BetterDayNightManager), "OnPlayerJoined")]
+    private static class OnlyForYou { private static bool Prefix() => time == 0 && weather == 0; }
 }
 
 internal abstract class PerPlayer<T> : Mod
