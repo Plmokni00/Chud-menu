@@ -6,7 +6,6 @@ using Chud.Core;
 using Chud.Menu;
 using Chud.UI;
 using HarmonyLib;
-using Photon.Pun;
 using UnityEngine;
 
 namespace Chud.Mods;
@@ -27,7 +26,6 @@ internal static class MasterMods
         yield return new Command { Name = "Tag Self", Tip = "Tags you", Run = () => Mark(Game.Me, true) };
         yield return new MasterGun("Master Tag Gun", "Tags whoever you shoot as master", InfectionMaster, rig => Mark(rig, true));
         yield return new AntiTag();
-        yield return new BigRoom();
     }
 
     private static string NotMaster() => Game.IsMaster ? null : "You are not master";
@@ -148,29 +146,5 @@ internal sealed class AntiTag : Mod
         }.Select(name => (MethodBase)AccessTools.Method(name)).Where(method => method != null);
 
         private static bool Prefix(NetPlayer __0) => !active || __0 == null || !__0.IsLocal;
-    }
-}
-
-internal sealed class BigRoom : Mod
-{
-    private const byte Most = 20;
-    private float next;
-
-    public BigRoom() { Name = "Force 20 Player Room"; Tip = "Makes private rooms 20 players"; }
-
-    private static bool Works => Game.IsMaster && NetworkSystem.Instance.SessionIsPrivate;
-
-    public override void Enable() => next = 0f;
-
-    public override void Tick()
-    {
-        if (Time.time < next || !Works || PhotonNetwork.CurrentRoom.MaxPlayers == Most) return;
-        next = Time.time + 2f;
-        PhotonNetwork.CurrentRoom.MaxPlayers = Most;
-    }
-
-    public override void Disable()
-    {
-        if (Works) PhotonNetwork.CurrentRoom.MaxPlayers = (byte)AccessTools.Method("RoomSystem:GetCurrentRoomExpectedSize").Invoke(null, null);
     }
 }
