@@ -1,0 +1,99 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using BepInEx;
+using Chud.Menu;
+using Newtonsoft.Json;
+using UnityEngine;
+
+namespace Chud.Core;
+
+internal static class Config
+{
+    private sealed class Data
+    {
+        public List<string> On = new();
+        public Dictionary<string, string> Settings = new();
+    }
+
+    public static string Folder => Path.Combine(Paths.GameRootPath, "Chud Menu");
+
+    private static string MainFile => Path.Combine(Folder, "Menu.json");
+
+    private static bool dirty, loading;
+    private static float saveAt;
+
+    public static void Changed()
+    {
+        if (loading) return;
+        dirty = true;
+        saveAt = Time.unscaledTime + 2f;
+    }
+
+    public static void Tick()
+    {
+        if (dirty && Time.unscaledTime >= saveAt) Flush();
+    }
+
+    public static void Flush()
+    {
+        if (!dirty) return;
+        dirty = !Write(MainFile);
+        if (dirty) saveAt = Time.unscaledTime + 5f;
+    }
+
+    public static void Load() => Apply(Read(MainFile));
+
+    private static void Apply(Data data)
+    {
+        loading = true;
+        try
+        {
+            foreach (Choice choice in Catalog.Items.OfType<Choice>())
+            {
+                string saved = null;
+                data?.Settings?.TryGetValue(choice.Name, out saved);
+                int index = Array.IndexOf(choice.Options, saved);
+                choice.Select(index >= 0 ? index : choice.Default);
+            }
+
+            foreach (Mod mod in Catalog.Items.OfType<Mod>())
+            {
+                bool on = data?.On != null ? mod.Remembered && data.On.Contains(mod.Name) : mod.DefaultOn;
+                Catalog.Set(mod, on, false);
+            }
+        }
+        finally { loading = false; }
+    }
+
+    private static bool Write(string path) => Log.Try("Saving " + path, () =>
+    {
+        var data = new Data
+        {
+            On = Catalog.Items.OfType<Mod>().Where(m => (m.On || m.Retry) && m.Remembered).Select(m => m.Name).ToList(),
+            Settings = Catalog.Items.OfType<Choice>().ToDictionary(c => c.Name, c => c.Value)
+        };
+
+        Directory.CreateDirectory(Folder);
+        string temp = path + ".tmp";
+        File.WriteAllText(temp, JsonConvert.SerializeObject(data, Formatting.Indented));
+        if (File.Exists(path)) File.Replace(temp, path, path + ".bak");
+        else File.Move(temp, path);
+    });
+
+    private static Data Read(string path)
+    {
+        foreach (string file in new[] { path, path + ".bak" })
+        {
+            if (!File.Exists(file)) continue;
+            try
+            {
+                Data data = JsonConvert.DeserializeObject<Data>(File.ReadAllText(file));
+                if (data != null) return data;
+            }
+            catch (Exception ex) { Log.Error("Reading " + file, ex); }
+        }
+        return null;
+    }
+}

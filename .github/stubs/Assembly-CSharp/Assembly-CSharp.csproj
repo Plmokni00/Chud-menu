@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyVersion>0.0.0.0</AssemblyVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Unity.TextMeshPro/Unity.TextMeshPro.csproj" />
+    <ProjectReference Include="../PhotonUnityNetworking/PhotonUnityNetworking.csproj" />
+    <ProjectReference Include="../PhotonVoice/PhotonVoice.csproj" />
+    <ProjectReference Include="../PlayFab/PlayFab.csproj" />
+  </ItemGroup>
+</Project>
