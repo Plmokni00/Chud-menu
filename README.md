@@ -39,6 +39,7 @@ Without the game it builds against `.github/stubs`, which declares only the part
 | `Theme.cs`, `Layout.cs` | Colors and how the menu looks |
 | `KeyLayout.cs`, `Keypad.cs`, `Follow.cs` | The VR keyboard, and how it follows you |
 | `Players.cs` | The list of players |
+| `Checkpoint.cs` | The checkpoint and its marker |
 | `ToastCard.cs`, `Toasts.cs` | How notifications look, and how they move |
 | `Mic.cs` | Puts sounds and effects into your voice |
 | `Hooks.cs` | Changes to the game itself |

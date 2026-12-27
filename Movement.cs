@@ -14,8 +14,6 @@ internal static class Movement
 {
     public static float FlySpeed = 8f;
 
-    private static Vector3? checkpoint;
-
     public static IEnumerable<Item> Items()
     {
         yield return new Fly();
@@ -41,8 +39,9 @@ internal static class Movement
         yield return new Thrusters();
         yield return new WebShooters();
         yield return new Ragdoll();
-        yield return new Command { Name = "Set Checkpoint", Tip = "Remembers where you are standing", Run = SaveCheckpoint };
-        yield return new Command { Name = "Go to Checkpoint", Tip = "Takes you back to it", Run = GoToCheckpoint };
+        yield return new Command { Name = "Set Checkpoint", Tip = "Remembers where you are standing", Run = Checkpoint.Set };
+        yield return new Command { Name = "Go to Checkpoint", Tip = "Takes you back to it", Run = Checkpoint.Go };
+        yield return new Command { Name = "Clear Checkpoint", Tip = "Removes the marker", Run = Checkpoint.Clear };
     }
 
     public static Choice Numbers(string name, string tip, int start, System.Action<float> changed, params float[] values) => new()
@@ -61,18 +60,6 @@ internal static class Movement
     {
         choice.Options = System.Array.ConvertAll(choice.Options, o => o + unit);
         return choice;
-    }
-
-    private static void SaveCheckpoint()
-    {
-        checkpoint = Game.Player.bodyCollider.transform.position;
-        Toasts.Show("Checkpoint set", null, Tone.Done);
-    }
-
-    private static void GoToCheckpoint()
-    {
-        if (checkpoint == null) Toasts.Show("No checkpoint yet", "Set one first", Tone.Warn);
-        else Game.TeleportTo(checkpoint.Value);
     }
 }
 

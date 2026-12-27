@@ -294,15 +294,19 @@ internal sealed class NameTags : PerPlayer<TextMeshPro>
 
     protected override void Update(VRRig rig, TextMeshPro label)
     {
-        Vector3 at = Game.HeadOf(rig) + rig.transform.up * 0.49f * rig.scaleFactor;
+        Face(label, Game.HeadOf(rig) + rig.transform.up * 0.49f * rig.scaleFactor, rig.scaleFactor);
+        if (!refresh) return;
+        label.color = Game.Visible(rig.playerColor);
+        label.text = Text(rig);
+    }
+
+    public static void Face(TextMeshPro label, Vector3 at, float size)
+    {
         Camera screen = Controls.IsVr ? null : Controls.FlatCamera;
         Vector3 away = at - (screen != null ? screen.transform.position : Game.Head.position);
         label.transform.position = at;
         label.transform.rotation = Quaternion.LookRotation(away, Vector3.up);
-        label.transform.localScale = Vector3.one * 0.001f * rig.scaleFactor * Mathf.Max(1f, away.magnitude / 12f);
-        if (!refresh) return;
-        label.color = Game.Visible(rig.playerColor);
-        label.text = Text(rig);
+        label.transform.localScale = Vector3.one * 0.001f * size * Mathf.Max(1f, away.magnitude / 12f);
     }
 
     protected override void Remove(VRRig rig, TextMeshPro label) => Draw.Remove(label);
