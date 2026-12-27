@@ -45,4 +45,4 @@ Without the game it builds against `.github/stubs`, which declares only the part
 
 `dotnet run --project .github/tests` checks the layout. Add a file name to draw the panel in every theme: `dotnet run --project .github/tests preview.html`.
 
-Made by Jolyne/Sayori.
+Owned by Jolyne/Sayori. Made by Claude code bc i cant code
