@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Chud.Core;
 using Chud.Menu;
 using Chud.UI;
+using HarmonyLib;
 using UnityEngine;
 
 namespace Chud.Mods;
@@ -23,6 +25,7 @@ internal static class MasterMods
             rig => Game.Paintbrawl.HitPlayer(rig.Creator));
         yield return new Command { Name = "Tag Self", Tip = "Tags you", Run = () => Mark(Game.Me, true) };
         yield return new MasterGun("Master Tag Gun", "Tags whoever you shoot as master", InfectionMaster, rig => Mark(rig, true));
+        yield return new AntiTag();
     }
 
     private static string NotMaster() => Game.IsMaster ? null : "You are not master";
@@ -107,5 +110,41 @@ internal sealed class FlickerTag : Mod
             NetPlayer player = rig.isLocal ? NetworkSystem.Instance.LocalPlayer : rig.Creator;
             MasterMods.Mark(rig, !Game.Infection.IsInfected(player));
         }
+    }
+}
+
+internal sealed class AntiTag : Mod
+{
+    private static bool active;
+
+    public AntiTag()
+    {
+        Name = "Anti Tag";
+        Tip = "Stops you from getting tagged";
+        Remembered = false;
+        Blocked = MasterMods.InfectionMaster;
+    }
+
+    public override void Enable() => active = true;
+
+    public override void Tick()
+    {
+        if (Game.Infection.IsInfected(NetworkSystem.Instance.LocalPlayer)) MasterMods.Mark(Game.Me, false);
+    }
+
+    public override void Disable() => active = false;
+
+    [HarmonyPatch]
+    private static class Tagged
+    {
+        private static IEnumerable<MethodBase> TargetMethods() => new[]
+        {
+            "GorillaTagManager:AddInfectedPlayer",
+            "GorillaTagManager:ChangeCurrentIt",
+            "GorillaTagScripts.GorillaFreezeTagManager:AddInfectedPlayer",
+            "GorillaTagScripts.GorillaFreezeTagManager:AddFrozenPlayer"
+        }.Select(name => (MethodBase)AccessTools.Method(name)).Where(method => method != null);
+
+        private static bool Prefix(NetPlayer __0) => !active || __0 == null || !__0.IsLocal;
     }
 }
