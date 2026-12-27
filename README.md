@@ -2,7 +2,7 @@
 
 A wrist menu for Gorilla Tag. Needs [BepInEx 5](https://github.com/BepInEx/BepInEx).
 
-Modding can get your account banned.
+Modding can get your account banned use this menu at your own risk i am not responsible for bans  
 
 ## Install
 
