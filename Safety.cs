@@ -20,12 +20,12 @@ internal static class Safety
 
     public static IEnumerable<Item> Items()
     {
-        yield return Switch("Anti Name Ban", "Skips the name check. Other players' games still report bad names.", false, on => NameBan.Off = on);
-        yield return Switch("Anti AFK", "Stay in the room while you are away", false, on => PhotonNetworkController.Instance.disableAFKKick = on);
-        yield return Switch("Anti Guardian Grab", "Guardians cannot grab or throw you", false, on => Patches.Shove.Off = on);
-        yield return Switch("Disable Quit Box", "Falling out of the map does not close the game", false, on => Patches.QuitBoxHook.Off = on);
-        yield return Switch("Disable Network Triggers", "Walking to another map does not switch rooms", false, on => Patches.JoinTriggerHook.Off = on);
-        yield return Switch("Block jman sounds", "Silences them for you", false, on => Patches.HandTapHook.Off = on);
+        yield return Switch("Anti Name Ban", "Turns off the name check", false, on => NameBan.Off = on);
+        yield return Switch("Anti AFK", "Stops you from getting kicked for being AFK", false, on => PhotonNetworkController.Instance.disableAFKKick = on);
+        yield return Switch("Anti Guardian Grab", "Stops guardians from grabbing you", false, on => Patches.Shove.Off = on);
+        yield return Switch("Disable Quit Box", "Stops the game from closing when you fall out of the map", false, on => Patches.QuitBoxHook.Off = on);
+        yield return Switch("Disable Network Triggers", "Stops you from changing rooms when you change maps", false, on => Patches.JoinTriggerHook.Off = on);
+        yield return Switch("Block jman sounds", "Blocks jman sounds", false, on => Patches.HandTapHook.Off = on);
         yield return new HideBlocks();
         yield return new MuteGun();
         yield return new AutoReport();
@@ -41,7 +41,7 @@ internal sealed class AntiReport : Mod
     private GameObject zone;
     private float next;
 
-    public AntiReport() { Name = "Anti Report"; Tip = "Leaves when someone reaches for your report button"; DefaultOn = true; }
+    public AntiReport() { Name = "Anti Report"; Tip = "Leaves the room when someone tries to report you"; DefaultOn = true; }
 
     public override void LateTick()
     {
@@ -152,7 +152,7 @@ internal sealed class AutoReport : Mod
     private readonly Dictionary<string, float> due = new();
     private readonly HashSet<string> told = new();
 
-    public AutoReport() { Name = "ARS"; Tip = "Auto-report system"; }
+    public AutoReport() { Name = "ARS"; Tip = "Automatically reports players on the ARS list"; }
 
     public static bool Has(string id) => listed != null && id != null && listed.Contains(id);
 
@@ -197,7 +197,7 @@ internal sealed class HideBlocks : Mod
     private readonly List<GameObject> hidden = new();
     private float next;
 
-    public HideBlocks() { Name = "Anti Block Crash"; Tip = "For builds that lag or crash your game"; }
+    public HideBlocks() { Name = "Anti Block Crash"; Tip = "Stops blocks from crashing you"; }
 
     public override void Tick()
     {

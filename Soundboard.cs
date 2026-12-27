@@ -25,8 +25,8 @@ internal static class Soundboard
 
     public static IEnumerable<Item> Items()
     {
-        yield return new Command { Name = "Stop Sound", Tip = "Gives you your microphone back", Run = Stop };
-        yield return new Command { Name = "Open Sounds Folder", Tip = "Drop mp3, wav or ogg files in there", Run = OpenFolder };
+        yield return new Command { Name = "Stop Sound", Tip = "Stops the sound", Run = Stop };
+        yield return new Command { Name = "Open Sounds Folder", Tip = "Opens your sounds folder", Run = OpenFolder };
 
         List<string> files = Files().ToList();
         foreach (string file in files)
@@ -34,7 +34,7 @@ internal static class Soundboard
             string name = Path.GetFileNameWithoutExtension(file);
             yield return new Command
             {
-                Name = files.Count(f => string.Equals(Path.GetFileNameWithoutExtension(f), name, StringComparison.OrdinalIgnoreCase)) > 1 ? Path.GetFileName(file) : name, File = Path.GetFileName(file), Tip = "Plays through your microphone",
+                Name = files.Count(f => string.Equals(Path.GetFileNameWithoutExtension(f), name, StringComparison.OrdinalIgnoreCase)) > 1 ? Path.GetFileName(file) : name, File = Path.GetFileName(file), Tip = "Plays this sound through your mic",
                 Run = () => Load(new Uri(file).AbsoluteUri, clip => Play(clip))
             };
         }

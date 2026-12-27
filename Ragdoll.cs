@@ -13,7 +13,7 @@ internal sealed class Ragdoll : Mod
 
     private FloppyBody body;
 
-    public Ragdoll() { Name = "Ragdoll"; Tip = "Press B to flop over while you float out as a ghost. Press B again to bring your body back to you."; Group = "body"; }
+    public Ragdoll() { Name = "Ragdoll"; Tip = "Press B to ragdoll and B again to get up"; Group = "body"; }
 
     public override void Enable() => Active = true;
 

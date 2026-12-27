@@ -16,29 +16,29 @@ internal static class BodyMods
         yield return new Flip();
         yield return new Choice
         {
-            Name = "Flip Direction", Tip = "Which way Flip goes", Options = new[] { "Back", "Front", "Side" },
+            Name = "Flip Direction", Tip = "Changes which way you flip", Options = new[] { "Back", "Front", "Side" },
             Changed = i => Mods.Flip.Axis = i switch { 0 => Vector3.left, 1 => Vector3.right, _ => Vector3.forward }
         };
-        yield return new Pose("Spinning Torso", "Your body spins while your head and hands stay put", rig =>
+        yield return new Pose("Spinning Torso", "Spins your body", rig =>
             Turn(rig, Quaternion.AngleAxis(Time.time * 360f % 360f, Vector3.up) * Quaternion.Euler(-90f, 0f, 0f)));
-        yield return new Pose("Fake FBT", "Your body leans along with your head", rig => Turn(rig, Game.Head.rotation));
-        yield return new Pose("Dinnerbone", "Stand on your head", rig =>
+        yield return new Pose("Fake FBT", "Makes it look like you have full body tracking", rig => Turn(rig, Game.Head.rotation));
+        yield return new Pose("Dinnerbone", "Turns you upside down", rig =>
         {
             rig.transform.rotation = GTPlayerTransform.BodyRotation * Quaternion.Euler(0f, 0f, 180f);
             rig.transform.position += rig.transform.up * 0.25f * rig.scaleFactor;
         });
-        yield return new Pose("Natsuki Neck", "Snaps your neck to the right", rig =>
+        yield return new Pose("Natsuki Neck", "Snaps your neck", rig =>
             rig.head.rigTarget.rotation = Game.Head.rotation * Quaternion.Euler(0f, 0f, -90f));
         yield return new CarryBody();
         yield return new CopyGun();
         yield return new StareGun();
-        yield return new Pose("Look At Closest", "Your head follows whoever is nearest", StareAtClosest);
-        yield return new Pose("Head Spin", "Round and round", rig =>
+        yield return new Pose("Look At Closest", "Makes you look at the closest player", StareAtClosest);
+        yield return new Pose("Head Spin", "Spins your head", rig =>
             rig.head.rigTarget.rotation = Game.Head.rotation * Quaternion.Euler(0f, Time.time * 540f % 360f, 0f));
-        yield return new Pose("Backwards Head", "Look the wrong way", rig =>
+        yield return new Pose("Backwards Head", "Turns your head backwards", rig =>
             rig.head.rigTarget.rotation = Game.Head.rotation * Quaternion.Euler(0f, 180f, 0f));
-        yield return new Pose("T-pose", "Assert dominance", rig => TPose(rig, 0.9f));
-        yield return new Pose("Swap Hands", "Left is right and right is left", SwapHands);
+        yield return new Pose("T-pose", "Makes you T-pose", rig => TPose(rig, 0.9f));
+        yield return new Pose("Swap Hands", "Swaps your hands", SwapHands);
     }
 
     private static void Turn(VRRig rig, Quaternion rotation)
@@ -115,7 +115,7 @@ internal sealed class Pose : Mod
 
 internal sealed class Freeze : Mod
 {
-    public Freeze() { Name = "Ghost Monke"; Tip = "Press B to leave your body standing where it is"; Group = "body"; Remembered = false; }
+    public Freeze() { Name = "Ghost Monke"; Tip = "Press B to leave your body behind"; Group = "body"; Remembered = false; }
 
     public override void Tick()
     {
@@ -130,7 +130,7 @@ internal sealed class Freeze : Mod
 
 internal sealed class Invisible : Mod
 {
-    public Invisible() { Name = "Invis Monke"; Tip = "Press A to vanish and again to come back"; Group = "body"; Remembered = false; }
+    public Invisible() { Name = "Invis Monke"; Tip = "Press A to go invisible"; Group = "body"; Remembered = false; }
 
     public override void Tick()
     {
@@ -144,7 +144,7 @@ internal sealed class Invisible : Mod
 
 internal sealed class CarryBody : Mod
 {
-    public CarryBody() { Name = "Grab Rig"; Tip = "Hold grip to carry your own body around"; Group = "body"; Remembered = false; }
+    public CarryBody() { Name = "Grab Rig"; Tip = "Hold grip to grab your own body"; Group = "body"; Remembered = false; }
 
     public override void Tick()
     {
@@ -162,7 +162,7 @@ internal sealed class CarryBody : Mod
 
 internal sealed class CopyGun : Gun
 {
-    public CopyGun() { Name = "Copy Movement Gun"; Tip = "Shoot someone to move exactly like them. Let go of grip to stop."; Locks = true; }
+    public CopyGun() { Name = "Copy Movement Gun"; Tip = "Copies the movement of whoever you shoot"; Locks = true; }
 
     protected override void Fire(VRRig rig)
     {
@@ -176,7 +176,7 @@ internal sealed class CopyGun : Gun
 
 internal sealed class OrbitGun : Gun
 {
-    public OrbitGun() { Name = "Orbit Gun"; Tip = "Shoot someone to T-pose around them. Let go of grip to stop."; Locks = true; }
+    public OrbitGun() { Name = "Orbit Gun"; Tip = "Makes you circle around whoever you shoot"; Locks = true; }
 
     protected override void Fire(VRRig rig)
     {
@@ -199,7 +199,7 @@ internal sealed class OrbitGun : Gun
 
 internal sealed class StareGun : Gun
 {
-    public StareGun() { Name = "Look At Gun"; Tip = "Shoot someone to stare them down. Let go of grip to stop."; Locks = true; }
+    public StareGun() { Name = "Look At Gun"; Tip = "Makes you look at whoever you shoot"; Locks = true; }
 
     public override void RigTick(VRRig rig)
     {
@@ -212,7 +212,7 @@ internal sealed class Flip : Mod
     public static Vector3 Axis = Vector3.left;
     private float turned = 360f;
 
-    public Flip() { Name = "Flip"; Tip = "Press B to do one"; }
+    public Flip() { Name = "Flip"; Tip = "Press B to flip"; }
 
     public override void Tick()
     {
@@ -232,7 +232,7 @@ internal sealed class HandLead : Mod
     public static float Amount = 0.00625f;
     private Vector3 left, right, leftSpeed, rightSpeed;
 
-    public HandLead() { Name = "Controller Predictions"; Tip = "Exaggerates your hand movement for everyone"; }
+    public HandLead() { Name = "Controller Predictions"; Tip = "Makes your hands move further ahead"; }
 
     public override void RigTick(VRRig rig)
     {

@@ -16,12 +16,12 @@ internal static class Visuals
 {
     public static IEnumerable<Item> Items()
     {
-        yield return new TagLine("Cosmetic Name Tags", "Rare cosmetics above heads", 5, rig => string.Join(", ", RareCosmetics.Owned(rig)), red: true);
-        yield return new TagLine("ID Name Tags", "Player IDs above heads", 4, rig => rig.Creator.UserId);
-        yield return new TagLine("Platform Name Tags", "What everyone plays on", 3, rig => TagLine.Platform(rig));
-        yield return new TagLine("Name Tags", "Names above heads", 2, rig => rig.Creator.NickName);
-        yield return new TagLine("FPS Name Tags", "Everyone's FPS above their heads", 1, rig => TagLine.Fps(rig) + " FPS");
-        yield return new TagLine("ARS Nametags", "Marks people who are on the ARS list", 0, rig => AutoReport.Has(rig.Creator.UserId) ? "ARS" : null, AutoReport.Load, true);
+        yield return new TagLine("Cosmetic Name Tags", "Shows rare cosmetics above players", 5, rig => string.Join(", ", RareCosmetics.Owned(rig)), red: true);
+        yield return new TagLine("ID Name Tags", "Shows player IDs above players", 4, rig => rig.Creator.UserId);
+        yield return new TagLine("Platform Name Tags", "Shows what players play on", 3, rig => TagLine.Platform(rig));
+        yield return new TagLine("Name Tags", "Shows names above players", 2, rig => rig.Creator.NickName);
+        yield return new TagLine("FPS Name Tags", "Shows players' FPS above them", 1, rig => TagLine.Fps(rig) + " FPS");
+        yield return new TagLine("ARS Nametags", "Shows who is on the ARS list", 0, rig => AutoReport.Has(rig.Creator.UserId) ? "ARS" : null, AutoReport.Load, true);
         yield return new Tracers();
         yield return new Boxes();
         yield return new Skeletons();
@@ -30,12 +30,12 @@ internal static class Visuals
         yield return new Chams();
         yield return new Choice
         {
-            Name = "Time of Day", Tip = "Only changes for you",
+            Name = "Time of Day", Tip = "Changes the time of day",
             Options = new[] { "Normal", "Night", "Dawn", "Morning", "Day", "Evening" }, Changed = Sky.SetTime
         };
         yield return new Choice
         {
-            Name = "Weather", Tip = "Only changes for you", Options = new[] { "Normal", "Clear", "Rain" }, Changed = Sky.SetWeather
+            Name = "Weather", Tip = "Changes the weather", Options = new[] { "Normal", "Clear", "Rain" }, Changed = Sky.SetWeather
         };
     }
 }
@@ -75,7 +75,7 @@ internal abstract class PerPlayer<T> : Mod
 
 internal sealed class Tracers : PerPlayer<LineRenderer>
 {
-    public Tracers() { Name = "Tracers"; Tip = "Lines from your hand to everyone"; }
+    public Tracers() { Name = "Tracers"; Tip = "Draws lines to every player"; }
 
     protected override LineRenderer Make(VRRig rig) => Draw.Line("Chud tracer", 0.01f, true);
 
@@ -127,7 +127,7 @@ internal sealed class Wires
 
 internal sealed class Boxes : PerPlayer<Wires>
 {
-    public Boxes() { Name = "2D Box ESP"; Tip = "A box around everyone, through walls"; }
+    public Boxes() { Name = "2D Box ESP"; Tip = "Draws a box around every player"; }
 
     protected override Wires Make(VRRig rig) => new("Chud box", 4, 0.064f);
 
@@ -163,7 +163,7 @@ internal sealed class Skeletons : PerPlayer<Skeletons.Body>
 
     private static readonly string[] Fingers = { "thumb.03.", "f_index.02.", "f_middle.02." };
 
-    public Skeletons() { Name = "Skeleton ESP"; Tip = "Everyone's bones, fingers included, through walls"; }
+    public Skeletons() { Name = "Skeleton ESP"; Tip = "Shows every player's skeleton"; }
 
     protected override Body Make(VRRig rig)
     {
@@ -201,7 +201,7 @@ internal sealed class Chams : PerPlayer<Chams.Look>
         public Color Color;
     }
 
-    public Chams() { Name = "Chams"; Tip = "Paints every gorilla on top of the map"; }
+    public Chams() { Name = "Chams"; Tip = "Lets you see players through walls"; }
 
     protected override Look Make(VRRig rig) => new();
 
@@ -359,7 +359,7 @@ internal sealed class ThirdPerson : Mod
     private Camera camera;
     private bool behind;
 
-    public ThirdPerson() { Name = "3rd Person"; Tip = "Press X to switch between views"; Remembered = false; }
+    public ThirdPerson() { Name = "3rd Person"; Tip = "Press X to switch to third person"; Remembered = false; }
 
     public override void Enable() => behind = true;
 
@@ -388,7 +388,7 @@ internal sealed class RareAlert : Mod
     private readonly HashSet<string> told = new();
     private float next;
 
-    public RareAlert() { Name = "Cosmetic Notifier"; Tip = "Says when someone has a rare cosmetic"; }
+    public RareAlert() { Name = "Cosmetic Notifier"; Tip = "Tells you when someone has a rare cosmetic"; }
 
     public override void Tick()
     {

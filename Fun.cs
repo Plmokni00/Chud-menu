@@ -21,21 +21,21 @@ internal static class Fun
         yield return new IdGun();
         yield return new OrbitGun();
         yield return new SlingshotAim();
-        yield return new RainbowMonke("Random Color Spaz", "Changes color fast. Others see it while you are at the stump.", () => UnityEngine.Random.ColorHSV(0f, 1f, 1f, 1f, 1f, 1f));
+        yield return new RainbowMonke("Random Color Spaz", "Changes your color fast", () => UnityEngine.Random.ColorHSV(0f, 1f, 1f, 1f, 1f, 1f));
         yield return new Splash();
-        yield return new Command { Name = "Group kick all (Stump)", Tip = "Private rooms only. Kicks everyone in stump, then you rejoin.", Run = RoomMods.GroupKick };
-        yield return new Command { Name = "Get ID Self", Tip = "Puts your player ID on the clipboard", Run = () => Copy("Your ID", PhotonNetwork.LocalPlayer?.UserId) };
-        yield return new Command { Name = "lowercase name", Tip = "Only Chud Menu users see it. The game shows everyone capitals.", Run = () => Rename(n => n.ToLowerInvariant()) };
+        yield return new Command { Name = "Group kick all (Stump)", Tip = "Kicks everyone in stump", Run = RoomMods.GroupKick };
+        yield return new Command { Name = "Get ID Self", Tip = "Copies your player ID", Run = () => Copy("Your ID", PhotonNetwork.LocalPlayer?.UserId) };
+        yield return new Command { Name = "lowercase name", Tip = "Makes your name lowercase", Run = () => Rename(n => n.ToLowerInvariant()) };
         yield return new FpsSpoof();
         yield return new Command
         {
-            Name = "Random Capital Name", Tip = "Only Chud Menu users see it. The game shows everyone capitals.",
+            Name = "Random Capital Name", Tip = "Makes every other letter in your name capital",
             Run = () => Rename(n => string.Concat(n.Select((c, i) => i % 2 == 0 ? char.ToUpperInvariant(c) : char.ToLowerInvariant(c))))
         };
         yield return new AirDrawing();
-        yield return new Command { Name = "Clear Drawing", Tip = "Wipes what you drew in the air", Run = AirDrawing.Clear };
+        yield return new Command { Name = "Clear Drawing", Tip = "Clears your drawing", Run = AirDrawing.Clear };
         yield return new HandTrails();
-        yield return new RainbowMonke("Rainbow Monke", "Fades through every color. Others see it while you are at the stump.", () => Color.HSVToRGB(Time.time * 0.25f % 1f, 1f, 1f));
+        yield return new RainbowMonke("Rainbow Monke", "Makes you rainbow", () => Color.HSVToRGB(Time.time * 0.25f % 1f, 1f, 1f));
     }
 
     public static void Copy(string what, string text)
@@ -60,7 +60,7 @@ internal sealed class Boop : Mod
     private const float Volume = 0.5f;
     private bool leftNear, rightNear;
 
-    public Boop() { Name = "Boop"; Tip = "Makes a noise when you touch someone's face"; }
+    public Boop() { Name = "Boop"; Tip = "Makes a sound when you touch someone's face"; }
 
     public override void Tick()
     {
@@ -86,7 +86,7 @@ internal sealed class Splash : Mod
 {
     private float next;
 
-    public Splash() { Name = "Water Splash"; Tip = "Hold grip to splash from that hand"; }
+    public Splash() { Name = "Water Splash"; Tip = "Hold grip to splash water"; }
 
     public override void Tick()
     {
@@ -109,7 +109,7 @@ internal sealed class AirDrawing : Mod
     private static readonly List<LineRenderer> Lines = new();
     private LineRenderer current;
 
-    public AirDrawing() { Name = "Draw in the Air"; Tip = "Hold trigger to draw. Only you see it."; }
+    public AirDrawing() { Name = "Draw in the Air"; Tip = "Hold trigger to draw in the air"; }
 
     public static void Clear()
     {
@@ -147,7 +147,7 @@ internal sealed class HandTrails : Mod
 {
     private TrailRenderer left, right;
 
-    public HandTrails() { Name = "Hand Trails"; Tip = "Ribbons behind your hands. Only you see them."; }
+    public HandTrails() { Name = "Hand Trails"; Tip = "Puts trails behind your hands"; }
 
     public override void LateTick()
     {
@@ -220,7 +220,7 @@ internal sealed class FpsSpoof : Mod
     private static int shown;
     private float peak, reroll;
 
-    public FpsSpoof() { Name = "FPS Spoofer"; Tip = "Others see the FPS you pick in Settings"; }
+    public FpsSpoof() { Name = "FPS Spoofer"; Tip = "Changes the FPS other players see"; }
 
     public override void Enable()
     {
@@ -267,7 +267,7 @@ internal sealed class FpsSpoof : Mod
 
 internal sealed class IdGun : Gun
 {
-    public IdGun() { Name = "GetPlayerID Gun"; Tip = "Shoot someone to copy their player ID"; }
+    public IdGun() { Name = "GetPlayerID Gun"; Tip = "Copies the ID of whoever you shoot"; }
 
     protected override void Fire(VRRig rig)
     {

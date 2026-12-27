@@ -60,7 +60,7 @@ internal sealed class TagGun : Gun
 {
     private readonly Reach reach = new();
 
-    public TagGun() { Name = "Tag Gun"; Tip = "While you are tagged: grip to aim, trigger to tag"; Locks = true; }
+    public TagGun() { Name = "Tag Gun"; Tip = "Tags whoever you shoot"; Locks = true; }
 
     protected override void Fire(VRRig rig)
     {
@@ -87,7 +87,7 @@ internal sealed class TagEveryone : Mod
     public TagEveryone()
     {
         Name = "Tag All";
-        Tip = "While you are tagged, goes round the room one by one";
+        Tip = "Tags everyone";
         Remembered = false;
         Blocked = () => TagMods.WhyNot() ?? (Game.IsTagged(Game.Me) ? null : "You have to be tagged yourself");
     }
@@ -120,7 +120,7 @@ internal sealed class TagAura : Mod
 {
     private float next;
 
-    public TagAura() { Name = "Tag Aura"; Tip = "While you are tagged, tags anyone who comes close"; }
+    public TagAura() { Name = "Tag Aura"; Tip = "Tags players near you"; }
 
     public override void Tick()
     {
@@ -136,7 +136,7 @@ internal sealed class AuraRing : Mod
     private const int Points = 49;
     private LineRenderer ring;
 
-    public AuraRing() { Name = "Tag Aura Visual"; Tip = "Draws a ring as wide as Tag Aura reaches"; }
+    public AuraRing() { Name = "Tag Aura Visual"; Tip = "Shows a ring for Tag Aura"; }
 
     public override void LateTick()
     {
@@ -155,7 +155,7 @@ internal sealed class AuraRing : Mod
 
 internal sealed class NoFreeze : Mod
 {
-    public NoFreeze() { Name = "No Tag Freeze"; Tip = "Keep moving right after you get tagged"; }
+    public NoFreeze() { Name = "No Tag Freeze"; Tip = "Stops you from freezing when you get tagged"; }
 
     public override void Tick() => Game.Player.disableMovement = false;
 }
@@ -164,7 +164,7 @@ internal sealed class SlingshotAim : Mod
 {
     public static bool Active { get; private set; }
 
-    public SlingshotAim() { Name = "Paintbrawl Aimbot"; Tip = "Your slingshot leads whoever you look at"; }
+    public SlingshotAim() { Name = "Paintbrawl Aimbot"; Tip = "Aims your slingshot for you"; }
 
     public override void Enable() => Active = true;
 

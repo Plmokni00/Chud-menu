@@ -15,7 +15,7 @@ internal sealed class WebShooters : Mod
     private Vector3 up;
     private bool turned;
 
-    public WebShooters() { Name = "Web Shooters"; Tip = "Hold trigger on either hand to shoot a web. Your whole body swings with it."; Group = "gun"; }
+    public WebShooters() { Name = "Web Shooters"; Tip = "Hold trigger to shoot webs and swing"; Group = "gun"; }
 
     public override void Enable() => Web.Prepare();
 

@@ -15,7 +15,7 @@ internal static class Cosmetics
 
     public static IEnumerable<Item> Items()
     {
-        yield return Safety.Switch("Unlock VIM/Subscription", "Only on your side. Stay out of VIM-only rooms with it on.", false, on => Subscribed = on);
+        yield return Safety.Switch("Unlock VIM/Subscription", "Unlocks VIM for you", false, on => Subscribed = on);
         yield return new UnlockCosmetics();
     }
 
@@ -47,7 +47,7 @@ internal sealed class UnlockCosmetics : Mod
 {
     private bool done;
 
-    public UnlockCosmetics() { Name = "Unlock All Cosmetics"; Tip = "Wear any cosmetic, and see the ones other people don't own"; }
+    public UnlockCosmetics() { Name = "Unlock All Cosmetics"; Tip = "Unlocks every cosmetic"; }
 
     public override void Enable()
     {

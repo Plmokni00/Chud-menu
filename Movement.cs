@@ -25,23 +25,23 @@ internal static class Movement
         yield return new Platforms();
         yield return new Choice
         {
-            Name = "Platform Type", Tip = "Sticky ones hold your hand in place", Options = new[] { "Flat", "Sticky" },
+            Name = "Platform Type", Tip = "Changes the kind of platform you make", Options = new[] { "Flat", "Sticky" },
             Changed = i => Platforms.Sticky = i == 1
         };
         yield return new Pull();
         yield return new TeleportGun();
-        yield return new Command { Name = "Teleport to Stump", Tip = "Takes you to the tree house in Forest", Run = () => Game.TeleportTo(new Vector3(-66.871f, 12.086f, -82.637f)) };
+        yield return new Command { Name = "Teleport to Stump", Tip = "Teleports you to stump", Run = () => Game.TeleportTo(new Vector3(-66.871f, 12.086f, -82.637f)) };
         yield return new GroundSlam();
         yield return new WallWalk();
         yield return new HandLead();
         yield return new LongArms();
-        yield return Numbers("Arm Length", "How much Long Arms adds", 1, v => LongArms.Amount = v, 1.08f, 1.15f, 1.25f, 1.4f, 1.6f);
+        yield return Numbers("Arm Length", "Changes how long Long Arms makes your arms", 1, v => LongArms.Amount = v, 1.08f, 1.15f, 1.25f, 1.4f, 1.6f);
         yield return new Thrusters();
         yield return new WebShooters();
         yield return new Ragdoll();
-        yield return new Command { Name = "Set Checkpoint", Tip = "Remembers where you are standing", Run = Checkpoint.Set };
-        yield return new Command { Name = "Go to Checkpoint", Tip = "Takes you back to it", Run = Checkpoint.Go };
-        yield return new Command { Name = "Clear Checkpoint", Tip = "Removes the marker", Run = Checkpoint.Clear };
+        yield return new Command { Name = "Set Checkpoint", Tip = "Sets a checkpoint where you are", Run = Checkpoint.Set };
+        yield return new Command { Name = "Go to Checkpoint", Tip = "Teleports you to your checkpoint", Run = Checkpoint.Go };
+        yield return new Command { Name = "Clear Checkpoint", Tip = "Removes your checkpoint", Run = Checkpoint.Clear };
     }
 
     public static Choice Numbers(string name, string tip, int start, System.Action<float> changed, params float[] values) => new()
@@ -65,7 +65,7 @@ internal static class Movement
 
 internal sealed class Fly : Mod
 {
-    public Fly() { Name = "Fly"; Tip = "Hold B to fly where you look"; Group = "fly"; }
+    public Fly() { Name = "Fly"; Tip = "Hold B to fly"; Group = "fly"; }
 
     public override void Tick()
     {
@@ -82,7 +82,7 @@ internal sealed class Fly : Mod
 
 internal sealed class StickFly : Mod
 {
-    public StickFly() { Name = "Joystick Fly"; Tip = "Left stick moves, right stick goes up and down"; Group = "fly"; }
+    public StickFly() { Name = "Joystick Fly"; Tip = "Fly with your joysticks"; Group = "fly"; }
 
     public override void Enable() => Gravity.Set(this, () => Vector3.zero);
 
@@ -107,7 +107,7 @@ internal sealed class KeyboardFly : Mod
     private float yaw, pitch;
     private bool wasLooking;
 
-    public KeyboardFly() { Name = "WASD Fly"; Tip = "WASD, Space and Ctrl. Hold right mouse to look."; Group = "fly"; }
+    public KeyboardFly() { Name = "WASD Fly"; Tip = "Fly with your keyboard and mouse"; Group = "fly"; }
 
     public override void Enable() => Gravity.Set(this, () => Vector3.zero);
 
@@ -169,7 +169,7 @@ internal sealed class SpeedBoost : Mod
     public static int Level = 1;
     private static bool active;
 
-    public SpeedBoost() { Name = "Speed Boost"; Tip = "Every push throws you further"; }
+    public SpeedBoost() { Name = "Speed Boost"; Tip = "Makes you faster"; }
 
     public override void Enable() => active = true;
 
@@ -190,7 +190,7 @@ internal sealed class LongArms : Mod
 {
     public static float Amount = 1.15f;
 
-    public LongArms() { Name = "Long Arms"; Tip = "Your real arm movements reach further"; }
+    public LongArms() { Name = "Long Arms"; Tip = "Makes your arms longer"; }
 
     public override void Tick() => Game.Player.transform.localScale = Vector3.one * Amount;
 
@@ -202,7 +202,7 @@ internal sealed class Platforms : Mod
     public static bool Sticky;
     private GameObject left, right;
 
-    public Platforms() { Name = "Platforms"; Tip = "Hold grip to make one under that hand"; }
+    public Platforms() { Name = "Platforms"; Tip = "Hold grip to make platforms"; }
 
     public override void Tick()
     {
@@ -266,7 +266,7 @@ internal sealed class Noclip : Mod
     private LayerMask solid, excluded;
     private bool through;
 
-    public Noclip() { Name = "Noclip"; Tip = "Hold B to pass through walls. With Fly on you fly through them."; }
+    public Noclip() { Name = "Noclip"; Tip = "Hold B to go through walls"; }
 
     public override void Tick() => Set(Controls.Aim.Secondary && !Ragdoll.Active);
 
@@ -296,7 +296,7 @@ internal sealed class Pull : Mod
     public static float Amount = 0.4f;
     private bool leftTouched, rightTouched;
 
-    public Pull() { Name = "Pull Mod"; Tip = "Hold grip while running for longer strides"; }
+    public Pull() { Name = "Pull Mod"; Tip = "Hold grip to pull yourself forward"; }
 
     public override void Tick()
     {
@@ -326,7 +326,7 @@ internal sealed class WallWalk : Mod
 
     private Quaternion tilt = Quaternion.identity, target = Quaternion.identity;
 
-    public WallWalk() { Name = "Spider monke"; Tip = "Whatever you touch becomes the floor"; }
+    public WallWalk() { Name = "Spider monke"; Tip = "Lets you walk on walls"; }
 
     public override void Enable()
     {
@@ -359,7 +359,7 @@ internal sealed class WallWalk : Mod
 
 internal sealed class NoGravity : Mod
 {
-    public NoGravity() { Name = "No Gravity"; Tip = "Holds you still in the air"; }
+    public NoGravity() { Name = "No Gravity"; Tip = "Makes you float in place"; }
 
     public override void Enable() => Gravity.Set(this, () =>
     {
@@ -372,7 +372,7 @@ internal sealed class NoGravity : Mod
 
 internal sealed class Thrusters : Mod
 {
-    public Thrusters() { Name = "Thrusters"; Tip = "Hold grip to be pushed away from that palm"; }
+    public Thrusters() { Name = "Thrusters"; Tip = "Hold grip to boost from your hands"; }
 
     public override void Tick()
     {
@@ -394,7 +394,7 @@ internal sealed class GroundSlam : Mod
     private AudioClip jump, land;
     private bool ready, falling;
 
-    public GroundSlam() { Name = "Minos Prime"; Tip = "B launches you up, then A slams you where you look"; }
+    public GroundSlam() { Name = "Minos Prime"; Tip = "Press B to launch up and A to slam"; }
 
     public override void Enable()
     {
@@ -431,7 +431,7 @@ internal sealed class GroundSlam : Mod
 
 internal sealed class TeleportGun : Gun
 {
-    public TeleportGun() { Name = "TP Gun"; Tip = "Grip to aim, trigger to go there"; Remembered = true; }
+    public TeleportGun() { Name = "TP Gun"; Tip = "Teleports you where you shoot"; Remembered = true; }
 
     protected override void Fire(VRRig rig)
     {
