@@ -6,11 +6,24 @@ public class BetterDayNightManager : global::UnityEngine.MonoBehaviour
     public void SetTimeOfDay(int timeIndex, bool forceUpdate = false) => throw null;
     public static volatile global::BetterDayNightManager instance;
     public double[] timeOfDayRange { get => throw null; }
+    public void UpdateTimeOfDay(bool forceUpdate = false) => throw null;
+    public string[] dayNightLightmapNames;
+    public int currentTimeIndex;
+    public int currentWeatherIndex;
+    public global::BetterDayNightManager.WeatherType[] weatherCycle;
+    public bool overrideWeather;
+    public global::BetterDayNightManager.WeatherType overrideWeatherType;
+    public global::TimeSettings currentSetting;
     public enum WeatherType : int
     {
         None = 0,
         Raining = 1,
     }
+}
+public enum TimeSettings : int
+{
+    Static = 0,
+    Normal = 1,
 }
 public class BodyDockPositions : global::UnityEngine.MonoBehaviour
 {
