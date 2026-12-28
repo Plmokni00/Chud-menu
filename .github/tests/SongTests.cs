@@ -27,6 +27,14 @@ internal static class SongTests
         check(beats.Skip(tune.Length * 4 + 1).All(beat => beat.Right < 0 && beat.Left < 0), "Songs: silence plays nothing");
         check(beats.Count(beat => beat.Right >= 0) < tune.Length * 4, "Songs: a held note is not hit on every step");
 
+        int[] white = { 0, 2, 4, 5, 7, 9, 11 };
+        List<SongMatcher.Tone> crystals = Enumerable.Range(0, 21).Select(i => SongMatcher.Hear(i, Note(261.63f * MathF.Pow(2f, i / 7 + white[i % 7] / 12f), 0.5f, 6f), Rate)).ToList();
+        int[] steps = { 7, 7, 11, 11, 12, 12, 11, 10, 10, 9, 9, 8, 8, 7 };
+        float[] twinkle = steps.SelectMany(i => Note(261.63f * MathF.Pow(2f, i / 7 + (white[i % 7] + 1) / 12f), 0.4f, 2f)).ToArray();
+        SongMatcher.Beat[] played = SongMatcher.Match(twinkle, Rate, crystals);
+        int[] got = Enumerable.Range(0, steps.Length).Select(i => Math.Max(played[i * 4].Right, played[i * 4 + 1].Right)).ToArray();
+        check(got.Zip(steps, (a, b) => a - b).Distinct().Count() == 1, "Songs: a tune in another key keeps its melody, not " + string.Join(",", got));
+
         float[] both = Note(262f, 0.5f, 1f).Zip(Note(880f, 0.5f, 1f), (a, b) => (a + b) / 2f).ToArray();
         SongMatcher.Beat chord = SongMatcher.Match(both, Rate, sounds)[0];
         check(new[] { chord.Right, chord.Left }.OrderBy(i => i).SequenceEqual(new[] { 1, 5 }), "Songs: two notes at once use both hands, not " + chord.Right + " and " + chord.Left);

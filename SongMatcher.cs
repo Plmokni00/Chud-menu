@@ -36,9 +36,10 @@ internal static class SongMatcher
         float loudest = heard.Length == 0 ? 0f : heard.Max(tone => tone.Loud);
         int[] last = { -1, -1 }, at = { 0, 0 };
         float before = 0f;
+        int key = BestKey(heard, sounds, loudest * Quiet);
         for (int i = 0; i < beats.Length; i++)
         {
-            Tone now = heard[i];
+            Tone now = Moved(heard[i], key);
             beats[i] = new Beat { Right = -1, Left = -1, Loud = loudest > 0f ? (float)Math.Sqrt(now.Loud / loudest) : 0f };
             bool louder = now.Loud > before * 1.15f;
             before = now.Loud;
@@ -62,6 +63,42 @@ internal static class SongMatcher
         return beats;
     }
 
+    private static int BestKey(Tone[] heard, List<Tone> sounds, float quiet)
+    {
+        int best = 0;
+        float most = 0f;
+        foreach (int key in Enumerable.Range(-PerOctave, PerOctave * 2 + 1).OrderBy(Math.Abs))
+        {
+            float fits = 0f;
+            foreach (Tone tone in heard)
+            {
+                if (tone.Loud <= quiet) continue;
+                float[] shape = Moved(tone, key).Shape;
+                fits += tone.Loud * sounds.Select(sound => Same(shape, sound.Shape)).DefaultIfEmpty(0f).Max();
+            }
+            if (fits <= most * 1.02f) continue;
+            most = fits;
+            best = key;
+        }
+        return best;
+    }
+
+    private static Tone Moved(Tone tone, int key)
+    {
+        if (key == 0) return tone;
+        var notes = new float[Bands];
+        for (int i = 0; i < Bands; i++)
+            if (i - key >= 0 && i - key < Bands) notes[i] = tone.Notes[i - key];
+        return new Tone { Id = tone.Id, Notes = notes, Shape = ShapeOf(notes), Loud = tone.Loud };
+    }
+
+    private static float Same(float[] a, float[] b)
+    {
+        float same = 0f;
+        for (int i = 0; i < Bands; i++) same += a[i] * b[i];
+        return same;
+    }
+
     private static Tone Closest(float[] shape, List<Tone> sounds, Tone not)
     {
         Tone best = null;
@@ -69,8 +106,7 @@ internal static class SongMatcher
         foreach (Tone sound in sounds)
         {
             if (sound == not) continue;
-            float same = 0f;
-            for (int i = 0; i < Bands; i++) same += shape[i] * sound.Shape[i];
+            float same = Same(shape, sound.Shape);
             if (same <= most) continue;
             most = same;
             best = sound;

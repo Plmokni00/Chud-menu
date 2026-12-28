@@ -286,7 +286,6 @@ namespace GorillaLocomotion
         public void UnsetGravityOverride(global::UnityEngine.Object caller) => throw null;
         public struct MaterialData
         {
-            public bool overrideAudio;
             public global::UnityEngine.AudioClip audio;
         }
         public global::System.Collections.Generic.List<global::GorillaLocomotion.GTPlayer.MaterialData> materialData { get => throw null; }

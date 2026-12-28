@@ -16,8 +16,9 @@ namespace Chud.Mods;
 
 internal static class HandSongs
 {
-    private const float Longest = 1.5f, Volume = 0.1f, OwnVolume = 0.5f;
+    private const float Volume = 0.1f, OwnVolume = 0.5f;
     private const int Ears = 8;
+    private static readonly int[] Crystals = Enumerable.Range(40, 14).Concat(Enumerable.Range(214, 7)).ToArray();
 
     private static List<SongMatcher.Tone> sounds;
     private static Coroutine playing;
@@ -35,7 +36,7 @@ internal static class HandSongs
         };
         items.AddRange(Soundboard.Files(Folder).Select(file => new Command
         {
-            Name = Path.GetFileNameWithoutExtension(file), File = Path.GetFileName(file), Tip = "Plays this song with game sounds",
+            Name = Path.GetFileNameWithoutExtension(file), File = Path.GetFileName(file), Tip = "Plays this song with crystal sounds",
             Run = () => Soundboard.Load(new Uri(file).AbsoluteUri, clip => Begin(Path.GetFileNameWithoutExtension(file), clip))
         }));
         if (items.Count == 2) items.Add(new Info { Name = "Empty", Text = () => "Put mp3 files in your songs folder" });
@@ -62,7 +63,6 @@ internal static class HandSongs
         Object.Destroy(clip);
         if (sounds == null)
         {
-            Toasts.Show("Learning the game's sounds", "Only the first time");
             yield return Learn();
         }
 
@@ -76,7 +76,7 @@ internal static class HandSongs
             yield break;
         }
 
-        Toasts.Show("Playing " + name, sounds.Count + " game sounds", Tone.Done);
+        Toasts.Show("Playing " + name, sounds.Count + " crystal sounds", Tone.Done);
         float start = Time.unscaledTime;
         for (int last = -1, now = 0; now < work.Result.Length; now = (int)((Time.unscaledTime - start) / SongMatcher.Step))
         {
@@ -106,13 +106,12 @@ internal static class HandSongs
         var hard = new Queue<(int Id, AudioClip Clip)>();
         var seen = new HashSet<AudioClip>();
         List<GTPlayer.MaterialData> all = Game.Player.materialData;
-        for (int i = 0; i < all.Count; i++)
+        foreach (int i in Crystals.Where(id => id < all.Count))
         {
             AudioClip clip = all[i].audio;
-            if (clip == null || i > 0 && !all[i].overrideAudio || clip.length > Longest || !seen.Add(clip)) continue;
+            if (clip == null || !seen.Add(clip)) continue;
             if (clip.loadType == AudioClipLoadType.DecompressOnLoad && clip.loadState == AudioDataLoadState.Loaded) Add(SongMatcher.Hear(i, Mic.Mono(clip), clip.frequency));
             else hard.Enqueue((i, clip));
-            if (i % 20 == 19) yield return null;
         }
 
         while (hard.Count > 0)
@@ -137,7 +136,6 @@ internal static class HandSongs
         }
 
         sounds = found;
-        Log.Info("Hand Songs: learned " + found.Count + " of " + seen.Count + " game sounds");
 
         void Add(SongMatcher.Tone tone)
         {

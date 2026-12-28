@@ -27,7 +27,7 @@ internal static class Soundboard
     {
         yield return new Command { Name = "Stop Sound", Tip = "Stops the sound", Run = Stop };
         yield return new Command { Name = "Open Sounds Folder", Tip = "Opens your sounds folder", Run = () => OpenFolder(Folder) };
-        yield return new Command { Name = "Hand Songs", Tip = "Plays songs with the game's sounds", Run = HandSongs.Open };
+        yield return new Command { Name = "Hand Songs", Tip = "Plays songs with crystal sounds", Run = HandSongs.Open };
 
         List<string> files = Files(Folder).ToList();
         foreach (string file in files)
