@@ -41,6 +41,7 @@ Without the game it builds against `.github/stubs`, which declares only the part
 | `Players.cs` | The list of players |
 | `Checkpoint.cs` | The checkpoint and its marker |
 | `Sky.cs` | Time of Day and Weather |
+| `Projectiles.cs` | Projectile Spammer |
 | `ToastCard.cs`, `Toasts.cs` | How notifications look, and how they move |
 | `Mic.cs` | Puts sounds and effects into your voice |
 | `Hooks.cs` | Changes to the game itself |

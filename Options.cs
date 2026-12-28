@@ -33,6 +33,7 @@ internal static class Options
             ("Off", 0f), ("0.5m", 0.5f), ("1m", 1f), ("1.5m", 1.5f), ("2m", 2f), ("2.5m", 2.5f), ("3m", 3f), ("4m", 4f));
         yield return Movement.Numbers("Anti Report Range", "Changes how far Anti Report reaches", 3, v => Safety.ReportRange = v, 0.25f, 0.35f, 0.5f, 0.7f, 1f, 1.25f, 1.5f, 2f).In("m");
         yield return Movement.Numbers("Water Splash Speed", "Changes how fast you splash", 4, v => Fun.SplashDelay = v, 0.05f, 0.1f, 0.15f, 0.2f, 0.25f, 0.3f, 0.4f, 0.5f, 0.75f, 1f).In("s");
+        yield return Movement.Numbers("Projectile Spammer Speed", "Changes how fast you drop projectiles", 3, v => ProjectileSpammer.Delay = v, 0.1f, 0.15f, 0.2f, 0.25f, 0.3f, 0.4f, 0.5f, 0.75f, 1f).In("s");
         yield return Movement.Named("Controller Predictions Settings", "Changes how strong Controller Predictions is", 0, v => HandLead.Amount = v,
             ("Low", 0.00625f), ("Normal", 0.0125f), ("High", 0.025f), ("Extreme", 0.05f));
         yield return Movement.Numbers("FPS Spoofer Settings", "Changes the FPS that FPS Spoofer shows", 3, v => FpsSpoof.Value = (int)v, 0f, 20f, 45f, 60f, 67f, 72f, 80f, 85f, 120f, 200f, 225f);
