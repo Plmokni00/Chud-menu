@@ -7,28 +7,28 @@ using UnityEngine;
 
 namespace Chud.Mods;
 
-internal static class HiddenProjectiles
+internal static class QuietProjectiles
 {
-    private static readonly HashSet<GameObject> Hidden = new();
+    private static readonly HashSet<GameObject> Quiet = new();
     private static bool on, making;
 
-    public static void Set(bool hide)
+    public static void Set(bool mute)
     {
-        on = hide;
-        if (hide) return;
-        foreach (GameObject thing in Hidden)
-            if (thing != null) Show(thing, true);
-        Hidden.Clear();
+        on = mute;
+        if (mute) return;
+        foreach (GameObject thing in Quiet)
+            if (thing != null) SetMute(thing, false);
+        Quiet.Clear();
     }
 
-    private static void Show(GameObject thing, bool visible)
+    private static void SetMute(GameObject thing, bool mute)
     {
-        foreach (Renderer part in thing.GetComponentsInChildren<Renderer>(true)) part.forceRenderingOff = !visible;
+        foreach (AudioSource sound in thing.GetComponentsInChildren<AudioSource>(true)) sound.mute = mute;
     }
 
-    private static void Hide(GameObject thing)
+    private static void Mute(GameObject thing)
     {
-        if (thing != null && Hidden.Add(thing)) Show(thing, false);
+        if (thing != null && Quiet.Add(thing)) SetMute(thing, true);
     }
 
     private static bool IsMine(Component source) => source switch
@@ -36,7 +36,7 @@ internal static class HiddenProjectiles
         null => true,
         SlingshotProjectile projectile => projectile.projectileOwner != null && projectile.projectileOwner.IsLocal,
         TransferrableObject item => item.IsMyItem(),
-        _ => Hidden.Contains(source.gameObject)
+        _ => Quiet.Contains(source.gameObject)
     };
 
     [HarmonyPatch(typeof(SlingshotProjectile), "Launch")]
@@ -44,18 +44,23 @@ internal static class HiddenProjectiles
     {
         private static void Postfix(SlingshotProjectile __instance)
         {
-            if (on && IsMine(__instance)) Hide(__instance.gameObject);
+            if (on && IsMine(__instance)) Mute(__instance.gameObject);
         }
     }
 
     [HarmonyPatch(typeof(SnowballThrowable), "SetSnowballActiveLocal")]
     private static class InHand
     {
-        private static void Prefix(SnowballThrowable __instance)
+        private static void Postfix(SnowballThrowable __instance)
         {
-            if (on && __instance.IsMine()) Hide(__instance.gameObject);
+            if (!on || !__instance.IsMine()) return;
+            Mute(__instance.gameObject);
+            if (__instance.pickupSoundBankPlayer != null) Mute(__instance.pickupSoundBankPlayer.gameObject);
         }
     }
+
+    [HarmonyPatch(typeof(ProjectileWeapon), "PlayLaunchSfx")]
+    private static class Shot { private static bool Prefix(ProjectileWeapon __instance) => !on || !__instance.IsMyItem(); }
 
     [HarmonyPatch]
     private static class Making
@@ -64,7 +69,6 @@ internal static class HiddenProjectiles
         {
             Find("SlingshotProjectile:SpawnImpactEffect"),
             Find("RoomSystem:SendImpactEffect"),
-            Find("ProjectileWeapon:LaunchProjectile"),
             Find("PaperPlaneThrowable:LaunchProjectileLocal"),
             Find("GorillaTag.Cosmetics.ThrowableHoldableCosmetic:OnThrowLocal"),
             Find("GorillaTag.Cosmetics.FartBagThrowable:DeflateLocal"),
@@ -87,8 +91,8 @@ internal static class HiddenProjectiles
     {
         private static void Postfix(GameObject __result)
         {
-            if (making) Hide(__result);
-            else if (Hidden.Count > 0 && Hidden.Remove(__result)) Show(__result, true);
+            if (making) Mute(__result);
+            else if (Quiet.Count > 0 && Quiet.Remove(__result)) SetMute(__result, false);
         }
     }
 }

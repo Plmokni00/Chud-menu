@@ -24,7 +24,7 @@ internal static class Fun
         yield return new RainbowMonke("Random Color Spaz", "Changes your color fast", () => UnityEngine.Random.ColorHSV(0f, 1f, 1f, 1f, 1f, 1f));
         yield return new Splash();
         yield return new ProjectileSpammer();
-        yield return Safety.Switch("Hide My Projectiles", "Hides your projectiles from you", false, HiddenProjectiles.Set);
+        yield return Safety.Switch("Mute My Projectiles", "Mutes your projectile sounds for you", false, QuietProjectiles.Set);
         yield return new Command { Name = "Group kick all (Stump)", Tip = "Kicks everyone in stump", Run = RoomMods.GroupKick };
         yield return new Command { Name = "Get ID Self", Tip = "Copies your player ID", Run = () => Copy("Your ID", PhotonNetwork.LocalPlayer?.UserId) };
         yield return new Command { Name = "lowercase name", Tip = "Makes your name lowercase", Run = () => Rename(n => n.ToLowerInvariant()) };

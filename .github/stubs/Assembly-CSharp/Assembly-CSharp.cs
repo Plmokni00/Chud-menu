@@ -185,8 +185,12 @@ public class Slingshot : global::ProjectileWeapon
 public interface IHoldableObject
 {
 }
+public class SoundBankPlayer : global::UnityEngine.MonoBehaviour
+{
+}
 public class SnowballThrowable : global::HoldableObject
 {
+    public global::SoundBankPlayer pickupSoundBankPlayer;
     public global::System.Collections.Generic.List<int> matDataIndexes;
     public virtual void DropItemCleanup() => throw null;
     public bool IsMine() => throw null;
