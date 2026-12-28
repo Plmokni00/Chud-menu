@@ -189,6 +189,7 @@ public class SnowballThrowable : global::HoldableObject
 {
     public global::System.Collections.Generic.List<int> matDataIndexes;
     public virtual void DropItemCleanup() => throw null;
+    public bool IsMine() => throw null;
 }
 public class SnowballGrabZone : global::HoldableObject
 {
@@ -218,8 +219,16 @@ public class GorillaVelocityTracker : global::UnityEngine.MonoBehaviour
 {
     public global::UnityEngine.Vector3 GetAverageVelocity(bool worldSpace = false, float maxTimeFromPast = 0.15f, bool doMagnitudeCheck = false) => throw null;
 }
+public class SinglePool
+{
+}
+public class SlingshotProjectile : global::UnityEngine.MonoBehaviour
+{
+    public global::NetPlayer projectileOwner;
+}
 public class TransferrableObject : global::HoldableObject
 {
+    public virtual bool IsMyItem() => throw null;
 }
 public class GorillaIK : global::UnityEngine.MonoBehaviour
 {
