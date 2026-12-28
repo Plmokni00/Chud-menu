@@ -182,57 +182,8 @@ public class Slingshot : global::ProjectileWeapon
 {
     public global::UnityEngine.Transform center;
 }
-public interface IHoldableObject
-{
-}
-public class SoundBankPlayer : global::UnityEngine.MonoBehaviour
-{
-}
-public class SnowballThrowable : global::HoldableObject
-{
-    public global::SoundBankPlayer pickupSoundBankPlayer;
-    public global::System.Collections.Generic.List<int> matDataIndexes;
-    public virtual void DropItemCleanup() => throw null;
-    public bool IsMine() => throw null;
-}
-public class SnowballGrabZone : global::HoldableObject
-{
-    public int materialIndex;
-}
-public class SnowballMaker : global::MonoBehaviourPostTick
-{
-    public static global::SnowballMaker leftHandInstance { get => throw null; }
-    public static global::SnowballMaker rightHandInstance { get => throw null; }
-    public bool TryCreateSnowball(int materialIndex, out global::SnowballThrowable result) => throw null;
-}
-public class EquipmentInteractor : global::UnityEngine.MonoBehaviour
-{
-    public static volatile global::EquipmentInteractor instance;
-    public global::IHoldableObject leftHandHeldEquipment;
-    public global::IHoldableObject rightHandHeldEquipment;
-}
-public class PhotonEvent
-{
-    public void RaiseOthers(params object[] args) => throw null;
-}
-public class RubberDuckEvents : global::UnityEngine.MonoBehaviour
-{
-    public global::PhotonEvent Activate;
-}
-public class GorillaVelocityTracker : global::UnityEngine.MonoBehaviour
-{
-    public global::UnityEngine.Vector3 GetAverageVelocity(bool worldSpace = false, float maxTimeFromPast = 0.15f, bool doMagnitudeCheck = false) => throw null;
-}
-public class SinglePool
-{
-}
-public class SlingshotProjectile : global::UnityEngine.MonoBehaviour
-{
-    public global::NetPlayer projectileOwner;
-}
 public class TransferrableObject : global::HoldableObject
 {
-    public virtual bool IsMyItem() => throw null;
 }
 public class GorillaIK : global::UnityEngine.MonoBehaviour
 {
@@ -277,7 +228,6 @@ public class VRRig : global::UnityEngine.MonoBehaviour
     public void PlayHandTapLocal(int audioClipIndex, bool isLeftHand, float tapVolume) => throw null;
     public void UpdateName() => throw null;
     public global::GorillaNetworking.CosmeticsController.CosmeticSet cosmeticSet;
-    public global::GorillaNetworking.CosmeticsController.CosmeticSet mergedSet;
     public global::GorillaNetworking.CosmeticItemRegistry cosmeticsObjectRegistry;
     public global::VRMap head;
     public global::UnityEngine.Vector3 headBodyOffset;
@@ -331,7 +281,6 @@ namespace GorillaLocomotion
         public global::UnityEngine.Transform GetControllerTransform(bool isLeftHand) => throw null;
         public static global::GorillaLocomotion.GTPlayer Instance { get => throw null; }
         public bool IsHandTouching(bool isLeftHand) => throw null;
-        public global::GorillaVelocityTracker GetInteractPointVelocityTracker(bool isLeftHand) => throw null;
         public void SetGravityOverride(global::UnityEngine.Object caller, global::System.Action<global::GorillaLocomotion.GTPlayer> gravityFunction) => throw null;
         public void TeleportTo(global::UnityEngine.Vector3 position, global::UnityEngine.Quaternion rotation, bool keepVelocity = false, bool center = false) => throw null;
         public void UnsetGravityOverride(global::UnityEngine.Object caller) => throw null;
@@ -371,14 +320,6 @@ namespace GorillaNetworking
     public class CosmeticItemRegistry
     {
         public CosmeticItemRegistry(global::VRRig _rig) { }
-        public bool TryGetLoaded(string itemName, out global::GorillaNetworking.CosmeticItemInstance cosmeticItemInstance) => throw null;
-    }
-    public class CosmeticItemInstance
-    {
-        public global::System.Collections.Generic.List<global::UnityEngine.GameObject> leftObjects;
-        public global::System.Collections.Generic.List<global::UnityEngine.GameObject> rightObjects;
-        public global::System.Collections.Generic.List<global::UnityEngine.GameObject> objects;
-        public global::System.Collections.Generic.List<global::UnityEngine.GameObject> holdableObjects;
     }
     public class CosmeticsController : global::UnityEngine.MonoBehaviour
     {
@@ -409,7 +350,6 @@ namespace GorillaNetworking
             public bool isNullItem;
             public global::GorillaNetworking.CosmeticsController.CosmeticCategory itemCategory;
             public string itemName;
-            public string displayName;
         }
         public class CosmeticSet
         {
@@ -445,17 +385,6 @@ namespace GorillaNetworking
         public global::GorillaNetworking.GorillaNetworkJoinTrigger currentJoinTrigger;
         public global::GorillaNetworking.GorillaNetworkJoinTrigger privateTrigger;
         public bool disableAFKKick;
-    }
-}
-
-namespace GorillaTag.Cosmetics
-{
-    public class BackpackGrabbableCosmetic : global::HoldableObject
-    {
-        public int materialIndex;
-    }
-    public class ThrowableHoldableCosmetic : global::TransferrableObject
-    {
     }
 }
 
