@@ -45,7 +45,7 @@ internal sealed class Mic : IProcessor<float>, IProcessor<short>
 
     public static void Stop() => sound = null;
 
-    public static float[] Mono(AudioClip clip)
+    private static float[] Mono(AudioClip clip)
     {
         const int block = 65536;
         var mono = new float[clip.samples];

@@ -28,7 +28,6 @@ Without the game it builds against `.github/stubs`, which declares only the part
 - **Room Mods > Players** lists everyone in the room. Pick someone to teleport to them, mute them, copy their ID, or see their platform, FPS and rare cosmetics.
 - **Settings > Menu Layout** switches between Tiles, Slim, Classic and Frame.
 - Put mp3, wav or ogg files in `Gorilla Tag/Chud Menu/Sounds` for the soundboard.
-- Put songs in `Gorilla Tag/Chud Menu/Songs` for **Soundboard > Hand Songs**. The file itself never plays: the menu plays the crystal sounds closest to it from your hands.
 
 ## Code
 
@@ -43,7 +42,6 @@ Without the game it builds against `.github/stubs`, which declares only the part
 | `Checkpoint.cs` | The checkpoint and its marker |
 | `Sky.cs` | Time of Day and Weather |
 | `ToastCard.cs`, `Toasts.cs` | How notifications look, and how they move |
-| `HandSongs.cs`, `SongMatcher.cs` | Playing songs with crystal sounds, and picking the closest ones |
 | `Mic.cs` | Puts sounds and effects into your voice |
 | `Hooks.cs` | Changes to the game itself |
 

@@ -26,10 +26,9 @@ internal static class Soundboard
     public static IEnumerable<Item> Items()
     {
         yield return new Command { Name = "Stop Sound", Tip = "Stops the sound", Run = Stop };
-        yield return new Command { Name = "Open Sounds Folder", Tip = "Opens your sounds folder", Run = () => OpenFolder(Folder) };
-        yield return new Command { Name = "Hand Songs", Tip = "Plays songs with crystal sounds", Run = HandSongs.Open };
+        yield return new Command { Name = "Open Sounds Folder", Tip = "Opens your sounds folder", Run = OpenFolder };
 
-        List<string> files = Files(Folder).ToList();
+        List<string> files = Files().ToList();
         foreach (string file in files)
         {
             string name = Path.GetFileNameWithoutExtension(file);
@@ -41,12 +40,12 @@ internal static class Soundboard
         }
     }
 
-    public static IEnumerable<string> Files(string folder)
+    private static IEnumerable<string> Files()
     {
         try
         {
-            Directory.CreateDirectory(folder);
-            return Directory.GetFiles(folder).Where(f => Types.Contains(Path.GetExtension(f).ToLowerInvariant())).OrderBy(f => f).ToList();
+            Directory.CreateDirectory(Folder);
+            return Directory.GetFiles(Folder).Where(f => Types.Contains(Path.GetExtension(f).ToLowerInvariant())).OrderBy(f => f).ToList();
         }
         catch (Exception ex)
         {
@@ -55,10 +54,10 @@ internal static class Soundboard
         }
     }
 
-    public static void OpenFolder(string folder)
+    private static void OpenFolder()
     {
-        Directory.CreateDirectory(folder);
-        Application.OpenURL(new Uri(folder).AbsoluteUri);
+        Directory.CreateDirectory(Folder);
+        Application.OpenURL(new Uri(Folder).AbsoluteUri);
     }
 
     public static void Load(string url, Action<AudioClip> done) => Runner.Instance.StartCoroutine(Fetch(url, done));
