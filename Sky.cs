@@ -13,6 +13,8 @@ internal static class Sky
 
     private static readonly AccessTools.FieldRef<BetterDayNightManager, int> LastPicked = AccessTools.FieldRefAccess<BetterDayNightManager, int>("lastSentTimeIndex");
     private static readonly AccessTools.FieldRef<BetterDayNightManager, long> Day = AccessTools.FieldRefAccess<BetterDayNightManager, long>("gameEpochDay");
+    private static readonly AccessTools.FieldRef<BetterDayNightManager, double> Now = AccessTools.FieldRefAccess<BetterDayNightManager, double>("currentTime");
+    private static readonly AccessTools.FieldRef<BetterDayNightManager, Coroutine> Flash = AccessTools.FieldRefAccess<BetterDayNightManager, Coroutine>("animatingLightFlash");
     private static readonly Action<BetterDayNightManager, int, int> Redraw =
         AccessTools.MethodDelegate<Action<BetterDayNightManager, int, int>>(AccessTools.Method(typeof(BetterDayNightManager), "ChangeMaps"));
 
@@ -45,7 +47,7 @@ internal static class Sky
 
     private static bool IsKept(BetterDayNightManager sky) =>
         sky.weatherCycle == mine
-        && (time == 0 || sky.currentSetting == TimeSettings.Static && LastPicked(sky) == Slot(sky))
+        && (time == 0 || sky.currentSetting == TimeSettings.Static && LastPicked(sky) == Slot(sky) && Math.Abs(Now(sky) - sky.timeOfDayRange.Take(Slot(sky)).Sum() * 3600.0) < 1.0)
         && (weather == 0 || sky.overrideWeather && sky.overrideWeatherType == Wanted);
 
     private static void Apply(BetterDayNightManager sky)
@@ -54,6 +56,8 @@ internal static class Sky
         busy = true;
         try
         {
+            if (Flash(sky) != null) sky.StopCoroutine(Flash(sky));
+            Flash(sky) = null;
             if (sky.weatherCycle != mine) forecast = sky.weatherCycle;
             mine = Picked ? Enumerable.Repeat(Wanted, forecast.Length).ToArray() : null;
             sky.weatherCycle = mine ?? forecast;
@@ -79,13 +83,22 @@ internal static class Sky
     [HarmonyPatch(typeof(BetterDayNightManager), "ChangeMaps")]
     private static class RainySky
     {
-        private static void Prefix(BetterDayNightManager __instance, out TimeSettings __state)
+        private static void Prefix(BetterDayNightManager __instance, ref int fromIndex, ref int toIndex, out TimeSettings __state)
         {
+            Hold(__instance, ref fromIndex, ref toIndex);
             __state = __instance.currentSetting;
             if (weather == Rain) __instance.currentSetting = TimeSettings.Normal;
         }
 
         private static void Postfix(BetterDayNightManager __instance, TimeSettings __state) => __instance.currentSetting = __state;
+    }
+
+    [HarmonyPatch(typeof(BetterDayNightManager), "PopulateAllLightmaps", typeof(int), typeof(int))]
+    private static class Lighting { private static void Prefix(BetterDayNightManager __instance, ref int fromIndex, ref int toIndex) => Hold(__instance, ref fromIndex, ref toIndex); }
+
+    private static void Hold(BetterDayNightManager sky, ref int fromIndex, ref int toIndex)
+    {
+        if (time != 0 && toIndex == (fromIndex + 1) % sky.timeOfDayRange.Length) fromIndex = toIndex = Slot(sky);
     }
 
     [HarmonyPatch(typeof(BetterDayNightManager), "OnPlayerJoined")]
