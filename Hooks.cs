@@ -159,6 +159,21 @@ internal static class ScoreboardHook
     private static bool Prefix(GorillaPlayerScoreboardLine __instance, Object ___playerName) => __instance.linePlayer != null && ___playerName != null;
 }
 
+[HarmonyPatch(typeof(GorillaPlayerScoreboardLine), "UpdateLine")]
+internal static class LostLineHook
+{
+    private static bool Prefix(GorillaPlayerScoreboardLine __instance, ref RigContainer ___rigContainer)
+    {
+        VRRig rig = __instance.playerVRRig;
+        if (__instance.linePlayer == null || rig == null || rig.Creator != null) return true;
+        RigContainer right = VRRigCache.ActiveRigContainers.FirstOrDefault(r => r != null && r.Creator != null && r.Creator.UserId == __instance.linePlayer.UserId);
+        if (right == null) return false;
+        ___rigContainer = right;
+        __instance.playerVRRig = right.Rig;
+        return true;
+    }
+}
+
 [HarmonyPatch]
 internal static class VoicePacketHook
 {

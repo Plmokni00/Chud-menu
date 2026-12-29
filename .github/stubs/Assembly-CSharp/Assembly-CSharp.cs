@@ -94,6 +94,7 @@ public class GorillaPlayerScoreboardLine : global::UnityEngine.MonoBehaviour
 {
     public void PressButton(bool isOn, global::GorillaPlayerLineButton.ButtonType buttonType) => throw null;
     public global::NetPlayer linePlayer;
+    public global::VRRig playerVRRig;
     public global::GorillaPlayerLineButton muteButton;
     public global::GorillaPlayerLineButton reportButton;
 }
@@ -252,8 +253,14 @@ public class VRRig : global::UnityEngine.MonoBehaviour
     public global::VRMapThumb rightThumb;
     public float scaleFactor { get => throw null; }
 }
+public class RigContainer : global::UnityEngine.MonoBehaviour
+{
+    public global::VRRig Rig { get => throw null; }
+    public global::NetPlayer Creator { get => throw null; }
+}
 public class VRRigCache : global::UnityEngine.MonoBehaviour
 {
+    public static global::System.Collections.Generic.IReadOnlyList<global::RigContainer> ActiveRigContainers { get => throw null; }
     public static global::System.Collections.Generic.IReadOnlyList<global::VRRig> ActiveRigs { get => throw null; }
 }
 public class WaterSplashEffect : global::UnityEngine.MonoBehaviour
