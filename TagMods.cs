@@ -22,7 +22,7 @@ internal static class TagMods
     }
 
     public static bool CanTag(VRRig rig) =>
-        Game.Infection != null && Game.IsTagged(Game.Me) && rig != null && rig.Creator != null && !Game.IsTagged(rig);
+        Game.Infection != null && Game.IsTagged(Game.Me) && rig != null && rig.Creator != null && !Game.IsTagged(rig) && !AntiTagGun.Keeps(rig.Creator);
 
     public static string WhyNot() =>
         !Game.InRoom ? "Join a room first" : Game.Infection == null ? "This room is not playing infection" : null;
