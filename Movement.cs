@@ -37,6 +37,7 @@ internal static class Movement
         yield return new LongArms();
         yield return Numbers("Arm Length", "Changes how long Long Arms makes your arms", 1, v => LongArms.Amount = v, 1.08f, 1.15f, 1.25f, 1.4f, 1.6f);
         yield return new Thrusters();
+        yield return new Throw();
         yield return new WebShooters();
         yield return new Ragdoll();
         yield return new Command { Name = "Set Checkpoint", Tip = "Sets a checkpoint where you are", Run = Checkpoint.Set };
@@ -385,6 +386,34 @@ internal sealed class Thrusters : Mod
         if (!hand.Grip) return;
         Game.Player.AddForce(-(hand.Controller.rotation * palm) * 18f * Game.Scale * Time.deltaTime, ForceMode.VelocityChange);
         Game.Tagger.StartVibration(hand.IsLeft, 0.12f, Time.deltaTime);
+    }
+}
+
+internal sealed class Throw : Mod
+{
+    private const float Strength = 8f, Jump = 0.5f;
+    private Vector3 left, right;
+
+    public Throw() { Name = "Throw"; Tip = "Hold grip and swing your hands to throw yourself"; }
+
+    public override void Enable()
+    {
+        left = Controls.Left.Controller.localPosition;
+        right = Controls.Right.Controller.localPosition;
+    }
+
+    public override void Tick()
+    {
+        Swing(Controls.Left, ref left);
+        Swing(Controls.Right, ref right);
+    }
+
+    private static void Swing(Hand hand, ref Vector3 last)
+    {
+        Vector3 now = hand.Controller.localPosition, moved = now - last;
+        last = now;
+        if (!hand.Grip || moved.magnitude > Jump || Game.Player.IsHandTouching(hand.IsLeft)) return;
+        Game.Body.linearVelocity -= hand.Controller.parent.TransformVector(moved) * Strength;
     }
 }
 
