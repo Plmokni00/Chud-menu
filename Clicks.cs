@@ -10,8 +10,7 @@ internal static class Clicks
     private static int Kind;
     public static float Volume = 0.5f;
 
-    private const string Folder = "https://raw.githubusercontent.com/Plmokni00/Chud-menu-files/main/";
-    private static readonly string[] Files = { "button%20click.mp3", "button%20click%202.mp3", "button%20click%203.mp3", "Button%20click%204.mp3", "Button%20click%205.mp3" };
+    private static readonly string[] Files = { "button click.mp3", "button click 2.mp3", "button click 3.mp3", "Button click 4.mp3", "Button click 5.mp3" };
     private static readonly AudioClip[] Clips = new AudioClip[Files.Length];
     private static AudioSource source;
     private static bool waiting;
@@ -21,7 +20,7 @@ internal static class Clicks
         Kind = kind;
         waiting = false;
         if (kind >= Clips.Length || Clips[kind] != null) return;
-        Mods.Soundboard.Load(Folder + Files[kind], clip =>
+        Mods.Soundboard.LoadOwn(Files[kind], clip =>
         {
             Clips[kind] = WithoutSilence(clip);
             if (waiting && Kind == kind) Play();

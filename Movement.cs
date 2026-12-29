@@ -390,7 +390,6 @@ internal sealed class Thrusters : Mod
 
 internal sealed class GroundSlam : Mod
 {
-    private const string Files = "https://raw.githubusercontent.com/Plmokni00/Chud-menu-files/main/";
     private AudioClip jump, land;
     private bool ready, falling;
 
@@ -398,8 +397,8 @@ internal sealed class GroundSlam : Mod
 
     public override void Enable()
     {
-        if (jump == null) Soundboard.Load(Files + "CRUSH%20!.mp3", c => jump = c);
-        if (land == null) Soundboard.Load(Files + "slam%20sound.mp3", c => land = c);
+        if (jump == null) Soundboard.LoadOwn("CRUSH !.mp3", c => jump = c);
+        if (land == null) Soundboard.LoadOwn("slam sound.mp3", c => land = c);
     }
 
     public override void Tick()

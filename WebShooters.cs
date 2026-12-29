@@ -79,6 +79,7 @@ internal sealed class WebShooters : Mod
 
 internal sealed class Web
 {
+    private const float ReelTo = 0.5f, Fastest = 25f, Ease = 2.5f;
     private const float Range = 300f, Miss = 40f, Speed = 150f, Thickness = 0.008f;
     private static readonly Color[] Whites = { Color.white, new(0.93f, 0.95f, 0.97f), new(0.8f, 0.84f, 0.88f) };
     private static Mesh shape;
@@ -90,8 +91,8 @@ internal sealed class Web
     private LineRenderer[] strands;
     private GameObject splat;
     private Vector3 end, normal, roll;
-    private float shotAt, flight;
-    private bool held, hit;
+    private float shotAt, flight, rest;
+    private bool held, hit, reeled;
 
     public Web(Hand hand) => this.hand = hand;
 
@@ -126,18 +127,13 @@ internal sealed class Web
         roll = hand.Palm.forward;
         shotAt = Time.time;
         flight = Mathf.Clamp(Vector3.Distance(ray.origin, end) / Speed, 0.06f, 0.4f);
-        speaker.PlayOneShot(shoot, 0.85f);
+        rest = 0f;
+        if (shoot != null) speaker.PlayOneShot(shoot, 0.85f);
     }
 
     public static void Prepare()
     {
-        if (shoot == null)
-        {
-            float[] samples = WebSound.Shoot();
-            shoot = AudioClip.Create("Chud web", samples.Length, 1, WebSound.Rate, false);
-            shoot.SetData(samples, 0);
-        }
-
+        if (shoot == null) Soundboard.LoadOwn("web shoot.mp3", clip => shoot = clip);
         if (speaker != null) return;
         speaker = Runner.Instance.gameObject.AddComponent<AudioSource>();
         speaker.spatialBlend = 0f;
@@ -148,9 +144,22 @@ internal sealed class Web
         if (!Stuck) return;
         Vector3 to = end - hand.Palm.position;
         Vector3 toward = to.normalized;
-        float leaving = -Vector3.Dot(Game.Body.linearVelocity, toward);
-        if (leaving > 0f) Game.Body.linearVelocity += toward * leaving;
-        if (to.magnitude > Game.Scale) Game.Player.AddForce(toward * pull * Game.Scale * Time.deltaTime, ForceMode.VelocityChange);
+        if (rest <= 0f)
+        {
+            rest = Mathf.Max(to.magnitude * ReelTo, Game.Scale);
+            reeled = false;
+        }
+
+        float left = to.magnitude - rest, inward = Vector3.Dot(Game.Body.linearVelocity, toward), wanted = Mathf.Max(inward, 0f), top = Fastest * Game.Scale;
+        reeled |= left < 0.3f * Game.Scale;
+        if (reeled && left <= 0f) return;
+        if (reeled) wanted = Mathf.Max(inward, Mathf.Min(left * 5f, 2f * Game.Scale));
+        else
+        {
+            if (wanted < top) wanted = Mathf.Min(wanted + pull * Game.Scale * Time.deltaTime, top);
+            wanted = Mathf.Min(wanted, left * Ease);
+        }
+        Game.Body.linearVelocity += toward * (wanted - inward);
     }
 
     public void Show()

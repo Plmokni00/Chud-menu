@@ -62,6 +62,20 @@ internal static class Soundboard
 
     public static void Load(string url, Action<AudioClip> done) => Runner.Instance.StartCoroutine(Fetch(url, done));
 
+    public static void LoadOwn(string name, Action<AudioClip> done)
+    {
+        string path = Path.Combine(Config.Folder, "Cache", name);
+        bool there = Log.Try("Unpacking " + name, () =>
+        {
+            using Stream packed = typeof(Soundboard).Assembly.GetManifestResourceStream(name);
+            if (File.Exists(path) && new FileInfo(path).Length == packed.Length) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            using FileStream file = File.Create(path);
+            packed.CopyTo(file);
+        });
+        if (there) Load(new Uri(path).AbsoluteUri, done);
+    }
+
     private static IEnumerator Fetch(string url, Action<AudioClip> done)
     {
         AudioType type = Path.GetExtension(url).ToLowerInvariant() switch
@@ -71,23 +85,10 @@ internal static class Soundboard
             _ => AudioType.MPEG
         };
 
-        string kept = url.StartsWith("http") ? Path.Combine(Config.Folder, "Cache", Uri.UnescapeDataString(Path.GetFileName(url))) : null;
-        bool cached = kept != null && File.Exists(kept);
-        using UnityWebRequest request = UnityWebRequestMultimedia.GetAudioClip(cached ? new Uri(kept).AbsoluteUri : url, type);
+        using UnityWebRequest request = UnityWebRequestMultimedia.GetAudioClip(url, type);
         yield return request.SendWebRequest();
         AudioClip clip = null;
         if (request.result == UnityWebRequest.Result.Success) Log.Try("Decoding " + url, () => clip = DownloadHandlerAudioClip.GetContent(request));
-        if (clip == null && cached)
-        {
-            File.Delete(kept);
-            yield return Fetch(url, done);
-            yield break;
-        }
-        if (clip != null && kept != null && !cached) Log.Try("Keeping " + url, () =>
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(kept));
-            File.WriteAllBytes(kept, request.downloadHandler.data);
-        });
         if (clip != null) done(clip);
         else Toasts.Show("Couldn't load that sound", Uri.UnescapeDataString(Path.GetFileName(url)), Tone.Alert);
     }
