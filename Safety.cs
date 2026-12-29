@@ -149,7 +149,7 @@ internal sealed class AutoReport : Mod
     private static HashSet<string> listed;
     private static bool loading;
 
-    private readonly Dictionary<string, float> due = new();
+    private readonly HashSet<string> done = new();
 
     public AutoReport() { Name = "ARS"; Tip = "Automatically reports players on the ARS list"; }
 
@@ -169,20 +169,17 @@ internal sealed class AutoReport : Mod
 
     public override void Enable()
     {
-        due.Clear();
+        done.Clear();
         Load();
     }
 
     public override void Tick()
     {
-        if (!Game.InRoom) { due.Clear(); return; }
+        if (!Game.InRoom) { done.Clear(); return; }
         foreach (VRRig rig in Game.Others())
         {
             string id = rig.Creator.UserId;
-            if (!Has(id)) continue;
-            if (!due.TryGetValue(id, out float when)) { due[id] = Time.time + UnityEngine.Random.Range(2.5f, 10f); continue; }
-            if (Time.time < when) continue;
-            due[id] = float.MaxValue;
+            if (!Has(id) || !done.Add(id)) continue;
             string name = rig.Creator.NickName ?? "";
             GorillaPlayerScoreboardLine.ReportPlayer(id, GorillaPlayerLineButton.ButtonType.Toxicity, name);
             Toasts.Show(name + " is on ARS", "Reported them", Tone.Alert);
