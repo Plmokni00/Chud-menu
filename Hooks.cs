@@ -165,11 +165,14 @@ internal static class LostLineHook
     private static bool Prefix(GorillaPlayerScoreboardLine __instance, ref RigContainer ___rigContainer)
     {
         VRRig rig = __instance.playerVRRig;
-        if (__instance.linePlayer == null || rig == null || rig.Creator != null) return true;
-        RigContainer right = VRRigCache.ActiveRigContainers.FirstOrDefault(r => r != null && r.Creator != null && r.Creator.UserId == __instance.linePlayer.UserId);
-        if (right == null) return false;
+        NetPlayer player = __instance.linePlayer;
+        if (player == null || rig == null || (rig.Creator != null && rig.Creator.UserId == player.UserId)) return true;
+        RigContainer right = VRRigCache.ActiveRigContainers.FirstOrDefault(r => r != null && r.Creator != null && r.Creator.UserId == player.UserId);
+        if (right == null) return rig.Creator != null;
         ___rigContainer = right;
         __instance.playerVRRig = right.Rig;
+        __instance.playerActorNumber = player.ActorNumber;
+        __instance.InitializeLine();
         return true;
     }
 }

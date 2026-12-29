@@ -150,7 +150,6 @@ internal sealed class AutoReport : Mod
     private static bool loading;
 
     private readonly Dictionary<string, float> due = new();
-    private readonly HashSet<string> told = new();
 
     public AutoReport() { Name = "ARS"; Tip = "Automatically reports players on the ARS list"; }
 
@@ -171,23 +170,27 @@ internal sealed class AutoReport : Mod
     public override void Enable()
     {
         due.Clear();
-        told.Clear();
         Load();
     }
 
     public override void Tick()
     {
-        if (!Game.InRoom) { due.Clear(); told.Clear(); return; }
+        if (!Game.InRoom) { due.Clear(); return; }
         foreach (VRRig rig in Game.Others())
         {
             string id = rig.Creator.UserId;
             if (!Has(id)) continue;
             if (!due.TryGetValue(id, out float when)) { due[id] = Time.time + UnityEngine.Random.Range(2.5f, 10f); continue; }
             if (Time.time < when) continue;
-            if (told.Add(id)) Toasts.Show(rig.Creator.NickName + " is on ARS", "On the auto-report list", Tone.Alert);
-            GorillaPlayerScoreboardLine line = Game.LinesFor(rig).FirstOrDefault();
-            due[id] = line == null ? Time.time + 1f : float.MaxValue;
-            if (line != null) line.PressButton(true, GorillaPlayerLineButton.ButtonType.Toxicity);
+            due[id] = float.MaxValue;
+            string name = rig.Creator.NickName ?? "";
+            GorillaPlayerScoreboardLine.ReportPlayer(id, GorillaPlayerLineButton.ButtonType.Toxicity, name);
+            Toasts.Show(name + " is on ARS", "Reported them", Tone.Alert);
+            foreach (GorillaPlayerScoreboardLine line in Game.LinesFor(rig))
+            {
+                line.reportedToxicity = true;
+                Log.Try("ARS button", () => line.PressButton(true, GorillaPlayerLineButton.ButtonType.Toxicity));
+            }
         }
     }
 }

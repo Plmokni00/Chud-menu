@@ -95,6 +95,10 @@ public class GorillaPlayerScoreboardLine : global::UnityEngine.MonoBehaviour
     public void PressButton(bool isOn, global::GorillaPlayerLineButton.ButtonType buttonType) => throw null;
     public global::NetPlayer linePlayer;
     public global::VRRig playerVRRig;
+    public bool reportedToxicity;
+    public int playerActorNumber;
+    public void InitializeLine() => throw null;
+    public static void ReportPlayer(string PlayerID, global::GorillaPlayerLineButton.ButtonType buttonType, string OtherPlayerNickName) => throw null;
     public global::GorillaPlayerLineButton muteButton;
     public global::GorillaPlayerLineButton reportButton;
 }
