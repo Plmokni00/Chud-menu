@@ -9,7 +9,7 @@ namespace Chud.Mods;
 internal static class Sky
 {
     private const int Rain = 2;
-    private static readonly int[] Slots = { -1, 0, 1, 2, 3, 7 };
+    private static readonly int[] Slots = { -1, 0, 1, 3, 7 };
 
     private static readonly AccessTools.FieldRef<BetterDayNightManager, int> LastPicked = AccessTools.FieldRefAccess<BetterDayNightManager, int>("lastSentTimeIndex");
     private static readonly AccessTools.FieldRef<BetterDayNightManager, long> Day = AccessTools.FieldRefAccess<BetterDayNightManager, long>("gameEpochDay");

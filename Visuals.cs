@@ -31,7 +31,7 @@ internal static class Visuals
         yield return new Choice
         {
             Name = "Time of Day", Tip = "Changes the time of day",
-            Options = new[] { "Normal", "Night", "Dawn", "Morning", "Day", "Evening" }, Changed = Sky.SetTime
+            Options = new[] { "Normal", "Night", "Dawn", "Day", "Evening" }, Changed = Sky.SetTime
         };
         yield return new Choice
         {
