@@ -7,6 +7,9 @@ internal static class RigPose
 {
     private static object owner;
     private static Action<VRRig> drive;
+    private static bool placed;
+
+    public static int Sent { get; private set; }
 
     public static bool Driven => drive != null;
 
@@ -16,6 +19,8 @@ internal static class RigPose
     {
         owner = who;
         drive = pose;
+        placed = false;
+        Sent = 0;
     }
 
     public static void Release(object who)
@@ -28,6 +33,12 @@ internal static class RigPose
     public static void Apply(VRRig rig)
     {
         if (!Log.Try("Rig pose", () => drive(rig))) Release(owner);
+        placed = Driven;
+    }
+
+    public static void Count()
+    {
+        if (placed) Sent++;
     }
 }
 

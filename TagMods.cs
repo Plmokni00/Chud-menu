@@ -30,29 +30,48 @@ internal static class TagMods
 
 internal sealed class Reach
 {
-    private VRRig target;
-    private float tagAt;
+    private const float Deepest = 4.5f, Hidden = 1.4f, Near = 5f;
+    private const int Sends = 2;
 
-    public bool Go(VRRig rig)
+    private VRRig target;
+    private float next;
+
+    public bool Go(VRRig rig, bool everyone = false)
     {
         if (!TagMods.CanTag(rig)) { Stop(); return false; }
+        if (Game.IsMaster)
+        {
+            MasterMods.Mark(rig, true);
+            return true;
+        }
+
         if (target != rig || !RigPose.IsOwner(this))
         {
             target = rig;
-            tagAt = Time.time + 0.2f;
-            RigPose.Claim(this, me => me.transform.position = rig.transform.position);
+            Game.Me.FlagJustTeleported();
+            RigPose.Claim(this, me => me.transform.position = Under(rig));
         }
 
-        if (Time.time < tagAt) return true;
-        tagAt = Time.time + 0.25f;
-        GameMode.ReportTag(rig.Creator);
+        if (RigPose.Sent < Sends || Time.time < next) return true;
+        List<VRRig> near = everyone ? Game.Others().FindAll(r => TagMods.CanTag(r) && Vector3.Distance(r.transform.position, Game.Me.transform.position) < Near * Game.Me.scaleFactor) : new List<VRRig> { rig };
+        foreach (VRRig close in near) GameMode.ReportTag(close.Creator);
+        next = Time.time + Mathf.Max(0.15f, near.Count * 0.03f);
         return true;
     }
 
     public void Stop()
     {
+        if (RigPose.IsOwner(this)) Game.Me.FlagJustTeleported();
         target = null;
         RigPose.Release(this);
+    }
+
+    private static Vector3 Under(VRRig rig)
+    {
+        Vector3 at = rig.transform.position;
+        float size = Game.Me.scaleFactor, down = Deepest * size;
+        if (Physics.Raycast(at, Vector3.down, out RaycastHit floor, down, Game.Player.locomotionEnabledLayers.value, QueryTriggerInteraction.Ignore)) down = Mathf.Min(down, floor.distance + Hidden * size);
+        return at + Vector3.down * down;
     }
 }
 
@@ -94,19 +113,21 @@ internal sealed class TagEveryone : Mod
 
     public override void Tick()
     {
-        if (current != null && Time.time < giveUp && reach.Go(current)) return;
-        List<VRRig> left = Game.Others().Where(TagMods.CanTag).ToList();
-        if (left.Count == 0)
+        if (Time.time >= giveUp || !TagMods.CanTag(current))
         {
-            Catalog.Set(this, false, false);
-            Toasts.Show(Name, "Everyone is tagged", Tone.Done);
-            return;
-        }
+            List<VRRig> left = Game.Others().Where(TagMods.CanTag).ToList();
+            if (left.Count == 0)
+            {
+                Catalog.Set(this, false, false);
+                Toasts.Show(Name, "Everyone is tagged", Tone.Done);
+                return;
+            }
 
-        int next = left.IndexOf(current) + 1;
-        current = left[next % left.Count];
-        giveUp = Time.time + 1.5f;
-        reach.Stop();
+            int next = left.IndexOf(current) + 1;
+            current = left[next % left.Count];
+            giveUp = Time.time + 1f;
+        }
+        reach.Go(current, true);
     }
 
     public override void Disable()

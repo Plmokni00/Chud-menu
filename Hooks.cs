@@ -25,6 +25,15 @@ internal static class RigHook
     }
 }
 
+[HarmonyPatch(typeof(VRRig), "SerializeWriteShared")]
+internal static class SentHook
+{
+    private static void Postfix(VRRig __instance)
+    {
+        if (__instance.isLocal) RigPose.Count();
+    }
+}
+
 [HarmonyPatch(typeof(GorillaIK), "SkeletonUpdate")]
 internal static class BodyTrackingHook
 {

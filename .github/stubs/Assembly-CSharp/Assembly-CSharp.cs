@@ -224,6 +224,7 @@ public class VRRig : global::UnityEngine.MonoBehaviour
     public global::UnityEngine.Vector3 LatestVelocity() => throw null;
     public static global::VRRig LocalRig { get => throw null; }
     public void RefreshCosmetics() => throw null;
+    public void FlagJustTeleported() => throw null;
     public global::BodyDockPositions myBodyDockPositions;
     public void PlayHandTapLocal(int audioClipIndex, bool isLeftHand, float tapVolume) => throw null;
     public void UpdateName() => throw null;
