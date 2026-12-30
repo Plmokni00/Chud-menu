@@ -43,7 +43,8 @@ internal static class GhostBody
     private static void Follow()
     {
         VRRig me = Game.Me;
-        float scale = me.scaleFactor;
+        float scale = me.transform.localScale.x;
+        ghost.transform.localScale = me.transform.localScale;
         Transform eyes = Game.Player.mainCamera.transform;
         Vector3 head = eyes.position + eyes.rotation * me.head.trackingPositionOffset * scale;
         Quaternion body = GTPlayerTransform.BodyRotation;
