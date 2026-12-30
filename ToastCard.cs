@@ -4,7 +4,7 @@ namespace Chud.UI;
 
 internal enum Tone { Info, Done, Off, Warn, Alert, Join, Leave }
 
-internal sealed class ToastCard : Sheet
+internal sealed class ToastCard : Note
 {
     public const string Timer = "timer";
 
@@ -62,8 +62,11 @@ internal sealed class ToastCard : Sheet
         Box(left, 40, right - left, 2.6f, 1.3f, 2, Role.Row);
         Box(left, 40, right - left, 2.6f, 1.3f, 3, fill, Timer);
     }
+}
 
-    private void Icon(Tone tone, float x, float y, Role ink)
+internal abstract class Note : Sheet
+{
+    protected void Icon(Tone tone, float x, float y, Role ink)
     {
         switch (tone)
         {
@@ -94,40 +97,53 @@ internal sealed class ToastCard : Sheet
     }
 }
 
-internal sealed class NotiLine : Sheet
+internal sealed class ScreenCard : Note
 {
-    private const float Badge = 50, Edge = 2, Most = 520, Big = 14, Small = 11.5f;
+    private const float Left = 50, Big = 16, Small = 11, BigLine = 19, SmallLine = 14;
 
-    public NotiLine(string title, string detail, Tone tone, string tag, Func<string, float, bool, float> measure)
+    public ScreenCard(string title, string detail, Tone tone, string tag, Func<string, float, bool, float> measure)
     {
-        (Role fill, Role ink) = tone switch
-        {
-            Tone.Off or Tone.Leave => (Role.Track, Role.Text),
-            Tone.Warn => (Role.Warn, Role.OnWarn),
-            Tone.Alert => (Role.Danger, Role.OnDanger),
-            _ => (Role.Case, Role.OnCase)
-        };
+        bool dark = tone is Tone.Off or Tone.Leave or Tone.Join or Tone.Info;
+        Role fill = tone switch { Tone.Done => Role.Accent, Tone.Warn => Role.Warn, Tone.Alert => Role.Danger, _ => Role.Panel };
+        Role ink = tone switch { Tone.Done => Role.OnAccent, Tone.Warn => Role.OnWarn, Tone.Alert => Role.OnDanger, _ => Role.Text };
+        bool quiet = tone is Tone.Off or Tone.Leave, tagged = !string.IsNullOrEmpty(tag);
 
-        bool two = !string.IsNullOrEmpty(detail), tagged = !string.IsNullOrEmpty(tag);
-        float left = Badge + 10, end = tagged ? 50 : 14;
-        float name = Math.Min(measure(title, Big, true) + 2, 260);
-        float rest = two ? Math.Min(measure(detail, Small, false) + 2, Most - left - name - 8 - end) : 0;
-        Height = 32;
-        Width = left + name + (two ? 8 + rest : 0) + end;
+        Width = 226;
+        float room = Width - Left - 14, first = tagged ? room - 36 : room;
+        string[] titles = Lines(title, Big, true, first, measure), details = Lines(detail, Small, false, room, measure);
+        Height = 23 + titles.Length * BigLine + details.Length * SmallLine;
 
-        Box(0, 0, Width, Height, 11, 0, fill);
-        Box(Badge, Edge, Width - Badge - Edge, Height - Edge * 2, 9, 1, Role.Panel);
-        Label("Noti", 6, 0, Badge - 12, Height, Big, ink, Align.Center, true);
-        Label(title, left, 3, name, 21, Big, Role.Text, bold: true);
-        if (two) Label(detail, left + name + 8, 3, rest, 21, Small, Role.Muted);
-        if (tagged)
+        Box(0, 0, Width, Height, 14, 0, fill);
+        Box(11, Height / 2 - 14, 28, 28, 14, 2, !dark ? Role.Panel : quiet ? Role.Track : Role.Accent);
+        Icon(tone, 25, Height / 2, tone == Tone.Alert ? Role.Text : !dark ? fill : quiet ? Role.Text : Role.OnAccent);
+
+        float y = 9;
+        foreach (string line in titles)
         {
-            Box(Width - 42, 6, 32, 16, 8, 2, fill);
-            Label(tag, Width - 41, 6, 30, 16, 9.5f, ink, Align.Center, true);
+            Label(line, Left, y, first, BigLine, Big, ink, bold: true);
+            y += BigLine;
+        }
+        foreach (string line in details)
+        {
+            Label(line, Left, y, room, SmallLine, Small, dark ? Role.Muted : ink);
+            y += SmallLine;
         }
 
-        float line = Width - left - 12;
-        Box(left, 25, line, 2, 1, 2, Role.Row);
-        Box(left, 25, line, 2, 1, 3, fill == Role.Case ? Role.Accent : fill, ToastCard.Timer);
+        if (tagged)
+        {
+            Box(Width - 44, 10, 32, 17, 8.5f, 2, dark ? Role.Track : Role.Panel);
+            Label(tag, Width - 43, 10, 30, 17, 10, Role.Text, Align.Center, true);
+        }
+        Box(Left, Height - 9, room, 3, 1.5f, 2, dark ? quiet ? Role.Muted : Role.Accent : ink, ToastCard.Timer);
+    }
+
+    private static string[] Lines(string text, float size, bool bold, float room, Func<string, float, bool, float> measure)
+    {
+        if (string.IsNullOrEmpty(text)) return Array.Empty<string>();
+        if (measure(text, size, bold) <= room) return new[] { text };
+        int cut = -1;
+        for (int i = 0; i < text.Length; i++)
+            if (text[i] == ' ' && (cut < 0 || Math.Abs(i - text.Length / 2) < Math.Abs(cut - text.Length / 2))) cut = i;
+        return cut < 1 ? new[] { text } : new[] { text.Substring(0, cut), text.Substring(cut + 1) };
     }
 }
