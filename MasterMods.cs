@@ -6,7 +6,6 @@ using Chud.Core;
 using Chud.Menu;
 using Chud.UI;
 using HarmonyLib;
-using TMPro;
 using UnityEngine;
 
 namespace Chud.Mods;
@@ -29,7 +28,6 @@ internal static class MasterMods
         yield return new Command { Name = "Master Tag All", Tip = "Tags everyone as master", Run = TagAll };
         yield return new Command { Name = "Untag All", Tip = "Untags everyone", Run = UntagAll };
         yield return new AntiTag();
-        yield return new AntiTagGun();
     }
 
     private static string NotMaster() => Game.IsMaster ? null : "You are not master";
@@ -75,7 +73,6 @@ internal static class MasterMods
 
         GorillaTagManager game = Game.Infection;
         NetPlayer player = rig.isLocal ? NetworkSystem.Instance.LocalPlayer : rig.Creator;
-        if (tagged && AntiTagGun.Keeps(player)) return;
         if (game.isCurrentlyTag)
         {
             if (tagged) game.currentIt = player;
@@ -166,93 +163,6 @@ internal sealed class AntiTag : Mod
             "GorillaTagScripts.GorillaFreezeTagManager:AddFrozenPlayer"
         }.Select(name => (MethodBase)AccessTools.Method(name)).Where(method => method != null);
 
-        private static bool Prefix(NetPlayer __0) => __0 == null || !(active && __0.IsLocal) && !AntiTagGun.Keeps(__0);
-    }
-}
-
-internal sealed class AntiTagGun : Gun
-{
-    private const int Points = 33;
-    private static VRRig kept;
-    private static string id;
-
-    private LineRenderer halo;
-    private TextMeshPro label;
-
-    public AntiTagGun()
-    {
-        Name = "Anti Tag Gun";
-        Tip = "Stops whoever you shoot from getting tagged";
-        Blocked = MasterMods.InfectionMaster;
-    }
-
-    public static bool Keeps(NetPlayer player) => id != null && player != null && player.UserId == id;
-
-    protected override void Fire(VRRig rig)
-    {
-        if (rig == null) return;
-        bool same = Keeps(rig.Creator);
-        kept = same ? null : rig;
-        id = same ? null : rig.Creator.UserId;
-        Toasts.Show((same ? "Stopped protecting " : "Protecting ") + rig.Creator.NickName, null, same ? Tone.Off : Tone.Done);
-    }
-
-    public override void Tick()
-    {
-        base.Tick();
-        if (id == null) return;
-        if (kept == null || !kept.isActiveAndEnabled || !Keeps(kept.Creator)) Clear();
-        else if (Game.IsTagged(kept)) MasterMods.Mark(kept, false);
-    }
-
-    public override void LateTick()
-    {
-        base.LateTick();
-        if (id == null || kept == null)
-        {
-            Hide();
-            return;
-        }
-
-        if (halo == null)
-        {
-            halo = Draw.Line("Chud protected", 0.02f, true, Points);
-            label = Draw.Label(null, Vector3.zero, 900f, 120f, "Protected", 90f, Color.white, TextAlignmentOptions.Bottom, true);
-            label.rectTransform.pivot = new Vector2(0.5f, 0f);
-        }
-
-        float size = kept.scaleFactor;
-        Vector3 up = kept.transform.up, top = Game.HeadOf(kept) + up * 0.28f * size;
-        Quaternion turn = Quaternion.FromToRotation(Vector3.up, up);
-        Draw.Tint(halo, Theme.Current.Accent.ToColor());
-        halo.startWidth = halo.endWidth = 0.02f * size;
-        for (int i = 0; i < Points; i++)
-        {
-            float angle = i * Mathf.PI * 2f / (Points - 1);
-            halo.SetPosition(i, top + turn * new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 0.16f * size);
-        }
-        label.color = Theme.Current[Role.Text].ToColor();
-        NameTags.Face(label, top + up * 0.05f * size, size);
-    }
-
-    public override void Disable()
-    {
-        base.Disable();
-        Clear();
-    }
-
-    private void Clear()
-    {
-        kept = null;
-        id = null;
-        Hide();
-    }
-
-    private void Hide()
-    {
-        Draw.Remove(halo);
-        Draw.Remove(label);
-        halo = null;
-        label = null;
+        private static bool Prefix(NetPlayer __0) => !active || __0 == null || !__0.IsLocal;
     }
 }
