@@ -111,7 +111,7 @@ internal static class Toasts
         }
 
         if (made) root = Overlay.Node("Chud notifications", Overlay.Root);
-        root.transform.localPosition = new Vector3(Screen.width / 2f - Corner * Overlay.Unit, Screen.height / 2f - Corner * Overlay.Unit, 0f);
+        root.transform.localPosition = new Vector3(Corner * Overlay.Unit - Screen.width / 2f, Screen.height / 2f - Corner * Overlay.Unit, 0f);
         root.transform.localScale = Vector3.one * Overlay.Unit;
     }
 
@@ -127,7 +127,7 @@ internal static class Toasts
         float eased = 1f - (1f - toast.Shown) * (1f - toast.Shown);
         Transform card = toast.Card.transform;
         float slide = -70f * (1f - eased);
-        card.localPosition = flat ? new Vector3(-toast.Width / 2f - slide, -toast.Height / 2f - toast.Slot, 0f) : new Vector3(slide, toast.Slot * (48f + Gap), 0f);
+        card.localPosition = flat ? new Vector3(toast.Width / 2f + slide, -toast.Height / 2f - toast.Slot, 0f) : new Vector3(slide, toast.Slot * (48f + Gap), 0f);
         card.localScale = Vector3.one * Mathf.Max(0.001f, 0.6f + 0.4f * eased) * (toast.Shown > 0f ? 1f : 0f);
 
         float left = Mathf.Clamp01((toast.Until - Time.unscaledTime) / toast.Life);
