@@ -156,6 +156,16 @@ internal static class Draw
     public static TextMeshPro Label(Transform parent, Vector3 center, float width, float height, string text, float size, Color color, TextAlignmentOptions align, bool bold, bool grow = false) =>
         Text<TextMeshPro>(parent, center, width, height, text, size, color, align, bold, grow, 10f);
 
+    public static float Measure(string text, float size, bool bold)
+    {
+        TextMeshPro label = Label(null, Vector3.zero, 2000f, 100f, "", size, Color.white, TextAlignmentOptions.MidlineLeft, bold);
+        label.enableAutoSizing = false;
+        label.fontSize = size * 10f;
+        float width = label.GetPreferredValues(text).x;
+        Remove(label);
+        return Mathf.Clamp(width, text.Length * size * 0.3f, text.Length * size * 1.2f);
+    }
+
     private static T Text<T>(Transform parent, Vector3 center, float width, float height, string text, float size, Color color, TextAlignmentOptions align, bool bold, bool grow, float point) where T : TMP_Text
     {
         var go = new GameObject("Label", typeof(RectTransform));

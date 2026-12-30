@@ -11,7 +11,7 @@ internal static class Toasts
     {
         public string Title, Detail, Tag;
         public Tone Tone;
-        public float Until, Life, Shown, Slot;
+        public float Until, Life, Shown, Slot, Width;
         public GameObject Card;
         public Transform Timer;
         public Vector3 TimerRest;
@@ -19,7 +19,7 @@ internal static class Toasts
     }
 
     private const int Most = 4;
-    private const float Gap = 6f, SlideTime = 0.22f;
+    private const float Gap = 6f, SlideTime = 0.22f, Corner = 10f;
 
     public static bool Enabled = true;
     public static float Seconds = 3f;
@@ -81,7 +81,7 @@ internal static class Toasts
         }
 
         Place();
-        for (int i = 0; i < Live.Count; i++) Move(Live[i], Live.Count - 1 - i);
+        for (int i = 0; i < Live.Count; i++) Move(Live[i], flat ? i : Live.Count - 1 - i);
     }
 
     private static void Place()
@@ -106,18 +106,23 @@ internal static class Toasts
         }
 
         if (made) root = Overlay.Node("Chud notifications", Overlay.Root);
-        root.transform.localPosition = new Vector3(138f * Overlay.Unit - Screen.width / 2f, 44f * Overlay.Unit - Screen.height / 2f, 0f);
+        root.transform.localPosition = new Vector3(Corner * Overlay.Unit - Screen.width / 2f, Screen.height / 2f - Corner * Overlay.Unit, 0f);
         root.transform.localScale = Vector3.one * Overlay.Unit;
     }
 
     private static void Move(Toast toast, int slot)
     {
-        if (toast.Card == null) Build(toast);
+        if (toast.Card == null)
+        {
+            Build(toast);
+            if (flat) toast.Slot = slot;
+        }
         else if (toast.Slot != slot) toast.Slot = Mathf.Lerp(toast.Slot, slot, MenuHost.Animate ? 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime) : 1f);
 
         float eased = 1f - (1f - toast.Shown) * (1f - toast.Shown);
         Transform card = toast.Card.transform;
-        card.localPosition = new Vector3(-70f * (1f - eased), toast.Slot * (48f + Gap), 0f);
+        float slide = -70f * (1f - eased);
+        card.localPosition = flat ? new Vector3(toast.Width / 2f + slide, -16f - toast.Slot * (32f + Gap), 0f) : new Vector3(slide, toast.Slot * (48f + Gap), 0f);
         card.localScale = Vector3.one * Mathf.Max(0.001f, 0.6f + 0.4f * eased) * (toast.Shown > 0f ? 1f : 0f);
 
         float left = Mathf.Clamp01((toast.Until - Time.unscaledTime) / toast.Life);
@@ -129,10 +134,11 @@ internal static class Toasts
     {
         toast.Card = flat ? Overlay.Node("Notification", root.transform) : new GameObject("Notification");
         if (!flat) toast.Card.transform.SetParent(root.transform, false);
-        var card = new ToastCard(toast.Title, toast.Detail, toast.Tone, toast.Tag);
+        Sheet card = flat ? new NotiLine(toast.Title, toast.Detail, toast.Tone, toast.Tag, Draw.Measure) : new ToastCard(toast.Title, toast.Detail, toast.Tone, toast.Tag);
+        toast.Width = card.Width;
         foreach (Element e in card.Elements.OrderBy(e => e.Layer))
         {
-            GameObject part = flat ? Draw.Flat2D(toast.Card.transform, card, e) : Draw.Part(toast.Card.transform, card, e);
+            GameObject part = flat ? Draw.Flat2D(toast.Card.transform, card, e, true) : Draw.Part(toast.Card.transform, card, e);
             if (e.Motion != ToastCard.Timer) continue;
             toast.Timer = part.transform;
             toast.TimerRest = part.transform.localPosition;

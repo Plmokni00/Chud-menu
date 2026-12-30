@@ -98,6 +98,19 @@ foreach (Style style in Enum.GetValues<Style>())
     }
 }
 
+float Guess(string text, float size, bool bold) => text.Length * size * (bold ? 0.58f : 0.52f);
+NotiLine Line((string Title, string Detail, Tone Tone, string Tag) n) => new(n.Title, n.Detail, n.Tone, n.Tag, Guess);
+foreach (var note in notes.Append((new string('w', 40), new string('w', 120), Tone.Info, "x99")))
+{
+    NotiLine line = Line(note);
+    string about = "PC notification " + note.Item1;
+    Inside(line, about);
+    Check(line.Width <= 520.01f, about + ": is not too wide");
+    Check(line.Elements.Count(e => e.Motion == ToastCard.Timer) == 1, about + ": has a timer");
+    Element[] words = line.Elements.Where(e => e.Text != null).OrderBy(e => e.X).ToArray();
+    for (int i = 1; i < words.Length; i++) Check(words[i].X >= words[i - 1].X + words[i - 1].W, about + ": the words don't overlap");
+}
+
 void Inside(Sheet made, object style)
 {
     foreach (Element e in made.Elements)
@@ -191,6 +204,8 @@ if (args.Length > 0)
         foreach (Theme t in Theme.All)
             foreach (var note in notes) Picture(new ToastCard(note.Title, note.Detail, note.Tone, note.Tag), t, "toast " + style + t.Name);
     }
+    foreach (Theme t in Theme.All)
+        foreach (var note in notes) Picture(Line(note), t, "Window");
     html.Append("<script>for (const t of document.querySelectorAll('text')) { const size = +t.getAttribute('font-size'); t.setAttribute('font-size', Math.min(size * t.dataset.max, size * t.dataset.w / t.getComputedTextLength(), Math.max(size, t.dataset.h / 1.3))); }</script>");
     File.WriteAllText(args[0], html.ToString());
 

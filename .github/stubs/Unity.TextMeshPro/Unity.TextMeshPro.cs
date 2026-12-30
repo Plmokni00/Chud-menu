@@ -18,6 +18,7 @@ namespace TMPro
     }
     public class TMP_Text : global::UnityEngine.UI.MaskableGraphic
     {
+        public global::UnityEngine.Vector2 GetPreferredValues(string text) => throw null;
         public global::TMPro.TextAlignmentOptions alignment { get => throw null; set { } }
         public override global::UnityEngine.Color color { get => throw null; set { } }
         public bool enableAutoSizing { get => throw null; set { } }
