@@ -247,6 +247,6 @@ internal sealed class HandLead : Mod
         Vector3 now = hand.position - center;
         speed = Vector3.Lerp(speed, (now - last) / Time.deltaTime, 0.5f);
         last = now;
-        hand.position += Vector3.ClampMagnitude(speed * Amount, 0.6f);
+        hand.position += Vector3.ClampMagnitude(speed * Amount, 0.6f * Game.Scale);
     }
 }

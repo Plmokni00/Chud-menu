@@ -93,13 +93,13 @@ internal sealed class Splash : Mod
         Hand hand = Controls.Aim.Grip ? Controls.Aim : Controls.Off.Grip ? Controls.Off : null;
         if (hand == null || Time.time < next) return;
         next = Time.time + Fun.SplashDelay;
-        const float size = 1f;
+        float size = Mathf.Min(Game.Scale, 1f);
         Vector3 at = hand.Palm.position;
         Quaternion turn = hand.Palm.rotation;
         GameObject splash = ObjectPools.instance.Instantiate(Game.Player.waterParams.splashEffect, at, turn, size);
         if (splash != null) splash.GetComponent<WaterSplashEffect>().PlayEffect(true, false, size);
         if (Game.InRoom && Game.Tagger.myVRRig != null)
-            Game.Tagger.myVRRig.SendRPC("RPC_PlaySplashEffect", RpcTarget.Others, at, turn, size, 0.5f, true, false);
+            Game.Tagger.myVRRig.SendRPC("RPC_PlaySplashEffect", RpcTarget.Others, at, turn, size, 0.5f * size, true, false);
     }
 }
 
@@ -162,9 +162,9 @@ internal sealed class HandTrails : Mod
             trail = new GameObject("Chud trail").AddComponent<TrailRenderer>();
             trail.transform.position = hand.Palm.position;
             trail.time = 0.5f;
-            trail.startWidth = 0.05f;
             trail.endWidth = 0f;
         }
+        trail.startWidth = 0.05f * Game.Scale;
         trail.sharedMaterial = Draw.Material(Theme.Current.Accent);
         trail.transform.position = hand.Palm.position;
     }

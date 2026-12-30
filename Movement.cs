@@ -73,7 +73,7 @@ internal sealed class Fly : Mod
         if (Controls.Aim.Secondary)
         {
             Gravity.Set(this, () => Vector3.zero);
-            Game.MoveBy(Game.Head.forward * Movement.FlySpeed * Time.deltaTime);
+            Game.MoveBy(Game.Head.forward * Movement.FlySpeed * Game.Scale * Time.deltaTime);
         }
         else Gravity.Clear(this);
     }
@@ -95,7 +95,7 @@ internal sealed class StickFly : Mod
         if (Mathf.Abs(rise) < 0.12f) rise = 0f;
         Vector3 forward = Vector3.ProjectOnPlane(Game.Head.forward, Vector3.up).normalized;
         Vector3 right = Vector3.ProjectOnPlane(Game.Head.right, Vector3.up).normalized;
-        Game.MoveBy((forward * move.y + right * move.x + Vector3.up * rise).normalized * Movement.FlySpeed * Time.deltaTime);
+        Game.MoveBy((forward * move.y + right * move.x + Vector3.up * rise).normalized * Movement.FlySpeed * Game.Scale * Time.deltaTime);
     }
 
     public override void Disable() => Gravity.Clear(this);
@@ -124,7 +124,7 @@ internal sealed class KeyboardFly : Mod
         Vector3 move = forward * Axis(keys.wKey.isPressed, keys.sKey.isPressed)
                        + right * Axis(keys.dKey.isPressed, keys.aKey.isPressed)
                        + Vector3.up * Axis(keys.spaceKey.isPressed, keys.ctrlKey.isPressed);
-        Game.MoveBy(move.normalized * Movement.FlySpeed * Time.deltaTime);
+        Game.MoveBy(move.normalized * Movement.FlySpeed * Game.Scale * Time.deltaTime);
 
         Transform neck = Controls.Right.Controller.parent;
         bool looking = neck != null && mouse.rightButton.isPressed && !MenuHost.IsOpen;
@@ -312,7 +312,7 @@ internal sealed class Pull : Mod
         {
             Vector3 speed = Game.Body.linearVelocity;
             speed.y = 0f;
-            Game.Player.transform.position += speed / Mathf.Max(Game.Player.maxJumpSpeed, 1f) * Amount * Game.Scale;
+            Game.Player.transform.position += speed / Mathf.Max(Game.Player.maxJumpSpeed, 1f) * Amount;
         }
         touched = touching;
     }
@@ -435,19 +435,19 @@ internal sealed class GroundSlam : Mod
         if (Controls.Aim.SecondaryDown && !Ragdoll.Active)
         {
             Vector3 speed = Game.Body.linearVelocity;
-            Game.Body.linearVelocity = new Vector3(speed.x, 20f, speed.z);
+            Game.Body.linearVelocity = new Vector3(speed.x, 20f * Game.Scale, speed.z);
             ready = true;
             falling = false;
             Soundboard.Play(jump, true);
         }
         else if (Controls.Aim.PrimaryDown && ready)
         {
-            Game.Body.linearVelocity = Game.Head.forward * 35f;
+            Game.Body.linearVelocity = Game.Head.forward * 35f * Game.Scale;
             ready = false;
             falling = true;
         }
-        else if (ready && Game.Body.linearVelocity.magnitude < 5f && (Game.Player.BodyOnGround || Game.Player.IsHandTouching(true) || Game.Player.IsHandTouching(false))) ready = false;
-        else if (falling && Game.Body.linearVelocity.magnitude < 5f)
+        else if (ready && Game.Body.linearVelocity.magnitude < 5f * Game.Scale && (Game.Player.BodyOnGround || Game.Player.IsHandTouching(true) || Game.Player.IsHandTouching(false))) ready = false;
+        else if (falling && Game.Body.linearVelocity.magnitude < 5f * Game.Scale)
         {
             falling = false;
             Soundboard.Play(land, true);

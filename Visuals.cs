@@ -84,8 +84,11 @@ internal sealed class Tracers : PerPlayer<LineRenderer>
         Color color = Game.ColorOf(rig);
         color.a = 0.3f;
         Draw.Tint(line, color);
-        line.SetPosition(0, Controls.Aim.Palm.position);
-        line.SetPosition(1, rig.transform.position);
+        Vector3 from = Controls.Aim.Palm.position, to = rig.transform.position;
+        line.startWidth = 0.01f * Game.Scale;
+        line.endWidth = Mathf.Max(0.01f * Game.Scale, Mathf.Min(0.01f, Vector3.Distance(from, to) * 0.001f));
+        line.SetPosition(0, from);
+        line.SetPosition(1, to);
     }
 
     protected override void Remove(VRRig rig, LineRenderer line) => Draw.Remove(line);

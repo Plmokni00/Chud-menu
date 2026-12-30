@@ -139,5 +139,6 @@ internal abstract class Gun : Mod
         beam.SetPosition(0, Controls.Aim.Palm.position);
         beam.SetPosition(1, Point);
         dot.transform.position = Point;
+        dot.transform.localScale = Vector3.one * Mathf.Max(0.15f * Game.Scale, Mathf.Min(0.15f, Vector3.Distance(Game.Head.position, Point) * 0.015f));
     }
 }
