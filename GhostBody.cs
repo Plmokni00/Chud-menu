@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using GorillaLocomotion;
 using GorillaNetworking;
 using HarmonyLib;
@@ -51,18 +52,15 @@ internal static class GhostBody
         ghost.transform.SetPositionAndRotation(head + body * me.headBodyOffset * scale, body);
         ghost.head.rigTarget.SetPositionAndRotation(head, eyes.rotation);
 
-        if (Controls.IsVr)
-        {
-            ghost.leftHand.MapMine(scale, me.playerOffsetTransform);
-            ghost.rightHand.MapMine(scale, me.playerOffsetTransform);
-            float speed = me.lerpValueFingers;
-            ghost.leftIndex.MapMyFinger(speed);
-            ghost.leftMiddle.MapMyFinger(speed);
-            ghost.leftThumb.MapMyFinger(speed);
-            ghost.rightIndex.MapMyFinger(speed);
-            ghost.rightMiddle.MapMyFinger(speed);
-            ghost.rightThumb.MapMyFinger(speed);
-        }
+        ghost.leftHand.MapMine(scale, me.playerOffsetTransform);
+        ghost.rightHand.MapMine(scale, me.playerOffsetTransform);
+        float speed = me.lerpValueFingers;
+        ghost.leftIndex.MapMyFinger(speed);
+        ghost.leftMiddle.MapMyFinger(speed);
+        ghost.leftThumb.MapMyFinger(speed);
+        ghost.rightIndex.MapMyFinger(speed);
+        ghost.rightMiddle.MapMyFinger(speed);
+        ghost.rightThumb.MapMyFinger(speed);
 
         Color color = me.playerColor.maxColorComponent < 0.02f ? Color.white : me.playerColor;
         color.a = 0.5f;
@@ -122,6 +120,17 @@ internal static class GhostBody
             if (made.HasProperty(property)) made.SetFloat(property, value);
         made.renderQueue = 3000;
         return made;
+    }
+
+    [HarmonyPatch]
+    private static class LostHands
+    {
+        private static MethodBase TargetMethod() => AccessTools.Method("HandTransformFollowOffset:UpdatePositionRotation");
+
+        private static void Prefix(ref Transform ___followTransform)
+        {
+            if (Game.Me != null) ___followTransform = ghost != null && ghost.gameObject.activeSelf ? ghost.transform : Game.Me.transform;
+        }
     }
 
     [HarmonyPatch(typeof(VRRig), "Awake")]
