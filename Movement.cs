@@ -459,7 +459,7 @@ internal sealed class GroundSlam : Mod
 
 internal sealed class TeleportGun : Gun
 {
-    public TeleportGun() { Name = "TP Gun"; Tip = "Teleports you where you shoot"; Remembered = true; }
+    public TeleportGun() { Name = "TP Gun"; Tip = "Teleports you where you shoot"; Remembered = true; Players = false; }
 
     protected override void Fire(VRRig rig)
     {

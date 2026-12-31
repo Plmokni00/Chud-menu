@@ -9,7 +9,7 @@ internal abstract class Gun : Mod
 {
     private const float Range = 300f, Width = 0.025f;
 
-    protected bool Locks;
+    protected bool Locks, Players = true;
     protected VRRig Locked;
     private bool aiming;
 
@@ -90,7 +90,7 @@ internal abstract class Gun : Mod
         Unlock();
     }
 
-    private static VRRig Cast(out Vector3 point, out bool struck)
+    private VRRig Cast(out Vector3 point, out bool struck)
     {
         Ray ray = Controls.UsesScreen ? Controls.Sight : Controls.AimRay(Controls.Aim);
         int solid = Controls.AimMask & Game.Player.locomotionEnabledLayers.value;
@@ -99,7 +99,7 @@ internal abstract class Gun : Mod
 
         VRRig best = null;
         float nearest = reach + 0.3f;
-        foreach (VRRig rig in Game.Others())
+        if (Players) foreach (VRRig rig in Game.Others())
         {
             Vector3 to = rig.transform.position - ray.origin;
             float along = Vector3.Dot(to, ray.direction);
@@ -111,7 +111,7 @@ internal abstract class Gun : Mod
         }
 
         struck |= best != null;
-        point = best == null ? ray.GetPoint(reach) : Controls.UsesScreen ? ray.GetPoint(nearest) : best.transform.position;
+        point = best == null ? ray.GetPoint(reach) : Controls.UsesScreen || !Locks ? ray.GetPoint(nearest) : best.transform.position;
         return best;
     }
 
