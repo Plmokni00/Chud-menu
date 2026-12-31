@@ -77,7 +77,7 @@ internal sealed class Tracers : PerPlayer<LineRenderer>
 {
     public Tracers() { Name = "Tracers"; Tip = "Draws lines to every player"; }
 
-    protected override LineRenderer Make(VRRig rig) => Draw.Line("Chud tracer", 0.01f, true);
+    protected override LineRenderer Make(VRRig rig) => Draw.Line("Tracer", 0.01f, true);
 
     protected override void Update(VRRig rig, LineRenderer line)
     {
@@ -132,7 +132,7 @@ internal sealed class Boxes : PerPlayer<Wires>
 {
     public Boxes() { Name = "2D Box ESP"; Tip = "Draws a box around every player"; }
 
-    protected override Wires Make(VRRig rig) => new("Chud box", 4, 0.064f);
+    protected override Wires Make(VRRig rig) => new("Box", 4, 0.064f);
 
     protected override void Update(VRRig rig, Wires box)
     {
@@ -178,7 +178,7 @@ internal sealed class Skeletons : PerPlayer<Skeletons.Body>
             bones.Add((rig.rightHand.rigTarget, Find(finger + "R")));
         }
         bones.RemoveAll(b => b.Item1 == null || b.Item2 == null);
-        return new Body { Bones = bones, Lines = new Wires("Chud skeleton", bones.Count + 1, 0.025f) };
+        return new Body { Bones = bones, Lines = new Wires("Skeleton", bones.Count + 1, 0.025f) };
 
         Transform Find(string name) => Array.Find(all, b => b != null && b.name.StartsWith(name, StringComparison.OrdinalIgnoreCase));
     }
@@ -371,7 +371,7 @@ internal sealed class ThirdPerson : Mod
         if (Controls.Off.PrimaryDown) behind = !behind;
         if (camera == null)
         {
-            camera = new GameObject("Chud camera").AddComponent<Camera>();
+            camera = new GameObject("Camera").AddComponent<Camera>();
             camera.nearClipPlane = 0.01f;
         }
         camera.enabled = behind;

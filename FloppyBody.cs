@@ -26,7 +26,7 @@ internal sealed class FloppyBody
         GorillaIK bones = rig.GetComponent<GorillaIK>();
         float size = Game.Scale;
         Vector3 neck = bones.headBone.position, up = rig.transform.up;
-        root = new GameObject("Chud ragdoll");
+        root = new GameObject("Ragdoll");
         Object.DontDestroyOnLoad(root);
 
         length = Room(neck, -up, 0.15f * size, Height(Game.Player) * size);
@@ -80,7 +80,7 @@ internal sealed class FloppyBody
 
     private Rigidbody Part(Vector3 from, Vector3 to, float thick, float mass)
     {
-        var made = new GameObject("Chud ragdoll part") { layer = Layer };
+        var made = new GameObject("Ragdoll part") { layer = Layer };
         made.transform.SetParent(root.transform);
         made.transform.SetPositionAndRotation((from + to) / 2f, Quaternion.LookRotation(to - from));
 

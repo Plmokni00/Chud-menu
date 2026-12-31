@@ -321,7 +321,7 @@ internal static class MenuHost
                 return;
             }
 
-            if (ball == null) ball = Draw.Ball("Chud fingertip", 0.012f);
+            if (ball == null) ball = Draw.Ball("Fingertip", 0.012f);
             ball.SetActive(true);
             Draw.Tint(ball, Theme.Current.Accent.ToColor());
             ball.transform.position = hand.Controller.TransformPoint(new Vector3(0f, -0.1f, 0f));
@@ -388,7 +388,7 @@ internal static class MenuHost
     private static void Build()
     {
         stale = false;
-        if (root == null) root = Draw.Node("Chud panel", onScreen ? Overlay.Root : null, onScreen).gameObject;
+        if (root == null) root = Draw.Node("Panel", onScreen ? Overlay.Root : null, onScreen).gameObject;
         if (face != null) Object.Destroy(face.gameObject);
         face = Draw.Node("Face", root.transform, onScreen);
         status = about = null;

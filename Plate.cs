@@ -15,7 +15,7 @@ internal static class Overlay
         get
         {
             if (root != null) return root;
-            var canvas = new GameObject("Chud screen").AddComponent<Canvas>();
+            var canvas = new GameObject("Screen").AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 30000;
             Object.DontDestroyOnLoad(canvas.gameObject);

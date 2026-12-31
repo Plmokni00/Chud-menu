@@ -27,7 +27,7 @@ public sealed class Plugin : BaseUnityPlugin
 
     private void Start()
     {
-        var host = new GameObject("Chud Menu");
+        var host = new GameObject("Menu");
         DontDestroyOnLoad(host);
         host.AddComponent<Runner>();
     }

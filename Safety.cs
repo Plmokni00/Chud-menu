@@ -49,7 +49,7 @@ internal sealed class AntiReport : Mod
             .Find(l => l != null && l.linePlayer != null && l.linePlayer.IsLocal && l.reportButton != null);
         if (zone == null)
         {
-            zone = Draw.Ball("Chud report zone", 1f);
+            zone = Draw.Ball("Report zone", 1f);
             zone.GetComponent<Renderer>().sharedMaterial = new Material(Draw.SeeThrough) { color = new Color(1f, 0f, 0f, 0.25f) };
         }
 

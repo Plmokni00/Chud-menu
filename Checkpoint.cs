@@ -73,9 +73,9 @@ internal static class Checkpoint
 
     private static void Make()
     {
-        ring = Draw.Line("Chud checkpoint", 0.03f, false, Points);
-        wave = Draw.Line("Chud checkpoint wave", 0.02f, true, Points);
-        beam = Draw.Line("Chud checkpoint beam", 0.06f, true);
+        ring = Draw.Line("Checkpoint", 0.03f, false, Points);
+        wave = Draw.Line("Checkpoint wave", 0.02f, true, Points);
+        beam = Draw.Line("Checkpoint beam", 0.06f, true);
         beam.endColor = new Color(1f, 1f, 1f, 0f);
         label = Draw.Label(null, Vector3.zero, 900f, 260f, "", 90f, Color.white, TextAlignmentOptions.Bottom, true);
         label.rectTransform.pivot = new Vector2(0.5f, 0f);

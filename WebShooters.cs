@@ -198,7 +198,7 @@ internal sealed class Web
         strands = new LineRenderer[WebShape.Strands];
         for (int i = 0; i < strands.Length; i++)
         {
-            strands[i] = Draw.Line("Chud web", Thickness, false, WebShape.Points);
+            strands[i] = Draw.Line("Web", Thickness, false, WebShape.Points);
             Draw.Tint(strands[i], Whites[i]);
         }
 
@@ -213,7 +213,7 @@ internal sealed class Web
             shape.RecalculateBounds();
         }
 
-        splat = new GameObject("Chud web splat");
+        splat = new GameObject("Web splat");
         splat.AddComponent<MeshFilter>().sharedMesh = shape;
         splat.AddComponent<MeshRenderer>().sharedMaterial = Draw.Material(new Rgb(0xFFFFFF));
     }

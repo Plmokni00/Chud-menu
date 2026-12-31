@@ -93,7 +93,7 @@ internal static class Keypad
         Hide();
         theme = Theme.Current;
         style = UI.Layout.Style;
-        root = new GameObject("Chud keyboard");
+        root = new GameObject("Keyboard");
         Draw.Fill(root.transform, Layout, Keys, false, (e, part) =>
         {
             if (e.Motion == KeyLayout.Typed) typed = part.GetComponent<TMP_Text>();

@@ -111,7 +111,7 @@ internal abstract class Gun : Mod
         }
 
         struck |= best != null;
-        point = best == null ? ray.GetPoint(reach) : Controls.UsesScreen || !Locks ? ray.GetPoint(nearest) : best.transform.position;
+        point = best == null ? ray.GetPoint(reach) : Controls.UsesScreen ? ray.GetPoint(nearest) : best.transform.position;
         return best;
     }
 
@@ -126,8 +126,8 @@ internal abstract class Gun : Mod
     {
         if (beam == null)
         {
-            beam = UI.Draw.Line("Chud beam", Width, false);
-            dot = UI.Draw.Ball("Chud target", 0.15f);
+            beam = UI.Draw.Line("Beam", Width, false);
+            dot = UI.Draw.Ball("Target", 0.15f);
         }
 
         Show(true);

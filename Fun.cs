@@ -124,7 +124,7 @@ internal sealed class AirDrawing : Mod
         if (current == null)
         {
             if (Lines.Count >= MaxLines) { Draw.Remove(Lines[0]); Lines.RemoveAt(0); }
-            current = Draw.Line("Chud drawing", 0.02f * Game.Scale, false, 1);
+            current = Draw.Line("Drawing", 0.02f * Game.Scale, false, 1);
             Draw.Tint(current, Theme.Current.Accent.ToColor());
             current.SetPosition(0, at);
             Lines.Add(current);
@@ -159,7 +159,7 @@ internal sealed class HandTrails : Mod
     {
         if (trail == null)
         {
-            trail = new GameObject("Chud trail").AddComponent<TrailRenderer>();
+            trail = new GameObject("Trail").AddComponent<TrailRenderer>();
             trail.transform.position = hand.Palm.position;
             trail.time = 0.5f;
             trail.endWidth = 0f;

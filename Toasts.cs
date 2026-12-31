@@ -102,7 +102,7 @@ internal static class Toasts
         bool made = root == null;
         if (!flat)
         {
-            if (made) root = new GameObject("Chud notifications");
+            if (made) root = new GameObject("Notifications");
             Transform head = Game.Head;
             Quaternion turn = made ? head.rotation : Quaternion.Slerp(root.transform.rotation, head.rotation, 1f - Mathf.Exp(-16f * Time.unscaledDeltaTime));
             root.transform.SetPositionAndRotation(head.position + turn * new Vector3(-0.2f, -0.2f, 0.75f) * Game.Scale, turn);
@@ -110,7 +110,7 @@ internal static class Toasts
             return;
         }
 
-        if (made) root = Overlay.Node("Chud notifications", Overlay.Root);
+        if (made) root = Overlay.Node("Notifications", Overlay.Root);
         root.transform.localPosition = new Vector3(Corner * Overlay.Unit - Screen.width / 2f, Screen.height / 2f - Corner * Overlay.Unit, 0f);
         root.transform.localScale = Vector3.one * Overlay.Unit;
     }

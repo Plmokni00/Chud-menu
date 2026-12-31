@@ -161,7 +161,7 @@ internal sealed class AuraRing : Mod
 
     public override void LateTick()
     {
-        if (ring == null) ring = Draw.Line("Chud aura", 0.02f, false, Points);
+        if (ring == null) ring = Draw.Line("Aura", 0.02f, false, Points);
         ring.startWidth = ring.endWidth = 0.02f * Game.Scale;
         Draw.Tint(ring, Theme.Current.Accent.ToColor());
         Vector3 center = Game.Me.transform.position + Vector3.down * 0.3f * Game.Scale;

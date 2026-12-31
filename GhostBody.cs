@@ -74,13 +74,13 @@ internal static class GhostBody
     private static void Make()
     {
         VRRig me = Game.Me;
-        var holder = new GameObject("Chud ghost holder");
+        var holder = new GameObject("Ghost holder");
         holder.SetActive(false);
         Copying = true;
         try { ghost = Object.Instantiate(me, me.transform.position, me.transform.rotation, holder.transform); }
         finally { Copying = false; }
 
-        ghost.name = "Chud ghost";
+        ghost.name = "Ghost";
         ghost.isOfflineVRRig = true;
         ghost.gameObject.SetActive(false);
         ghost.transform.SetParent(me.transform.parent);

@@ -230,7 +230,7 @@ internal sealed class Platforms : Mod
 
     private static GameObject Make(Hand hand)
     {
-        var root = new GameObject("Chud platform");
+        var root = new GameObject("Platform");
         root.transform.SetPositionAndRotation(hand.Controller.position, hand.Controller.rotation);
         root.transform.localScale = Vector3.one * Game.Scale;
         Slab(root, new Vector3(0f, -0.02f, 0f), new Vector3(0.025f, 0.28f, 0.38f), true);
