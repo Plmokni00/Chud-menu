@@ -59,14 +59,6 @@ internal static class Options
         yield return Switch("Haptics", "Vibrates when you press a button", on => MenuHost.Haptics = on);
         yield return Movement.Numbers("Click Volume", "Changes how loud the button sound is", 2, v => Clicks.Volume = v, 0.1f, 0.25f, 0.5f, 1f);
         yield return new Info { Name = "About", Text = () => "Chud Menu " + Plugin.Version };
-        string build = BuildSettings();
-        yield return new Info { Name = "Build Settings", Text = () => build };
-    }
-
-    private static string BuildSettings()
-    {
-        using var file = new System.IO.StreamReader(typeof(Options).Assembly.GetManifestResourceStream("build settings.txt"));
-        return file.ReadToEnd().Trim().Replace("\r", "").Replace("\n", ", ");
     }
 
     public static IEnumerable<Item> Credits()
