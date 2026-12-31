@@ -300,6 +300,7 @@ namespace GorillaLocomotion
         public global::UnityEngine.Vector3 AveragedVelocity { get => throw null; }
         public bool BodyOnGround { get => throw null; }
         public bool disableMovement;
+        public bool inOverlay;
         public global::UnityEngine.SphereCollider headCollider;
         public float jumpMultiplier { get => throw null; set { } }
         public global::UnityEngine.LayerMask locomotionEnabledLayers;

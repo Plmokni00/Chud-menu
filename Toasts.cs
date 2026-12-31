@@ -28,7 +28,7 @@ internal static class Toasts
     private static GameObject root;
     private static bool flat;
 
-    public static void Show(string title, string detail = null, Tone tone = Tone.Info, string tag = null)
+    public static void Show(string title, string detail = null, Tone tone = Tone.Info, string tag = null, float least = 0f)
     {
         if (!Enabled) return;
         Toast toast = Live.Find(t => t.Title == title);
@@ -47,8 +47,8 @@ internal static class Toasts
         toast.Detail = detail;
         toast.Tone = tone;
         toast.Tag = tag;
-        toast.Life = Seconds;
-        toast.Until = Time.unscaledTime + Seconds;
+        toast.Life = Mathf.Max(Seconds, least);
+        toast.Until = Time.unscaledTime + toast.Life;
     }
 
     public static void Clear()
