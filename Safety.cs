@@ -7,6 +7,7 @@ using Chud.UI;
 using GorillaNetworking;
 using GorillaTagScripts;
 using HarmonyLib;
+using Photon.Pun;
 using PlayFab.CloudScriptModels;
 using PlayFab.Json;
 using UnityEngine;
@@ -127,17 +128,29 @@ internal static class ReportLog
         foreach (var key in Counts.Keys.Where(k => k.Id == id).ToList()) Counts.Remove(key);
     }
 
+    private static void Tell(string reason, string id, string nick)
+    {
+        if (!on || string.IsNullOrEmpty(reason) || string.IsNullOrEmpty(nick)) return;
+        string report = (id == PhotonNetwork.LocalPlayer?.UserId ? "You" : nick) + ": " + reason;
+        var key = (id, report);
+        Counts.TryGetValue(key, out int count);
+        Counts[key] = ++count;
+        Toasts.Show(report, "Anti cheat report", Tone.Alert, count > 1 ? "x" + count : null);
+    }
+
     [HarmonyPatch(typeof(MonkeAgent), "SendReport")]
     private static class Hook
     {
-        private static void Postfix(string susReason, string susId, string susNick)
+        private static void Postfix(string susReason, string susId, string susNick) => Tell(susReason, susId, susNick);
+    }
+
+    [HarmonyPatch(typeof(MonkeAgent), "DispatchReport")]
+    private static class RoomHook
+    {
+        private static void Prefix(bool ____sendReport, string ____suspiciousReason, string ____suspiciousPlayerId, string ____suspiciousPlayerName, List<string> ___reportedPlayers)
         {
-            if (!on || string.IsNullOrEmpty(susReason) || string.IsNullOrEmpty(susNick)) return;
-            string report = susNick + ": " + susReason;
-            var key = (susId, report);
-            Counts.TryGetValue(key, out int count);
-            Counts[key] = ++count;
-            Toasts.Show(report, "Anti cheat report", Tone.Alert, count > 1 ? "x" + count : null);
+            if (____sendReport && ____suspiciousReason is "room host force changed" or "too many players" or "missing player ids" && !___reportedPlayers.Contains(____suspiciousPlayerId))
+                Tell(____suspiciousReason, ____suspiciousPlayerId, ____suspiciousPlayerName);
         }
     }
 }
