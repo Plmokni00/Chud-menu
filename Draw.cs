@@ -58,6 +58,16 @@ internal static class Draw
         return Flats[color.Hex] = new Material(Flat) { color = color.ToColor() };
     }
 
+    public static Material Picture(string name, Color color)
+    {
+        using var file = typeof(Draw).Assembly.GetManifestResourceStream(name);
+        var bytes = new byte[file.Length];
+        file.Read(bytes, 0, bytes.Length);
+        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+        texture.LoadImage(bytes);
+        return new Material(SeeThrough) { mainTexture = texture, color = color };
+    }
+
     private static Material Gradient(Rgb from, Rgb to)
     {
         if (Gradients.TryGetValue((from.Hex, to.Hex), out Material made) && made != null) return made;

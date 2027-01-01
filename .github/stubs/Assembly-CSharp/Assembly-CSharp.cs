@@ -257,6 +257,11 @@ public class VRRig : global::UnityEngine.MonoBehaviour
     public global::VRMapThumb rightThumb;
     public float scaleFactor { get => throw null; }
 }
+public class GorillaSpeakerLoudness : global::UnityEngine.MonoBehaviour
+{
+    public bool IsSpeaking { get => throw null; }
+    public float LoudnessNormalized { get => throw null; }
+}
 public class RigContainer : global::UnityEngine.MonoBehaviour
 {
     public global::VRRig Rig { get => throw null; }

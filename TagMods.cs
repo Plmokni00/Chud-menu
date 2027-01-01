@@ -12,6 +12,8 @@ internal static class TagMods
 {
     public static float AuraRange = 2f;
 
+    public static float Reach => Mathf.Min(AuraRange * Game.Me.scaleFactor, 5f);
+
     public static IEnumerable<Item> Items()
     {
         yield return new TagGun();
@@ -53,7 +55,7 @@ internal sealed class Reach
         }
 
         if (RigPose.Sent < Sends || Time.time < next) return true;
-        List<VRRig> near = everyone ? Game.Others().FindAll(r => TagMods.CanTag(r) && Vector3.Distance(r.transform.position, Game.Me.transform.position) < Near * Game.Me.scaleFactor) : new List<VRRig> { rig };
+        List<VRRig> near = everyone ? Game.Others().FindAll(r => TagMods.CanTag(r) && Vector3.Distance(r.transform.position, Game.Me.transform.position) < Near * Mathf.Min(Game.Me.scaleFactor, 1f)) : new List<VRRig> { rig };
         foreach (VRRig close in near) GameMode.ReportTag(close.Creator);
         next = Time.time + Mathf.Max(0.15f, near.Count * 0.03f);
         return true;
@@ -69,7 +71,7 @@ internal sealed class Reach
     private static Vector3 Under(VRRig rig)
     {
         Vector3 at = rig.transform.position;
-        float size = Game.Me.scaleFactor, down = Deepest * size;
+        float size = Mathf.Min(Game.Me.scaleFactor, 1f), down = Deepest * size;
         if (Physics.Raycast(at, Vector3.down, out RaycastHit floor, down, Game.Player.locomotionEnabledLayers.value, QueryTriggerInteraction.Ignore)) down = Mathf.Min(down, floor.distance + Hidden * size);
         return at + Vector3.down * down;
     }
@@ -146,7 +148,7 @@ internal sealed class TagAura : Mod
     public override void Tick()
     {
         if (Time.time < next) return;
-        List<VRRig> near = Game.Others().FindAll(r => TagMods.CanTag(r) && Vector3.Distance(r.transform.position, Game.Me.transform.position) < TagMods.AuraRange * Game.Me.scaleFactor);
+        List<VRRig> near = Game.Others().FindAll(r => TagMods.CanTag(r) && Vector3.Distance(r.transform.position, Game.Me.transform.position) < TagMods.Reach);
         foreach (VRRig rig in near) GameMode.ReportTag(rig.Creator);
         next = Time.time + Mathf.Max(0.1f, near.Count * 0.025f);
     }
@@ -168,7 +170,7 @@ internal sealed class AuraRing : Mod
         for (int i = 0; i < Points; i++)
         {
             float angle = i * Mathf.PI * 2f / (Points - 1);
-            ring.SetPosition(i, center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * TagMods.AuraRange * Game.Me.scaleFactor);
+            ring.SetPosition(i, center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * TagMods.Reach);
         }
     }
 

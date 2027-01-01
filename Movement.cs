@@ -36,6 +36,7 @@ internal static class Movement
         yield return new HandLead();
         yield return new LongArms();
         yield return Numbers("Arm Length", "Changes how long Long Arms makes your arms", 1, v => LongArms.Amount = v, 1.08f, 1.15f, 1.25f, 1.4f, 1.6f);
+        yield return new Resize();
         yield return new Thrusters();
         yield return new Throw();
         yield return new WebShooters();
@@ -196,6 +197,43 @@ internal sealed class LongArms : Mod
     public override void Tick() => Game.Player.transform.localScale = Vector3.one * Amount;
 
     public override void Disable() => Game.Player.transform.localScale = Vector3.one;
+}
+
+internal sealed class Resize : Mod
+{
+    private const float Smallest = 0.1f, Biggest = 4f, Speed = 1.2f;
+    private static float size = 1f;
+    private bool rest;
+
+    public Resize() { Name = "Size Changer"; Tip = "Hold left trigger to shrink and right trigger to grow"; }
+
+    public override void Enable() => size = 1f;
+
+    public override void Disable() => size = 1f;
+
+    public override void Tick()
+    {
+        if (!Controls.IsVr) return;
+        bool shrink = Controls.Left.Trigger && !Controls.Left.Grip, grow = Controls.Right.Trigger && !Controls.Right.Grip;
+        if (shrink == grow)
+        {
+            rest &= shrink;
+            return;
+        }
+        if (rest) return;
+        float next = Mathf.Clamp(size * Mathf.Exp((grow ? Speed : -Speed) * Time.deltaTime), Smallest, Biggest);
+        rest = (size - 1f) * (next - 1f) < 0f;
+        size = rest ? 1f : next;
+    }
+
+    [HarmonyPatch(typeof(GTPlayer), "SetScaleMultiplier")]
+    private static class Keep
+    {
+        private static void Prefix(ref float __0)
+        {
+            if (size != 1f) __0 = size;
+        }
+    }
 }
 
 internal sealed class Platforms : Mod

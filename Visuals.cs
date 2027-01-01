@@ -25,6 +25,7 @@ internal static class Visuals
         yield return new Tracers();
         yield return new Boxes();
         yield return new Skeletons();
+        yield return new Voices();
         yield return new ThirdPerson();
         yield return new RareAlert();
         yield return new Chams();
@@ -92,6 +93,57 @@ internal sealed class Tracers : PerPlayer<LineRenderer>
     }
 
     protected override void Remove(VRRig rig, LineRenderer line) => Draw.Remove(line);
+}
+
+internal sealed class Voices : PerPlayer<Voices.Bubble>
+{
+    public sealed class Bubble
+    {
+        public GameObject Root;
+        public GorillaSpeakerLoudness Voice;
+        public float Until, Loud;
+    }
+
+    private static Material bubble, icon;
+
+    public Voices() { Name = "Voice ESP"; Tip = "Shows who is talking"; }
+
+    protected override Bubble Make(VRRig rig)
+    {
+        if (bubble == null) bubble = Draw.Picture("voice bubble.png", new Color(0f, 0f, 0f, 0.72f));
+        if (icon == null) icon = Draw.Picture("voice icon.png", Color.white);
+        bubble.renderQueue = 4000;
+        icon.renderQueue = 4001;
+        var root = new GameObject("Voice");
+        Sheet(root, bubble);
+        Sheet(root, icon);
+        return new Bubble { Root = root, Voice = rig.GetComponent<GorillaSpeakerLoudness>() };
+    }
+
+    private static void Sheet(GameObject root, Material material)
+    {
+        GameObject sheet = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        Object.DestroyImmediate(sheet.GetComponent<Collider>());
+        sheet.GetComponent<Renderer>().sharedMaterial = material;
+        sheet.transform.SetParent(root.transform, false);
+        sheet.transform.localPosition = Vector3.up * 0.5f;
+    }
+
+    protected override void Update(VRRig rig, Bubble made)
+    {
+        if (made.Voice != null && made.Voice.IsSpeaking) made.Until = Time.time + 0.25f;
+        bool talking = Time.time < made.Until;
+        made.Root.SetActive(talking);
+        if (!talking) return;
+        made.Loud = Mathf.Lerp(made.Loud, made.Voice.LoudnessNormalized, 1f - Mathf.Exp(-14f * Time.deltaTime));
+        Camera screen = Controls.IsVr ? null : Controls.FlatCamera;
+        Vector3 at = Game.HeadOf(rig) + rig.transform.up * 0.28f * rig.scaleFactor;
+        Vector3 away = at - (screen != null ? screen.transform.position : Game.Head.position);
+        made.Root.transform.SetPositionAndRotation(at, Quaternion.LookRotation(away, Vector3.up));
+        made.Root.transform.localScale = Vector3.one * 0.17f * (1f + 0.35f * made.Loud) * rig.scaleFactor * Mathf.Max(1f, away.magnitude / 20f);
+    }
+
+    protected override void Remove(VRRig rig, Bubble made) => Object.Destroy(made.Root);
 }
 
 internal sealed class Wires
