@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Chud.Core;
 using Chud.Menu;
 using Chud.UI;
@@ -80,15 +79,16 @@ internal sealed class WebShooters : Mod
 internal sealed class Web
 {
     private const float ReelTo = 0.5f, Fastest = 25f, Ease = 2.5f;
-    private const float Range = 300f, Miss = 40f, Speed = 150f, Thickness = 0.008f;
-    private static readonly Color[] Whites = { Color.white, new(0.93f, 0.95f, 0.97f), new(0.8f, 0.84f, 0.88f) };
+    private const float Range = 300f, Miss = 40f, Speed = 150f, Thickness = 0.02f, Twist = 0.11f;
+    private const int Points = 64;
+    private static Material rope, web;
     private static Mesh shape;
     private static AudioClip shoot;
     private static AudioSource speaker;
 
     private readonly Hand hand;
-    private readonly Vector3[] points = new Vector3[WebShape.Points];
-    private LineRenderer[] strands;
+    private readonly Vector3[] points = new Vector3[Points];
+    private LineRenderer line;
     private GameObject splat;
     private Vector3 end, normal, roll;
     private float shotAt, flight, rest;
@@ -165,13 +165,13 @@ internal sealed class Web
     public void Show()
     {
         bool visible = held && (hit || Landed < 0f);
-        if (strands == null)
+        if (line == null)
         {
             if (!visible) return;
             Make();
         }
 
-        foreach (LineRenderer strand in strands) strand.enabled = visible;
+        line.enabled = visible;
         splat.SetActive(visible && Landed >= 0f);
         if (!visible) return;
 
@@ -182,48 +182,59 @@ internal sealed class Web
         splat.transform.position = end + normal * 0.01f;
         splat.transform.rotation = Quaternion.LookRotation(normal, roll);
 
-        Vector3 tip = Landed < 0f ? Vector3.Lerp(from, end, 1f + Landed / flight) : end + normal * WebShape.Lift * size;
-        float width = Thickness * Game.Scale;
-        for (int i = 0; i < strands.Length; i++)
+        Vector3 tip = Landed < 0f ? Vector3.Lerp(from, end, 1f + Landed / flight) : end + normal * 0.02f;
+        float away = Vector3.Distance(from, tip);
+        line.startWidth = Thickness * Game.Scale;
+        line.endWidth = Thickness * Game.Scale + away * 0.002f;
+        line.textureScale = new Vector2(1f / (Twist * Game.Scale), 1f);
+        Bend(from, tip, away, Mathf.Exp(-7f * since));
+        line.SetPositions(points);
+    }
+
+    private void Bend(Vector3 from, Vector3 to, float away, float loose)
+    {
+        Vector3 along = to - from, side = Vector3.Cross(along, Vector3.up);
+        side = side.sqrMagnitude < 0.0001f ? Vector3.right : side.normalized;
+        Vector3 up = Vector3.Cross(side, along).normalized;
+        float sway = Mathf.Min(0.12f * Game.Scale, away * 0.04f) * loose;
+        for (int i = 0; i < Points; i++)
         {
-            WebShape.Strand(points, from, tip, i, Mathf.Exp(-7f * since), Time.time, Game.Scale);
-            strands[i].startWidth = width;
-            strands[i].endWidth = width + Vector3.Distance(from, tip) * 0.0008f;
-            strands[i].SetPositions(points);
+            float at = i / (Points - 1f), bend = Mathf.Sin(at * Mathf.PI) * sway;
+            points[i] = from + along * at + side * Mathf.Sin(at * 14f - Time.time * 30f) * bend + up * Mathf.Cos(at * 11f - Time.time * 26f) * bend;
         }
     }
 
     private void Make()
     {
-        strands = new LineRenderer[WebShape.Strands];
-        for (int i = 0; i < strands.Length; i++)
-        {
-            strands[i] = Draw.Line("Web", Thickness, false, WebShape.Points);
-            Draw.Tint(strands[i], Whites[i]);
-        }
-
+        if (rope == null) rope = Draw.Picture("web rope.png", Color.white, true);
+        if (web == null) web = Draw.Picture("web.png", Color.white, true);
         if (shape == null)
         {
-            var corners = new List<Vector3>();
-            var faces = new List<int>();
-            WebShape.Splat(corners, faces);
-            shape = new Mesh();
-            shape.SetVertices(corners);
-            shape.SetTriangles(faces, 0);
-            shape.RecalculateBounds();
+            shape = new Mesh
+            {
+                vertices = new Vector3[] { new(-1f, -1f), new(-1f, 1f), new(1f, 1f), new(1f, -1f) },
+                uv = new Vector2[] { new(0f, 0f), new(0f, 1f), new(1f, 1f), new(1f, 0f) },
+                colors = new[] { Color.white, Color.white, Color.white, Color.white },
+                triangles = new[] { 0, 1, 2, 0, 2, 3 }
+            };
         }
+
+        line = Draw.Line("Web", Thickness, false, Points);
+        Object.Destroy(line.sharedMaterial);
+        line.sharedMaterial = new Material(rope);
+        line.textureMode = LineTextureMode.Tile;
 
         splat = new GameObject("Web splat");
         splat.AddComponent<MeshFilter>().sharedMesh = shape;
-        splat.AddComponent<MeshRenderer>().sharedMaterial = Draw.Material(new Rgb(0xFFFFFF));
+        splat.AddComponent<MeshRenderer>().sharedMaterial = web;
     }
 
     public void Remove()
     {
         held = false;
-        if (strands == null) return;
-        foreach (LineRenderer strand in strands) Draw.Remove(strand);
+        if (line == null) return;
+        Draw.Remove(line);
         if (splat != null) Object.Destroy(splat);
-        strands = null;
+        line = null;
     }
 }
