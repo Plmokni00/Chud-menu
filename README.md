@@ -18,7 +18,7 @@ dotnet build Chud-Menu.csproj -c Release
 
 With the game in Steam's default folder this builds against your copy of it and puts the DLL in `BepInEx/plugins`. For another folder, add `-p:GameDir="D:\Games\Gorilla Tag"`.
 
-The mp3 and png files next to the code get built into the DLL.
+The mp3, png and bundle files next to the code get built into the DLL.
 
 Without the game it builds against `.github/stubs`, which declares only the parts of the game the menu calls. If a new mod uses something else from the game, declare it there too or the GitHub build fails.
 

@@ -79,7 +79,7 @@ internal sealed class WebShooters : Mod
 internal sealed class Web
 {
     private const float ReelTo = 0.5f, Fastest = 25f, Ease = 2.5f;
-    private const float Range = 300f, Miss = 40f, Speed = 150f, Thickness = 0.02f, Twist = 0.11f;
+    private const float Range = 300f, Miss = 40f, Speed = 150f, Thickness = 0.02f, Twist = 0.11f, Lift = 0.22f;
     private const int Points = 64;
     private static Material rope, web;
     private static Mesh shape;
@@ -182,7 +182,7 @@ internal sealed class Web
         splat.transform.position = end + normal * 0.01f;
         splat.transform.rotation = Quaternion.LookRotation(normal, roll);
 
-        Vector3 tip = Landed < 0f ? Vector3.Lerp(from, end, 1f + Landed / flight) : end + normal * 0.02f;
+        Vector3 tip = Landed < 0f ? Vector3.Lerp(from, end, 1f + Landed / flight) : end + normal * Lift * size;
         float away = Vector3.Distance(from, tip);
         line.startWidth = Thickness * Game.Scale;
         line.endWidth = Thickness * Game.Scale + away * 0.002f;
@@ -204,25 +204,26 @@ internal sealed class Web
         }
     }
 
+    private static void Load()
+    {
+        AssetBundle bundle = Draw.Bundle("webs.bundle");
+        if (bundle == null) return;
+        shape = bundle.LoadAsset<Mesh>("Web");
+        web = Draw.Textured(bundle.LoadAsset<Texture2D>("Web picture"));
+        rope = Draw.Textured(bundle.LoadAsset<Texture2D>("Web rope"));
+        bundle.Unload(false);
+    }
+
     private void Make()
     {
-        if (rope == null) rope = Draw.Picture("web rope.png", Color.white, true);
-        if (web == null) web = Draw.Picture("web.png", Color.white, true);
-        if (shape == null)
-        {
-            shape = new Mesh
-            {
-                vertices = new Vector3[] { new(-1f, -1f), new(-1f, 1f), new(1f, 1f), new(1f, -1f) },
-                uv = new Vector2[] { new(0f, 0f), new(0f, 1f), new(1f, 1f), new(1f, 0f) },
-                colors = new[] { Color.white, Color.white, Color.white, Color.white },
-                triangles = new[] { 0, 1, 2, 0, 2, 3 }
-            };
-        }
-
+        if (shape == null) Load();
         line = Draw.Line("Web", Thickness, false, Points);
-        Object.Destroy(line.sharedMaterial);
-        line.sharedMaterial = new Material(rope);
         line.textureMode = LineTextureMode.Tile;
+        if (rope != null)
+        {
+            Object.Destroy(line.sharedMaterial);
+            line.sharedMaterial = new Material(rope);
+        }
 
         splat = new GameObject("Web splat");
         splat.AddComponent<MeshFilter>().sharedMesh = shape;

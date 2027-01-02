@@ -58,14 +58,24 @@ internal static class Draw
         return Flats[color.Hex] = new Material(Flat) { color = color.ToColor() };
     }
 
-    public static Material Picture(string name, Color color, bool solid = false)
+    public static Material Picture(string name, Color color)
     {
         using var file = typeof(Draw).Assembly.GetManifestResourceStream(name);
         var bytes = new byte[file.Length];
         file.Read(bytes, 0, bytes.Length);
-        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, true) { wrapMode = solid ? TextureWrapMode.Repeat : TextureWrapMode.Clamp, anisoLevel = 4 };
+        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
         texture.LoadImage(bytes);
-        return new Material(solid ? Find("Sprites/Default", "UI/Default", "GUI/Text Shader") : SeeThrough) { mainTexture = texture, color = color };
+        return new Material(SeeThrough) { mainTexture = texture, color = color };
+    }
+
+    public static Material Textured(Texture2D texture) => new(Find("Sprites/Default", "UI/Default", "GUI/Text Shader")) { mainTexture = texture };
+
+    public static AssetBundle Bundle(string name)
+    {
+        using var file = typeof(Draw).Assembly.GetManifestResourceStream(name);
+        var bytes = new byte[file.Length];
+        file.Read(bytes, 0, bytes.Length);
+        return AssetBundle.LoadFromMemory(bytes);
     }
 
     private static Material Gradient(Rgb from, Rgb to)

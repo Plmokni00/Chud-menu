@@ -12,7 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs" />
-    <EmbeddedResource Include="*.mp3;*.png;*.txt" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="*.mp3;*.png;*.txt;*.bundle" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(HasGame)' == 'true'">
