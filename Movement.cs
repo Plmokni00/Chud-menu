@@ -238,6 +238,7 @@ internal sealed class Resize : Mod
 
 internal sealed class Platforms : Mod
 {
+    public const int Alone = 3;
     public static bool Sticky;
     private GameObject left, right;
 
@@ -263,7 +264,12 @@ internal sealed class Platforms : Mod
             if (platform != null) Object.Destroy(platform);
             return null;
         }
-        return platform != null ? platform : Make(hand);
+        if (platform == null) platform = Make(hand);
+        int layer = Noclip.Through ? Alone : 0;
+        if (platform.layer == layer) return platform;
+        platform.layer = layer;
+        foreach (Collider part in platform.GetComponentsInChildren<Collider>()) part.gameObject.layer = layer;
+        return platform;
     }
 
     private static GameObject Make(Hand hand)
@@ -290,20 +296,25 @@ internal sealed class Platforms : Mod
 
     private static void Slab(GameObject root, Vector3 at, Vector3 size, bool visible)
     {
-        GameObject slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        var slab = new GameObject("Slab");
         slab.transform.SetParent(root.transform, false);
         slab.transform.localPosition = at;
         slab.transform.localScale = size;
+        slab.AddComponent<BoxCollider>();
         slab.AddComponent<GorillaSurfaceOverride>().overrideIndex = 0;
-        if (visible) slab.GetComponent<Renderer>().sharedMaterial = Draw.Material(Theme.Current.Accent);
-        else slab.GetComponent<Renderer>().enabled = false;
+        if (!visible) return;
+        GameObject look = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Object.DestroyImmediate(look.GetComponent<Collider>());
+        look.transform.SetParent(slab.transform, false);
+        look.GetComponent<Renderer>().sharedMaterial = Draw.Material(Theme.Current.Accent);
     }
 }
 
 internal sealed class Noclip : Mod
 {
+    public static bool Through { get; private set; }
+
     private LayerMask solid, excluded;
-    private bool through;
 
     public Noclip() { Name = "Noclip"; Tip = "Hold B to go through walls"; }
 
@@ -313,14 +324,14 @@ internal sealed class Noclip : Mod
 
     private void Set(bool on)
     {
-        if (on == through) return;
-        through = on;
+        if (on == Through) return;
+        Through = on;
         if (on)
         {
             solid = Game.Player.locomotionEnabledLayers;
             excluded = Game.Body.excludeLayers;
             Game.Body.excludeLayers = excluded | solid;
-            Game.Player.locomotionEnabledLayers = 0;
+            Game.Player.locomotionEnabledLayers = 1 << Platforms.Alone;
         }
         else
         {
