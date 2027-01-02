@@ -42,7 +42,7 @@ internal sealed class AntiReport : Mod
     private GameObject zone;
     private float next;
 
-    public AntiReport() { Name = "Anti Report"; Tip = "Leaves the room when someone tries to report you"; DefaultOn = true; }
+    public AntiReport() { Name = "Anti Report"; Tip = "Leaves the room when someone tries to report you"; }
 
     public override void LateTick()
     {
